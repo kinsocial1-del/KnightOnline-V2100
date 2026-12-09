@@ -263,9 +263,14 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 		}
 	}
 
-	if(pInfoBase->iHP < pSkill->iExhaustHP)
+	// MAGIC.HP values of 10000 and above mean "take a flat 10,000 HP"
+	// (the server does exactly that for Sacrifice); comparing the raw 10001
+	// against normal HP refused the skill for every character.
+	int iNeedHP = pSkill->iExhaustHP;
+	if(iNeedHP >= 10000) iNeedHP = 10001;
+	if(pInfoBase->iHP < iNeedHP)
 	{
-		CLogWriter::Write("[SKILL] can-use %d %s refused: not enough HP (need %d, have %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustHP, pInfoBase->iHP);
+		CLogWriter::Write("[SKILL] can-use %d %s refused: not enough HP (need %d, have %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedHP, pInfoBase->iHP);
 		return false;
 	}
 
@@ -700,12 +705,23 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 		}
 	}
 
-	if (pInfoBase->iHP < pSkill->iExhaustHP)
+	// Same rule as the server: a value of 10000 or more means a flat 10,000 HP.
+	int iNeedHP = pSkill->iExhaustHP;
+	if(iNeedHP >= 10000) iNeedHP = 10001;
+	if (pInfoBase->iHP < iNeedHP)
 	{
-		CLogWriter::Write("[SKILL] condition %d %s refused: needs %d HP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustHP, pInfoBase->iHP);
+		CLogWriter::Write("[SKILL] condition %d %s refused: needs %d HP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedHP, pInfoBase->iHP);
 		std::string buff;
 		::_LoadStringFromResource(IDS_SKILL_FAIL_LACK_HP, buff);
 		m_pGameProcMain->MsgOutput(buff, 0xffffff00);
+		return false;
+	}
+
+	// The server refuses a >= 10,000 HP skill when the caster is the target;
+	// say so instead of sending a cast that does nothing.
+	if (pSkill->iExhaustHP >= 10000 && (iTargetID == s_pPlayer->IDNumber() || iTargetID == -1))
+	{
+		CLogWriter::Write("[SKILL] condition %d %s refused: this skill needs another target, not yourself", pSkill->SkllNum, pSkill->szEngName.c_str());
 		return false;
 	}
 
@@ -1080,43 +1096,68 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	if ((pSkill->dw1stTableType == 4 || pSkill->dw2ndTableType == 4) && ((pSkill->iTarget == SKILLMAGIC_TARGET_SELF) || (iTargetID == s_pPlayer->IDNumber())))
 	{
 		__TABLE_UPC_SKILL_TYPE_4* pType4 = m_pTbl_Type_4->Find(pSkill->SkllNum);
-		if (!pType4) return false;
+		if (!pType4) { 
+		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: no type-4 skill row", pSkill->SkllNum, pSkill->szEngName.c_str());
+			return false;
+		} }
 
 		switch (pType4->iBuffType)
 		{
 		case BUFFTYPE_MAXHP:
 			if (m_iMaxHP != 0) 
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 
 		case BUFFTYPE_AC:
 			if (m_iAC != 0) 
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 
 		case BUFFTYPE_ATTACK:
 			if (m_iAttack != 0) 
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 
 		case BUFFTYPE_ATTACKSPEED:
 			if (m_fAttackSpeed != 1.0f) 
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 
 		case BUFFTYPE_SPEED:
 			if (m_fSpeed != 1.0f) 
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 
 		case BUFFTYPE_ABILITY:
 			if (m_iStr != 0 || m_iSta != 0 || m_iDex != 0 || m_iInt != 0 || m_iMAP != 0) 
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 
 		case BUFFTYPE_RESIST:
 			if (m_iFireR != 0 || m_iColdR != 0 || m_iLightningR != 0 || m_iMagicR != 0 || m_iDeseaseR != 0 || m_iPoisonR != 0)
+				{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff type is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
+			}
 			break;
 		}
 	}
@@ -1462,6 +1503,7 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 bool CMagicSkillMng::CheckValidDistance(_TB_TABLE_UPC_SKILL* pSkill, __Vector3 vTargetPos, float fTargetRadius)
 {
 	float fDist = (vTargetPos - s_pPlayer->Position()).Magnitude();
+	float fAllowed = (float)pSkill->iValidDist;
 
 	if(pSkill->iValidDist > 0 && fDist <= (pSkill->iValidDist+fTargetRadius + 1.0f)) return true;
 
@@ -1472,6 +1514,7 @@ bool CMagicSkillMng::CheckValidDistance(_TB_TABLE_UPC_SKILL* pSkill, __Vector3 v
 		if(pItemIcon)
 		{
 			float fValidDist = (pItemIcon->pItemBasic->siAttackRange/10.0f) + fTargetRadius + 1.0f;
+			fAllowed = fValidDist;
 			if(fValidDist >= fDist) return true;
 		}
 	}
@@ -1493,6 +1536,7 @@ bool CMagicSkillMng::CheckValidDistance(_TB_TABLE_UPC_SKILL* pSkill, __Vector3 v
 			fValidDist /= 100.0f;
 		}
 
+		fAllowed = fValidDist;
 		if(fValidDist >= fDist) return true;
 	}
 
@@ -1502,8 +1546,8 @@ bool CMagicSkillMng::CheckValidDistance(_TB_TABLE_UPC_SKILL* pSkill, __Vector3 v
 	sprintf(szBuff, szFmt.c_str(), pSkill->szName.c_str());
 	m_pGameProcMain->MsgOutput(szBuff, 0xffffff00);
 
-	CLogWriter::Write("[SKILL] refused %d %s: target out of range (distance %.1f m, allowed %d)",
-		pSkill->SkllNum, pSkill->szEngName.c_str(), fDist, pSkill->iValidDist);
+	CLogWriter::Write("[SKILL] refused %d %s: target out of range (distance %.1f m, allowed %.1f)",
+		pSkill->SkllNum, pSkill->szEngName.c_str(), fDist, fAllowed);
 	return false;
 }
 
@@ -2738,7 +2782,12 @@ bool CMagicSkillMng::EffectingType1(uint32_t dwMagicID, int iSourceID, int iTarg
 					pPlayer->RotateTo(pTarget);
 					pPlayer->m_iSkillStep = 1;
 
-					for(int i=0;i<pType1->iNumCombo;i++)
+					// A combo count of 0 leaves other players with no animation at all;
+					// the local paths already clamp this to 1..3.
+					int iCombo = pType1->iNumCombo;
+					if(iCombo < 1) iCombo = 1;
+					if(iCombo > 3) iCombo = 3;
+					for(int i=0;i<iCombo;i++)
 					{
 						bool bImmediately = ((0 == i) ? true : false);
 						pPlayer->AnimationAdd((const e_Ani)pType1->iAct[i], bImmediately);
