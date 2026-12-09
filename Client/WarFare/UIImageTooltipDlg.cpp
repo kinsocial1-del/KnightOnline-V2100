@@ -268,7 +268,7 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 				{ spItem->pItemBasic->byNeedStamina + spItem->pItemExt->siNeedStamina, pInfoExt->iStamina, "Health" },
 				{ spItem->pItemBasic->byNeedDexterity + spItem->pItemExt->siNeedDexterity, pInfoExt->iDexterity, "Dex" },
 				{ spItem->pItemBasic->byNeedInteli + spItem->pItemExt->siNeedInteli, pInfoExt->iIntelligence, "Int" },
-				{ spItem->pItemBasic->byNeedMagicAttack + spItem->pItemExt->siNeedMagicAttack, pInfoExt->iMagicAttak, "Magic Power" },
+				{ spItem->pItemBasic->byNeedMagicAttack, pInfoExt->iMagicAttak, "Magic Power" },
 			};
 
 			char szReq[192] = "";
@@ -1057,29 +1057,18 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 		ERROR_EXCEPTION
 
+		// The extension table has no Cha column; Cha comes from the base row.
 		iNeedValue = spItem->pItemBasic->byNeedMagicAttack;
-		if (iNeedValue != 0)
-			iNeedValue += spItem->pItemExt->siNeedMagicAttack;
 		if( iNeedValue > 0)			
 		{
 			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
 			::_LoadStringFromResource(IDS_TOOLTIP_NEEDMAGICATTACK, szStr);
-			if (SetTooltipTextColor(pInfoExt->iMagicAttak, spItem->pItemBasic->byNeedMagicAttack+spItem->pItemExt->siNeedMagicAttack))
+			if (SetTooltipTextColor(pInfoExt->iMagicAttak, iNeedValue))
 				m_pStr[iIndex]->SetColor(m_CWhite);
 			else
 				m_pStr[iIndex]->SetColor(m_CRed);
 
-			std::string szReduce;
-			if (spItem->pItemExt->siNeedMagicAttack < 0)
-			{
-				if (spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE_REVERSE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE_REVERSE)
-					::_LoadStringFromResource(IDS_TOOLTIP_REDUCE, szReduce);
-			}
-
-			sprintf(szBuff, szStr.c_str(), spItem->pItemBasic->byNeedMagicAttack+spItem->pItemExt->siNeedMagicAttack, szReduce.c_str()); //(Reduce)
+			sprintf(szBuff, szStr.c_str(), iNeedValue, "");
 			m_pstdstr[iIndex] = szBuff;
 			iIndex++;
 		}

@@ -992,14 +992,14 @@ typedef struct __TABLE_ITEM_EXT
 	uint32_t	dwEffectID1;		// 39
 	uint32_t	dwEffectID2;		// 40
 
-	int16_t	siNeedLevel;			// 41 iLeve
-	int16_t	siNeedRank;				// 42 iRank
-	int16_t	siNeedTitle;			// 43 iTitle
-	int16_t	siNeedStrength;			// 44 iStrength
-	int16_t	siNeedStamina;			// 45 iStamina
-	int16_t	siNeedDexterity;		// 46 iDexterity
-	int16_t	siNeedInteli;			// 47 iIntelligence
-	int16_t	siNeedMagicAttack;		// 48 iMagicAttak
+		int16_t		siNeedLevel;			// 41 iLevel
+	int16_t		siNeedLevelMax;		// 42 iLevelMax (v2100 column the old layout lacked)
+	int16_t		siNeedRank;				// 43 iRank
+	int16_t		siNeedTitle;			// 44 iTitle
+	int16_t		siNeedStrength;			// 45 iStrength
+	int16_t		siNeedStamina;			// 46 iStamina
+	int16_t		siNeedDexterity;		// 47 iDexterity
+	int16_t		siNeedInteli;			// 48 iIntelligence
 } 
 TABLE_ITEM_EXT;
 

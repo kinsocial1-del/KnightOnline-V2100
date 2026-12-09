@@ -531,10 +531,8 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 				return false;
 
 			iNeedValue = pItem->byNeedMagicAttack;
-			if (iNeedValue != 0)
-				iNeedValue += pItemExt->siNeedMagicAttack;
 
-			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iAttack < iNeedValue )				
+			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iMagicAttak < iNeedValue )				
 				return false;
 		}
 	}
@@ -960,10 +958,8 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 				return false;
 
 			iNeedValue = pItem->byNeedMagicAttack;
-			if (iNeedValue != 0)
-				iNeedValue += pItemExt->siNeedMagicAttack;
 
-			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iAttack < iNeedValue)
+			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iMagicAttak < iNeedValue)
 				return false;
 		}
 	}
