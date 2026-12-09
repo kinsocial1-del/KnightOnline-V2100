@@ -327,7 +327,10 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 		//..
 		if(pSender->m_szID == "btn_public")
+		{
 			SetPageInIconRegion(0, 0);
+		}
+		else
 		{
 			int iBtnClass = ClassForButton(pSender->m_szID);
 			if(iBtnClass) SetViewClass(iBtnClass);
@@ -783,6 +786,7 @@ void CUISkillTreeDlg::Render()
 	{
 		CN3UIBase* pChild = (*itor);
 		if ( (GetState() == UI_STATE_ICON_MOVING) && (pChild->UIType() == UI_TYPE_ICON) && (CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo) &&
+			(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon) &&
 			((CN3UIIcon *)pChild == CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon) )	
 			continue;
 
@@ -796,7 +800,8 @@ void CUISkillTreeDlg::Render()
 
 	CheckButtonTooltipRenderEnable();
 
-	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo) ) 
+	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo)
+		&& (CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon) ) 
 		CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->Render();		
 }
 
@@ -1713,7 +1718,8 @@ void CUISkillTreeDlg::UpdateTreeNameLabel()
 
 void CUISkillTreeDlg::SetPageInIconRegion(int iKindOf, int iPageNum)	
 {
-	if ( (iKindOf >= MAX_SKILL_KIND_OF) || (iPageNum >= MAX_SKILL_PAGE_NUM) )
+	if ( iKindOf < 0 || iPageNum < 0
+		|| (iKindOf >= MAX_SKILL_KIND_OF) || (iPageNum >= MAX_SKILL_PAGE_NUM) )
 		return;
 
 	m_iCurKindOf		= iKindOf;

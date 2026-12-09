@@ -24,9 +24,9 @@ const int SKILL_DEF_SPECIAL2 = 3;
 const int SKILL_DEF_SPECIAL3 = 4;
 
 
-// MAX_SKILL_KIND_OF	:						 Base Skill 1°³, Àü¹® ½ºÅ³ 4°³..			
-// MAX_SKILL_IN_PAGE	:						 ÇÑ ÆäÀÌÁö ³»ÀÇ ¾ÆÀÌÄÜ °¹¼ö..				
-// MAX_SKILL_PAGE_NUM	:						 ½ºÅ³ ÇÑ°³°¡ °¡Áö´Â ÃÖ´ë ÆäÀÌÁö¼ö..		
+// MAX_SKILL_KIND_OF	:						 Base Skill 1ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å³ 4ï¿½ï¿½..			
+// MAX_SKILL_IN_PAGE	:						 ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..				
+// MAX_SKILL_PAGE_NUM	:						 ï¿½ï¿½Å³ ï¿½Ñ°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..		
 
 
 //////////////////////////////////////////////////////////////////////
@@ -34,9 +34,9 @@ const int SKILL_DEF_SPECIAL3 = 4;
 class CUISkillTreeDlg    : public CN3UIWndBase, public IMouseWheelInputDlg
 {
 protected:
-	bool		m_bOpenningNow; // ¿­¸®°í ÀÖ´Ù..
-	bool		m_bClosingNow;	// ´ÝÈ÷°í ÀÖ´Ù..
-	float		m_fMoveDelta; // ºÎµå·´°Ô ¿­¸®°í ´ÝÈ÷°Ô ¸¸µé±â À§ÇØ¼­ ÇöÀçÀ§Ä¡ °è»ê¿¡ ºÎµ¿¼Ò¼öÁ¡À» ¾´´Ù..
+	bool		m_bOpenningNow; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
+	bool		m_bClosingNow;	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
+	float		m_fMoveDelta; // ï¿½Îµå·´ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¡ ï¿½ï¿½ê¿¡ ï¿½Îµï¿½ï¿½Ò¼ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 
 	int			m_iRBtnDownOffs;
 
@@ -51,9 +51,8 @@ public:
 	int					m_iViewClass;
 	int					m_iCurSkillPage;
 
-	int					m_iSkillInfo[MAX_SKILL_FROM_SERVER];										// ¼­¹ö·Î ¹Þ´Â ½½·Ô Á¤º¸..	
-	__IconItemSkill*	m_pMySkillTree[MAX_SKILL_KIND_OF][MAX_SKILL_PAGE_NUM][MAX_SKILL_IN_PAGE];	// ÃÑ ½ºÅ³ Á¤º¸..
-	int					m_iCurInPageOffset[MAX_SKILL_KIND_OF];										// ½ºÅ³´ç ÇöÀç ÆäÀÌÁö ¿É¼Â..
+	int					m_iSkillInfo[MAX_SKILL_FROM_SERVER];										// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..	
+	__IconItemSkill*	m_pMySkillTree[MAX_SKILL_KIND_OF][MAX_SKILL_PAGE_NUM][MAX_SKILL_IN_PAGE];	// ï¿½ï¿½ ï¿½ï¿½Å³ ï¿½ï¿½ï¿½ï¿½..
 
 protected:
 	void				AllClearImageByName(const std::string& szFN, bool bTrueOrNot);
@@ -84,8 +83,8 @@ public:
 	void				AddSkillToPage(_TB_TABLE_UPC_SKILL* pUSkill, int iOffset = 0, bool bHasLevelToUse = true);
 	void				SetViewClass(int iClass);
 
-	void				SetPageInIconRegion(int iKindOf, int iPageNum);		// ¾ÆÀÌÄÜ ¿ª¿ª¿¡¼­ ÇöÀç ÆäÀÌÁö ¼³Á¤..
-	void				SetPageInCharRegion();								// ¹®ÀÚ ¿ª¿ª¿¡¼­ ÇöÀç ÆäÀÌÁö ¼³Á¤..
+	void				SetPageInIconRegion(int iKindOf, int iPageNum);		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
+	void				SetPageInCharRegion();								// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 
 	CN3UIImage*		   GetChildImageByName(const std::string& szFN);
 	CN3UIBase*			GetChildBaseByName(const std::string &szFN);	
