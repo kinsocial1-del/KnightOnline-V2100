@@ -411,7 +411,7 @@ void CPlayerMySelf::InventoryChrRender(const RECT& Rect)
 	lgt0.Diffuse.r = 220/255.0f; lgt0.Diffuse.g = 255/255.0f; lgt0.Diffuse.b = 220/255.0f;
 	CN3Base::s_lpD3DDev->SetLight(0, &lgt0);
 
-	//Ä³¸¯ÅÍ Âï±â..
+	//Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½..
 	//
 	__Matrix44 mtxproj, mtxview, mtxworld, mtxprojback, mtxviewback, mtxworldback;
 
@@ -432,7 +432,7 @@ void CPlayerMySelf::InventoryChrRender(const RECT& Rect)
 
 
 ///////////////////////////////////////////////////////////////
-// 2d ÁÂÇ¥ ±¸ÇÔ..
+// 2d ï¿½ï¿½Ç¥ ï¿½ï¿½ï¿½ï¿½..
 
 	// 2d -> 3d..
 	__Vector3 vPos;
@@ -473,7 +473,7 @@ void CPlayerMySelf::InventoryChrRender(const RECT& Rect)
 	CN3Base::s_lpD3DDev->SetRenderState( D3DRS_FOGENABLE , dwUsefog );
 	for ( i = 0; i < 8; i++ )	CN3Base::s_lpD3DDev->LightEnable(i, bLight[i]);
 */
-	// ¾Æ·¡·Î dino¼öÁ¤
+	// ï¿½Æ·ï¿½ï¿½ï¿½ dinoï¿½ï¿½ï¿½ï¿½
 	// backup render state
 	DWORD dwLighting;
 	D3DLIGHT9 BackupLight0;
@@ -488,7 +488,7 @@ void CPlayerMySelf::InventoryChrRender(const RECT& Rect)
 	for ( int i = 1; i < 8; ++i )	s_lpD3DDev->LightEnable(i, FALSE);
 	s_lpD3DDev->LightEnable(0, TRUE);
 
-	// 0¹ø light ¼³Á¤
+	// 0ï¿½ï¿½ light ï¿½ï¿½ï¿½ï¿½
 	D3DLIGHT9 Light0;
 	memset(&Light0, 0, sizeof(D3DLIGHT9));
 	Light0.Type = D3DLIGHT_POINT;
@@ -521,6 +521,7 @@ void CPlayerMySelf::InventoryChrTick()
 
 void CPlayerMySelf::InventoryChrAnimationInitialize()
 {
+	if(NULL == m_ChrInv.AniCtrl()) return;
 	int iAniTmp = m_ChrInv.AniCtrl()->Count() - 1;
 	m_ChrInv.AniCurSet(iAniTmp, false, 0);
 	m_ChrInv.AniCurSet(ANI_BREATH, false, 0);
@@ -569,7 +570,7 @@ CN3CPlugBase* CPlayerMySelf::PlugSet(e_PlugPosition ePos, const std::string& szF
 		float fScale = m_Chr.Height() / 1.8f;
 		fScale *= pPlug->Scale().y / m_Chr.Scale().y;
 		pPlug->ScaleSet(__Vector3(fScale, fScale, fScale));
-		pPlug->m_nJointIndex = iJoint; // °üÀý ¹øÈ£ ¼¼ÆÃ..
+		pPlug->m_nJointIndex = iJoint; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È£ ï¿½ï¿½ï¿½ï¿½..
 	}
 //	else if(PLUG_POS_BACK == ePos)
 //	{
@@ -616,8 +617,11 @@ CN3CPart* CPlayerMySelf::PartSet(e_PartPosition ePos, const std::string& szFN, _
 				else 
 				{
 					__TABLE_PLAYER_LOOKS* pLooks = s_pTbl_UPC_Looks.Find(m_InfoBase.eRace);	// User Player Character Skin
-					m_ChrInv.PartSet(PART_POS_LOWER, pLooks->szPartFNs[PART_POS_LOWER]); 
-					m_Chr.PartSet(PART_POS_LOWER, pLooks->szPartFNs[PART_POS_LOWER]); 
+					if(pLooks)
+					{
+						m_ChrInv.PartSet(PART_POS_LOWER, pLooks->szPartFNs[PART_POS_LOWER]); 
+						m_Chr.PartSet(PART_POS_LOWER, pLooks->szPartFNs[PART_POS_LOWER]); 
+					}
 				}
 			}
 		}
@@ -672,7 +676,7 @@ CN3CPart* CPlayerMySelf::PartSet(e_PartPosition ePos, const std::string& szFN, _
 
 bool CPlayerMySelf::InitChr(__TABLE_PLAYER_LOOKS* pTbl)
 {
-	CPlayerBase::InitChr(pTbl);
+	if(false == CPlayerBase::InitChr(pTbl)) return false;
 
 	m_ChrInv.JointSet(pTbl->szJointFN);
 	m_ChrInv.AniCtrlSet(pTbl->szAniFN);
@@ -874,25 +878,25 @@ bool CPlayerMySelf::CheckCollision()
 		}
 	}
 
-//	else // ¿Ã¶ó°¥¼ö ¾ø´Â °÷ÀÌ¸é ÁöÇü°úÀÇ ±â¿ï±â Ã¼Å©..
+//	else // ï¿½Ã¶ó°¥¼ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã¼Å©..
 //	{
-//		// ¹æÇâÀ» ±¸ÇØ¼­.. ±â¿ï±â¿¡ µû¶ó ´Ù¸¥ ¼Óµµ¸¦ Àû¿ë
+//		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½.. ï¿½ï¿½ï¿½â¿¡ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù¸ï¿½ ï¿½Óµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 //		s_pTerrain->GetNormal(vPos.x, vPos.z, vNormal);
 //		vNormal.Normalize();
 //		vNormal.y	= 0.0f;
 //		float fM = vNormal.Magnitude();
 //		float fD = vNormal.Dot(vDir);
 //		if(fSpeed < 0) fD *= -1.0f;
-//		if(fD < 0) fSpeed *= 1.0f - (fM / 0.7071f); // ±â¿ï±â¿¡ µû¸¥ ÆÑÅÍ Àû¿ë
+//		if(fD < 0) fSpeed *= 1.0f - (fM / 0.7071f); // ï¿½ï¿½ï¿½â¿¡ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 //
-//		vPosNext = vPos + (vDir * fSpeed); // ´ÙÀ½ À§Ä¡ °è»ê..
+//		vPosNext = vPos + (vDir * fSpeed); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½..
 //		m_fYNext = s_pTerrain->GetHeight(vPosNext.x, vPosNext.z);
 //	}
 
 	this->PositionSet(vPosNext, false);
 
 	///////////////////////////////////////////////////////////////
-	// Ä³¸¯ÅÍ Ãæµ¹ Ã¼Å©..
+	// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½æµ¹ Ã¼Å©..
 //	int iSize = s_pOPMgr->m_OPCs.size();
 //	it_UPC it = s_pOPMgr->m_OPCs.begin();
 //	for( int i = 0; i < iSize; i++, it++ )
@@ -999,7 +1003,7 @@ float CPlayerMySelf::MoveSpeedCalculationAndCheckCollision()
 		m_fMoveSpeedPerSec = 0;
 	}
 
-	// ¹æÇâÀ» ±¸ÇØ¼­.. ±â¿ï±â¿¡ µû¶ó ´Ù¸¥ ¼Óµµ¸¦ Àû¿ë
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½.. ï¿½ï¿½ï¿½â¿¡ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù¸ï¿½ ï¿½Óµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 /*	__Vector3 vDir = this->Direction();
 	__Vector3 vPos = m_Chr.Pos(), vNormal(0,1,0);
 	s_pTerrain->GetNormal(vPos.x, vPos.z, vNormal);
@@ -1011,7 +1015,7 @@ float CPlayerMySelf::MoveSpeedCalculationAndCheckCollision()
 //	if (fM > MAX_INCLINE_CLIMB && fD <= 0.0f )
 //	{
 //	}
-	if(fD < 0) fSpeed *= 1.0f - (fM / 0.7071f); // ±â¿ï±â¿¡ µû¸¥ ÆÑÅÍ Àû¿ë
+	if(fD < 0) fSpeed *= 1.0f - (fM / 0.7071f); // ï¿½ï¿½ï¿½â¿¡ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 */	
 	return m_fMoveSpeedPerSec;
 
@@ -1062,6 +1066,7 @@ void CPlayerMySelf::TargetOrPosMove()
 	if( m_iMoveTarget >= 0 )
 	{
 		CPlayerNPC* pTarget = s_pOPMgr->CharacterGetByID(m_iMoveTarget, true);
+		if(NULL == pTarget) return;
 
 		float fDist = (pTarget->Position() - m_Chr.Pos()).Magnitude(); 
 		float fDistLimit = this->AttackableDistance(pTarget);

@@ -401,7 +401,7 @@ void CUIStateBar::Render()
 
 	CN3Base::s_lpD3DDev->DrawPrimitiveUP(D3DPT_TRIANGLELIST, 2, m_vArrows, sizeof(__VertexTransformedColor));
 
-	it = m_PositionsTop.begin(), itEnd = m_PositionsTop.end(); // ³ªÁß¿¡ ±×¸± Á¡´ú...
+	it = m_PositionsTop.begin(), itEnd = m_PositionsTop.end(); // ï¿½ï¿½ï¿½ß¿ï¿½ ï¿½×¸ï¿½ ï¿½ï¿½ï¿½ï¿½...
 	for(; it != itEnd; it++)
 	{
 		info = *it;
@@ -554,7 +554,6 @@ void CUIStateBar::TickMagicIcon()
 {
 	int cnt = m_pMagic.size();
 	it_MagicImg it = m_pMagic.begin();
-	_TB_TABLE_UPC_SKILL* pRemoveSkill = NULL;
 
 	for (int i = 0; i < cnt; i++, it++)
 	{
@@ -564,17 +563,28 @@ void CUIStateBar::TickMagicIcon()
 
 		if (pMagicImg->fDuration <= 0.0f)
 		{
+			// Remove the icon here. The skill row can be missing from the table,
+			// and DelMagic() would dereference a NULL row.
 			pMagicImg->pIcon->SetVisible(false);
-			pRemoveSkill = CGameBase::file_Tbl_Skill.Find(pMagicImg->dwSkillID);
-			break;
+			it_MagicImg itNext = it;
+			++itNext;
+			for (; itNext != m_pMagic.end(); ++itNext)
+			{
+				CN3UIDBCLButton* pIcon = (*itNext)->pIcon;
+				POINT pos = pIcon->GetPos();
+				RECT rt = pIcon->GetRegion();
+				pIcon->SetPos(pos.x + (rt.right - rt.left), 0);
+			}
+			delete pMagicImg->pIcon;
+			delete pMagicImg;
+			m_pMagic.erase(it);
+			return;
 		}
 		else if (pMagicImg->fDuration <= 10.0f)
 		{
 			pMagicImg->pIcon->SetVisible(pMagicImg->fDuration - (int)pMagicImg->fDuration<0.5f);
 		}
 	}
-
-	if (pRemoveSkill) DelMagic(pRemoveSkill);
 }
 
 bool CUIStateBar::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
@@ -691,6 +701,7 @@ bool CUIStateBar::ToggleMiniMap()
 
 void CUIStateBar::AddMagic(_TB_TABLE_UPC_SKILL* pSkill, float fDuration)
 {
+	if (pSkill == NULL) return;
 	std::vector<char> buffer(256, NULL);
 	sprintf(&buffer[0],	"UI\\skillicon_%.2d_%d.dxt", pSkill->SkllNum%100, pSkill->SkllNum/100);
 

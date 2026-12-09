@@ -29,7 +29,7 @@ void CUser::ExchangeProcess(Packet & pkt)
 void CUser::ExchangeReq(Packet & pkt)
 {
 	Packet result(WIZ_EXCHANGE);
-	CUser * pUser;
+	CUser * pUser = nullptr;
 	uint16_t destid;
 
 	if (isDead() || isStoreOpen() || isMerchanting())
@@ -46,7 +46,7 @@ void CUser::ExchangeReq(Packet & pkt)
 	if (pUser == nullptr
 		|| pUser->isTrading()
 		|| pUser->GetZoneID() != GetZoneID()
-		|| (GetNation() != GetNation() && GetMap()->canTradeWithOtherNation()))
+		|| (GetNation() != pUser->GetNation() && !GetMap()->canTradeWithOtherNation()))
 		goto fail_return;
 
 	m_sExchangeUser = destid;
@@ -60,6 +60,10 @@ void CUser::ExchangeReq(Packet & pkt)
 	return;
 
 fail_return:
+	m_sExchangeUser = -1;
+	if (pUser != nullptr)
+		pUser->m_sExchangeUser = -1;
+
 	result << uint8_t(EXCHANGE_CANCEL);
 	Send(&result);
 }
@@ -102,13 +106,13 @@ void CUser::ExchangeAdd(Packet & pkt)
 		return;
 
 	Packet result(WIZ_EXCHANGE);
-	uint64_t nSerialNum;
+	uint64_t nSerialNum = 0;
 	uint32_t nItemID, count = 0;
 	uint16_t duration = 0;
 	_ITEM_DATA * pSrcItem = nullptr;
 	list<_EXCHANGE_ITEM*>::iterator	Iter;
 	uint8_t pos;
-	bool bAdd = true, bGold = false;
+	bool bAdd = true;
 	result << uint8_t(EXCHANGE_ADD);
 
 	CUser *pUser = g_pMain->GetUserPtr(m_sExchangeUser);
@@ -131,6 +135,21 @@ void CUser::ExchangeAdd(Packet & pkt)
 		|| nItemID >= ITEM_NO_TRADE // Cannot be traded, stored or sold.
 		|| pTable->m_bRace == RACE_UNTRADEABLE)) // Cannot be traded or sold.
 		|| m_bExchangeOK)
+		goto add_fail;
+
+	// Check the list limit before we take anything, so a refused add cannot lose the item or the coins.
+	bool bExistingEntry = false, bGoldEntry = false;
+	foreach (itr, m_ExchangeItemList)
+	{
+		if ((*itr)->nItemID == nItemID)
+			bExistingEntry = true;
+		if ((*itr)->nItemID == ITEM_GOLD)
+			bGoldEntry = true;
+	}
+
+	bool bWillMerge = bExistingEntry && (nItemID == ITEM_GOLD || pTable->m_bCountable);
+	if (!bWillMerge
+		&& (int)m_ExchangeItemList.size() >= ((bGoldEntry || nItemID == ITEM_GOLD) ? 13 : 12))
 		goto add_fail;
 
 	if (nItemID == ITEM_GOLD)
@@ -181,17 +200,6 @@ void CUser::ExchangeAdd(Packet & pkt)
 		nSerialNum = pSrcItem->nSerialNum;
 	}
 	else
-		goto add_fail;
-
-	foreach (itr, m_ExchangeItemList)
-	{
-		if ((*itr)->nItemID == ITEM_GOLD)
-		{
-			bGold = true;
-			break;
-		}
-	}
-	if ((int)m_ExchangeItemList.size() > (bGold ? 13 : 12))
 		goto add_fail;
 
 	if (bAdd)
@@ -340,7 +348,13 @@ void CUser::ExchangeFinish()
 {
 	m_sExchangeUser = -1;
 	m_bExchangeOK = 0;
-	m_ExchangeItemList.clear();
+
+	// ExchangeCancel() already removes its entries; a finished trade still owns the rest.
+	while (m_ExchangeItemList.size())
+	{
+		delete m_ExchangeItemList.front();
+		m_ExchangeItemList.pop_front();
+	}
 }
 
 /**
@@ -427,7 +441,8 @@ bool CUser::ExecuteExchange()
 			continue;
 
 		int nSlot = FindSlotForItem((*Iter)->nItemID, (*Iter)->nCount);
-		ASSERT(nSlot > 0); /* this shouldn't happen, CheckExchange() prevents this */
+		if (nSlot < 0)
+			continue;
 
 		_ITEM_DATA * pDstItem = GetItem(nSlot);
 		_ITEM_DATA * pSrcItem = pUser->GetItem((*Iter)->bSrcPos);

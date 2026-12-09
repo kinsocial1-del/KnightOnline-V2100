@@ -72,6 +72,8 @@ void CSubProcPerTrade::InitPerTradeDlg(CUIManager* pUIManager)
 
 	e_Nation eNation = s_pPlayer->m_InfoBase.eNation;		
 	_TBL_TABLE_UI* pTbl = file_Tbl_UI.Find(eNation);
+	if (!pTbl)
+		return;
 
 	// UIPerTradeDlg.. ^^
 	m_pUIPerTradeDlg = new CUIPerTradeDlg();
@@ -102,12 +104,16 @@ void CSubProcPerTrade::InitPerTradeDlg(CUIManager* pUIManager)
 
 	m_pUITradeEditDlg->m_pArea = (CN3UIArea *)m_pUITradeEditDlg->GetChildByID("area_trade_icon");	
 	__ASSERT(m_pUITradeEditDlg->m_pArea, "NULL UI Component!!");
+	if (!m_pUITradeEditDlg->m_pArea)
+		return;
 
 	m_pUITradeEditDlg->m_pImageOfIcon = new CN3UIImage;
 	m_pUITradeEditDlg->m_pImageOfIcon->Init(m_pUITradeEditDlg);
 
 	__TABLE_ITEM_BASIC*	pItem = NULL;										
 	pItem = s_pTbl_Items_Basic.Find(dwGold);	
+	if (!pItem)
+		return;
 
 	std::string szIconFN;
 	e_PartPosition ePart;
@@ -182,16 +188,16 @@ void CSubProcPerTrade::SecureCodeBegin()
 	CN3UIString* pStrOther = (CN3UIString* )m_pUIPerTradeDlg->GetChildByID("string_money_other");	
 	__ASSERT(pStrOther, "NULL UI Component!!");
 
-	pStrMy->SetString("0");
-	pStrOther->SetString("0");
+	if (pStrMy) pStrMy->SetString("0");
+	if (pStrOther) pStrOther->SetString("0");
 
 	CN3UIButton* pButtonMy = (CN3UIButton* )m_pUIPerTradeDlg->GetChildByID("btn_trade_my");			
 	__ASSERT(pButtonMy, "NULL UI Component!!");
-	pButtonMy->SetState(UI_STATE_BUTTON_NORMAL);
+	if (pButtonMy) pButtonMy->SetState(UI_STATE_BUTTON_NORMAL);
 
 	CN3UIButton* pButtonOther = (CN3UIButton* )m_pUIPerTradeDlg->GetChildByID("btn_trade_other");	
 	__ASSERT(pButtonOther, "NULL UI Component!!");
-	pButtonOther->SetState(UI_STATE_BUTTON_NORMAL);
+	if (pButtonOther) pButtonOther->SetState(UI_STATE_BUTTON_NORMAL);
 }
 
 void CSubProcPerTrade::FinalizePerTrade()
@@ -255,8 +261,12 @@ void CSubProcPerTrade::PerTradeCompleteCancel()
 		CN3UIString* pStrMy = (CN3UIString* )m_pUIPerTradeDlg->GetChildByID("string_money_my");		
 		__ASSERT(pStrMy, "NULL UI Component!!");
 
-		str = pStrMy->GetString();
-		iGold = atoi(str.c_str());
+		iGold = 0;
+		if (pStrMy)
+		{
+			str = pStrMy->GetString();
+			iGold = atoi(str.c_str());
+		}
 
 		iMyMoney = s_pPlayer->m_InfoExt.iGold;
 		iMyMoney += iGold;
@@ -266,6 +276,9 @@ void CSubProcPerTrade::PerTradeCompleteCancel()
 		{
 			if (m_pUIPerTradeDlg->m_pPerTradeMy[i] != NULL)	
 			{
+				if (m_pUIPerTradeDlg->m_iBackupiOrder[i] < 0 || m_pUIPerTradeDlg->m_iBackupiOrder[i] >= MAX_ITEM_INVENTORY)
+					continue;
+
 				if( (m_pUIPerTradeDlg->m_pPerTradeMy[i]->pItemBasic->byContable == UIITEM_TYPE_COUNTABLE) ||  
 					(m_pUIPerTradeDlg->m_pPerTradeMy[i]->pItemBasic->byContable == UIITEM_TYPE_COUNTABLE_SMALL) )
 				{
@@ -415,7 +428,7 @@ void CSubProcPerTrade::PerTradeCoreStart()
 	m_pUIPerTradeDlg->SetVisible(true);
 	m_pUIPerTradeDlg->EnterPerTradeState();
 
-	if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->IsVisible())
+	if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg && CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->IsVisible())
 		CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->Close();
 }
 
@@ -425,7 +438,7 @@ void CSubProcPerTrade::PerTradeCoreInvDisable()
 
 	for( int i = 0; i < MAX_ITEM_INVENTORY; i++ )
 	{
-		if ( m_pUIPerTradeDlg->m_pPerTradeInv[i] != NULL )
+		if ( m_pUIPerTradeDlg->m_pPerTradeInv[i] != NULL && m_pUIPerTradeDlg->m_pPerTradeInv[i]->pUIIcon )
 			m_pUIPerTradeDlg->m_pPerTradeInv[i]->pUIIcon->SetMoveRect(rect);
 	}
 }
@@ -446,6 +459,8 @@ void CSubProcPerTrade::ItemCountEditOK()
 	int iGold,iGoldOffset,iMyMoney;		
 
 	CN3UIString* pStrMy = (CN3UIString* )m_pUIPerTradeDlg->GetChildByID("string_money_my");	 __ASSERT(pStrMy, "NULL UI Component!!");
+	if (!pStrMy)
+		return;
 	str = pStrMy->GetString();
 	iGold = atoi(str.c_str());
 
@@ -527,7 +542,7 @@ void CSubProcPerTrade::PerTradeOtherDecision()
 {
 	CN3UIButton* pButtonOther = (CN3UIButton* )m_pUIPerTradeDlg->GetChildByID("btn_trade_other");	 
 	__ASSERT(pButtonOther, "NULL UI Component!!");
-	pButtonOther->SetState(UI_STATE_BUTTON_DISABLE);
+	if (pButtonOther) pButtonOther->SetState(UI_STATE_BUTTON_DISABLE);
 }
 
 void CSubProcPerTrade::ReceiveMsgPerTradeReq(int iOtherID)
@@ -568,6 +583,8 @@ void CSubProcPerTrade::ReceiveMsgPerTradeAdd(uint8_t bResult)
 				case PER_TRADE_ITEM_MONEY:
 					{
 						CN3UIString* pStrMy = (CN3UIString* )m_pUIPerTradeDlg->GetChildByID("string_money_my");	 __ASSERT(pStrMy, "NULL UI Component!!");
+						if (!pStrMy)
+							break;
 						str = pStrMy->GetString();
 						iGold = atoi(str.c_str());
 
@@ -690,11 +707,13 @@ void CSubProcPerTrade::ReceiveMsgPerTradeOtherAdd(int iItemID, int iCount, int i
 {
 	char szGold[32];
 	std::string str;
-	int iGold, iDestiOrder;	
+	int iGold, iDestiOrder = -1;	
 
 	if ( iItemID == dwGold )
 	{
 		CN3UIString* pStrOther = (CN3UIString* )m_pUIPerTradeDlg->GetChildByID("string_money_other");	 __ASSERT(pStrOther, "NULL UI Component!!");
+		if (!pStrOther)
+			return;
 		str = pStrOther->GetString();
 		iGold = atoi(str.c_str());	
 		iGold += iCount;
@@ -772,13 +791,15 @@ void CSubProcPerTrade::ReceiveMsgPerTradeOtherAdd(int iItemID, int iCount, int i
 				spItem->pUIIcon->SetStyle(UISTYLE_ICON_ITEM|UISTYLE_ICON_CERTIFICATION_NEED);
 				spItem->pUIIcon->SetVisible(true);
 
-				CN3UIArea* pArea = NULL;
+				CN3UIArea* pArea = m_pUIPerTradeDlg->GetChildAreaByiOrder(UI_AREA_TYPE_PER_TRADE_OTHER, iDestiOrder);
 				if ( pArea )
 				{
 					spItem->pUIIcon->SetRegion(pArea->GetRegion());
 					RECT rect = { 0, 0, 0, 0 };
 					spItem->pUIIcon->SetMoveRect(rect);
 				}
+
+				m_pUIPerTradeDlg->m_pPerTradeOther[iDestiOrder] = spItem;
 			}
 		}
 		else
@@ -788,11 +809,12 @@ void CSubProcPerTrade::ReceiveMsgPerTradeOtherAdd(int iItemID, int iCount, int i
 				if (m_pUIPerTradeDlg->m_pPerTradeOther[i] == NULL)	
 				{
 					bFound = true;
+					iDestiOrder = i;
 					break;
 				}
 			}
 
-			if ( !bFound )	
+			if ( !bFound || iDestiOrder < 0 )	
 				return;	
 
 			std::string szIconFN;
@@ -817,13 +839,15 @@ void CSubProcPerTrade::ReceiveMsgPerTradeOtherAdd(int iItemID, int iCount, int i
 			spItem->pUIIcon->SetStyle(UISTYLE_ICON_ITEM|UISTYLE_ICON_CERTIFICATION_NEED);
 			spItem->pUIIcon->SetVisible(true);
 
-			CN3UIArea* pArea = NULL;
+			CN3UIArea* pArea = m_pUIPerTradeDlg->GetChildAreaByiOrder(UI_AREA_TYPE_PER_TRADE_OTHER, iDestiOrder);
 			if ( pArea )
 			{
 				spItem->pUIIcon->SetRegion(pArea->GetRegion());
 				RECT rect = { 0, 0, 0, 0 };
 				spItem->pUIIcon->SetMoveRect(rect);
 			}
+
+			m_pUIPerTradeDlg->m_pPerTradeOther[iDestiOrder] = spItem;
 
 			if ( spItem->iDurability == 0 )
 				spItem->pUIIcon->SetStyle(spItem->pUIIcon->GetStyle() | UISTYLE_DURABILITY_EXHAUST);	
@@ -848,6 +872,9 @@ void CSubProcPerTrade::ReceiveMsgPerTradeDoneSuccessBegin(int iTotalGold)
 
 void CSubProcPerTrade::ReceiveMsgPerTradeDoneItemMove(uint8_t bItemPos, int iItemID, int iCount, int iDurability)
 {
+	if (bItemPos >= MAX_ITEM_INVENTORY)
+		return;
+
 	__IconItemSkill* spItem;
 
 	if ( m_pUIPerTradeDlg->m_pPerTradeInv[bItemPos] != NULL )

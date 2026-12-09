@@ -34,6 +34,7 @@ CUIDroppedItemDlg::CUIDroppedItemDlg()
 
 	m_iItemBundleID = 0;
 	m_pUITooltipDlg = NULL;
+	m_iBackupiOrder = -1;
 }
 
 CUIDroppedItemDlg::~CUIDroppedItemDlg()
@@ -66,10 +67,11 @@ void CUIDroppedItemDlg::Render()
 		return;	
 
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
-	m_pUITooltipDlg->DisplayTooltipsDisable();
+	if (m_pUITooltipDlg)
+		m_pUITooltipDlg->DisplayTooltipsDisable();
 
 	bool bTooltipRender = false;
-	__IconItemSkill* spItem;
+	__IconItemSkill* spItem = NULL;
 
 	for(UIListReverseItor itor = m_Children.rbegin(); m_Children.rend() != itor; ++itor)
 	{
@@ -82,7 +84,7 @@ void CUIDroppedItemDlg::Render()
 		}
 	}
 
-	if ( bTooltipRender )
+	if ( bTooltipRender && m_pUITooltipDlg && spItem )
 		m_pUITooltipDlg->DisplayTooltipsEnable(ptCur.x, ptCur.y, spItem );
 
 	CN3UIString *pStr = NULL;
@@ -99,7 +101,7 @@ void CUIDroppedItemDlg::Render()
 				}
 				else
 				{
-					if ( m_pMyDroppedItem[i]->pUIIcon->IsVisible() )
+					if ( m_pMyDroppedItem[i]->pUIIcon && m_pMyDroppedItem[i]->pUIIcon->IsVisible() )
 					{
 						pStr->SetVisible(true);
 						pStr->SetStringAsInt(m_pMyDroppedItem[i]->iCount);
@@ -124,6 +126,11 @@ void CUIDroppedItemDlg::Render()
 void CUIDroppedItemDlg::InitIconWnd(e_UIWND eWnd)
 {
 	_TBL_TABLE_UI* pTblUI = CGameBase::file_Tbl_UI.Find(CGameBase::s_pPlayer->m_InfoBase.eNation);
+	if (!pTblUI)
+	{
+		CLogWriter::Write("CUIDroppedItemDlg::InitIconWnd - UI table row missing for nation %d", (int)CGameBase::s_pPlayer->m_InfoBase.eNation);
+		return;
+	}
 
 	m_pUITooltipDlg = new CUIImageTooltipDlg();
 	m_pUITooltipDlg->Init(this);
@@ -227,7 +234,7 @@ void CUIDroppedItemDlg::AddToItemTable(int iItemID, int iItemCount, int iOrder)
 	if(pItem && pItem->byExtIndex >= 0 && pItem->byExtIndex < MAX_ITEM_EXTENSION) pItemExt = CGameBase::s_pTbl_Items_Exts[pItem->byExtIndex].Find(iItemID%1000);
 	if(NULL == pItem || NULL == pItemExt)
 	{
-		__ASSERT(0, "¾ÆÀÌÅÛ Æ÷ÀÎÅÍ Å×ÀÌºí¿¡ ¾øÀ½!!");
+		__ASSERT(0, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!");
 		CLogWriter::Write("CUIDroppedItemDlg::AddToItemTable - Invalidate ItemID : %d", iItemID);
 		return;
 	}
@@ -245,6 +252,12 @@ void CUIDroppedItemDlg::AddToItemTable(int iItemID, int iItemCount, int iOrder)
 	spItem->iCount	= iItemCount;
 	spItem->iDurability = pItem->siMaxDurability+pItemExt->siMaxDurability;
 
+	if (iOrder < 0 || iOrder >= MAX_ITEM_BUNDLE_DROP_PIECE)
+	{
+		CLogWriter::Write("CUIDroppedItemDlg::AddToItemTable - bad order %d for item %d", iOrder, iItemID);
+		delete spItem;
+		return;
+	}
 	m_pMyDroppedItem[iOrder] = spItem;
 }
 
@@ -261,8 +274,14 @@ void CUIDroppedItemDlg::AddToItemTableToInventory(int iItemID, int iItemCount, i
 	if(pItem && pItem->byExtIndex >= 0 && pItem->byExtIndex < MAX_ITEM_EXTENSION) pItemExt = CGameBase::s_pTbl_Items_Exts[pItem->byExtIndex].Find(iItemID%1000);
 	if(NULL == pItem || NULL == pItemExt)
 	{
-		__ASSERT(0, "¾ÆÀÌÅÛ Æ÷ÀÎÅÍ Å×ÀÌºí¿¡ ¾øÀ½!!");
+		__ASSERT(0, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!");
 		CLogWriter::Write("CUIDroppedItemDlg::AddToItemTableToInventory - Invalidate ItemID : %d", iItemID);
+		return;
+	}
+
+	if (iOrder < 0 || iOrder >= MAX_ITEM_INVENTORY)
+	{
+		CLogWriter::Write("CUIDroppedItemDlg::AddToItemTableToInventory - bad order %d for item %d", iOrder, iItemID);
 		return;
 	}
 
@@ -415,6 +434,8 @@ bool CUIDroppedItemDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 			eType = CGameProcedure::MakeResrcFileNameForUPC(pItem, NULL, &szIconFN, ePart, ePlug);
 			iOrder = GetItemiOrder( spItem );
+			if ( iOrder < 0 || iOrder >= MAX_ITEM_BUNDLE_DROP_PIECE )
+				break;
 			if ( m_iBackupiOrder != iOrder )	
 				break;
 
@@ -518,10 +539,13 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 		if (!spItem)	
 			return;
 
-		RemoveChild(spItem->pUIIcon);
-		spItem->pUIIcon->Release();
-		delete spItem->pUIIcon;
-		spItem->pUIIcon = NULL;
+		if (spItem->pUIIcon)
+		{
+			RemoveChild(spItem->pUIIcon);
+			spItem->pUIIcon->Release();
+			delete spItem->pUIIcon;
+			spItem->pUIIcon = NULL;
+		}
 		delete spItem;
 		spItem = NULL;
 		m_pMyDroppedItem[i] = NULL;
@@ -540,7 +564,7 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 		if(pItem && pItem->byExtIndex >= 0 && pItem->byExtIndex < MAX_ITEM_EXTENSION) pItemExt = CGameBase::s_pTbl_Items_Exts[pItem->byExtIndex].Find(iItemID%1000);
 		if(NULL == pItem || NULL == pItemExt)
 		{
-			__ASSERT(0, "¾ÆÀÌÅÛ Æ÷ÀÎÅÍ Å×ÀÌºí¿¡ ¾øÀ½!!");
+			__ASSERT(0, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!");
 			CLogWriter::Write("CUIDroppedItemDlg::GetItemByIDToInventory - NULL Icon : %d", iItemID);
 			return;
 		}
@@ -572,10 +596,13 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 		if (!spItem)	
 			return;
 
-		RemoveChild(spItem->pUIIcon);
-		spItem->pUIIcon->Release();
-		delete spItem->pUIIcon;
-		spItem->pUIIcon = NULL;
+		if (spItem->pUIIcon)
+		{
+			RemoveChild(spItem->pUIIcon);
+			spItem->pUIIcon->Release();
+			delete spItem->pUIIcon;
+			spItem->pUIIcon = NULL;
+		}
 		delete spItem;
 		spItem = NULL;
 		m_pMyDroppedItem[i] = NULL;
@@ -588,18 +615,24 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 
 	if (bResult == 0x04)
 	{
-		spItem = m_pMyDroppedItem[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder];
+		int iOrder = CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder;
+		if (iOrder < 0 || iOrder >= MAX_ITEM_BUNDLE_DROP_PIECE)
+			return;
+		spItem = m_pMyDroppedItem[iOrder];
 		if (spItem)
 		{
-			RemoveChild(spItem->pUIIcon);
-			spItem->pUIIcon->Release();
-			delete spItem->pUIIcon;
-			spItem->pUIIcon = NULL;
+			if (spItem->pUIIcon)
+			{
+				RemoveChild(spItem->pUIIcon);
+				spItem->pUIIcon->Release();
+				delete spItem->pUIIcon;
+				spItem->pUIIcon = NULL;
+			}
 			delete spItem;
 			spItem = NULL;
 		}
 
-		m_pMyDroppedItem[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder] = NULL;
+		m_pMyDroppedItem[iOrder] = NULL;
 
 		if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg) CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->UpdateDisableCheck();
 		if (CGameProcedure::s_pProcMain->m_pUIHotKeyDlg) CGameProcedure::s_pProcMain->m_pUIHotKeyDlg->UpdateDisableCheck();
@@ -629,11 +662,13 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 			if ( iItemID != (spItemDest->pItemBasic->dwID+spItemDest->pItemExt->ItemIndex) )
 			{
 				if (!spItemDest) return;
-				RemoveChild(spItemDest->pUIIcon);
-
-				spItemDest->pUIIcon->Release();
-				delete spItemDest->pUIIcon;
-				spItemDest->pUIIcon = NULL;
+				if (spItemDest->pUIIcon)
+				{
+					RemoveChild(spItemDest->pUIIcon);
+					spItemDest->pUIIcon->Release();
+					delete spItemDest->pUIIcon;
+					spItemDest->pUIIcon = NULL;
+				}
 				delete spItemDest;
 				spItemDest = NULL;
 
@@ -655,7 +690,7 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 		pItem = CGameBase::s_pTbl_Items_Basic.Find(iItemID/1000*1000);
 		if(NULL == pItem)
 		{
-			__ASSERT(0, "¾ÆÀÌÅÛ Æ÷ÀÎÅÍ Å×ÀÌºí¿¡ ¾øÀ½!!");
+			__ASSERT(0, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!");
 			CLogWriter::Write("CUIDroppedItemDlg::GetItemByIDToInventory - NULL Icon : %d", iItemID);
 			return;
 		}
@@ -705,10 +740,13 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 				if ( iItemID != (spItemDest->pItemBasic->dwID+spItemDest->pItemExt->ItemIndex) )
 				{
 					if (!spItemDest) return;
-					RemoveChild(spItemDest->pUIIcon);
-					spItemDest->pUIIcon->Release();
-					delete spItemDest->pUIIcon;
-					spItemDest->pUIIcon = NULL;
+					if (spItemDest->pUIIcon)
+					{
+						RemoveChild(spItemDest->pUIIcon);
+						spItemDest->pUIIcon->Release();
+						delete spItemDest->pUIIcon;
+						spItemDest->pUIIcon = NULL;
+					}
 					delete spItemDest;
 					spItemDest = NULL;
 
@@ -733,17 +771,23 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 			sprintf(szBuff, szMsg.c_str(), pItem->szName.c_str());
 			CGameProcedure::s_pProcMain->MsgOutput(szBuff, 0xff9b9bff);
 
-			spItem = m_pMyDroppedItem[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder];
+			int iOrder = CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder;
+			if (iOrder < 0 || iOrder >= MAX_ITEM_BUNDLE_DROP_PIECE)
+				return;
+			spItem = m_pMyDroppedItem[iOrder];
 			if (spItem)
 			{
-				RemoveChild(spItem->pUIIcon);
-				spItem->pUIIcon->Release();
-				delete spItem->pUIIcon;
-				spItem->pUIIcon = NULL;
+				if (spItem->pUIIcon)
+				{
+					RemoveChild(spItem->pUIIcon);
+					spItem->pUIIcon->Release();
+					delete spItem->pUIIcon;
+					spItem->pUIIcon = NULL;
+				}
 				delete spItem;
 				spItem = NULL;
 			}
-			m_pMyDroppedItem[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder] = NULL;
+			m_pMyDroppedItem[iOrder] = NULL;
 		}
 		else
 		{
@@ -760,13 +804,18 @@ void CUIDroppedItemDlg::GetItemByIDToInventory(uint8_t bResult, int iItemID, int
 			spItem = CN3UIWndBase::m_sRecoveryJobInfo.pItemSource;
 			if ( NULL == spItem ) return;
 
-			RemoveChild(spItem->pUIIcon);
-			spItem->pUIIcon->Release();
-			delete spItem->pUIIcon;
-			spItem->pUIIcon = NULL;
+			if (spItem->pUIIcon)
+			{
+				RemoveChild(spItem->pUIIcon);
+				spItem->pUIIcon->Release();
+				delete spItem->pUIIcon;
+				spItem->pUIIcon = NULL;
+			}
 			delete spItem;
 			spItem = NULL;
-			m_pMyDroppedItem[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder] = NULL;
+			int iOrder = CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder;
+			if (iOrder >= 0 && iOrder < MAX_ITEM_BUNDLE_DROP_PIECE)
+				m_pMyDroppedItem[iOrder] = NULL;
 
 			PlayGoldSound();
 		}

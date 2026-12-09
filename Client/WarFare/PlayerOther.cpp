@@ -52,7 +52,7 @@ bool CPlayerOther::Init(e_Race eRace, int iFace, int iHair, uint32_t* pdwItemIDs
 //			else if(2 == i) { ePart = PART_POS_HAIR_HELMET; szFN = pLooks->szPartFNs[5]; }
 			else if(3 == i) { ePart = PART_POS_HANDS;		szFN = pLooks->szPartFNs[3]; }
 			else if(4 == i) { ePart = PART_POS_FEET;		szFN = pLooks->szPartFNs[4]; }
-			else if(5 == i) { } // ¸ÁÅä
+			else if(5 == i) { } // ï¿½ï¿½ï¿½ï¿½
 //			else if(6 == i) { ePlug = PLUG_POS_RIGHTHAND; }
 //			else if(7 == i) { ePlug = PLUG_POS_LEFTHAND; }
 		}
@@ -102,7 +102,7 @@ bool CPlayerOther::Init(e_Race eRace, int iFace, int iHair, uint32_t* pdwItemIDs
 
 	this->InitFace();
 	CN3CPart* pPartHairHelmet = this->Part(PART_POS_HAIR_HELMET);
-	if(pPartHairHelmet->FileName().empty()) 
+	if(pPartHairHelmet && pPartHairHelmet->FileName().empty()) 
 		this->InitHair();
 
 	return true;

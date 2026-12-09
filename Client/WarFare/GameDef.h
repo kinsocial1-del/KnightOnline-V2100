@@ -403,11 +403,12 @@ struct __InfoPlayerOther
 	{
 		iFace = 0;			
 		iHair = 0;			
-		iCity;				
+		iCity = 0;			
 		iKnightsID = 0;		
 		szKnights = "";		
 		iKnightsGrade = 0;
 		iKnightsRank = 0;	
+		iRank = 0;
 		iTitle = 0;
 	}
 };

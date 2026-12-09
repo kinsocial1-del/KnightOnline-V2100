@@ -12,7 +12,7 @@ void CUser::ItemRepair(Packet & pkt)
 
 	Packet result(WIZ_ITEM_REPAIR);
 	uint32_t money, itemid;
-	uint16_t durability, quantity/*, sNpcID*/;
+	uint16_t durability, quantity = 0/*, sNpcID*/;
 	_ITEM_TABLE* pTable = nullptr;
 	CNpc *pNpc = nullptr;
 	uint8_t sPos, sSlot;
@@ -26,6 +26,8 @@ void CUser::ItemRepair(Packet & pkt)
 		if (sSlot >= HAVE_MAX) goto fail_return;
 		if (m_sItemArray[SLOT_MAX+sSlot].nNum != itemid) goto fail_return;
 	}
+	else
+		goto fail_return;
 
 	//pNpc = g_pMain->GetNpcPtr(sNpcID);
 	//if (pNpc == nullptr || !isInRange(pNpc, MAX_NPC_RANGE))
@@ -45,7 +47,9 @@ void CUser::ItemRepair(Packet & pkt)
 		else if( sPos == 2 ) 
 			quantity = pTable->m_sDuration - m_sItemArray[SLOT_MAX+sSlot].sDuration;
 
-		money = (uint32_t)((((pTable->m_iBuyPrice-10) / 10000.0f) + pow((float)pTable->m_iBuyPrice, 0.75f)) * quantity / (double)durability);
+		// Guard the subtraction: a buy price below 10 would wrap to a huge value.
+		uint32_t nBasePrice = pTable->m_iBuyPrice > 10 ? pTable->m_iBuyPrice - 10 : 0;
+		money = (uint32_t)(((nBasePrice / 10000.0f) + pow((float)pTable->m_iBuyPrice, 0.75f)) * quantity / (double)durability);
 
 		if (GetPremiumProperty(PremiumRepairDiscountPercent) > 0)
 			money = money * GetPremiumProperty(PremiumRepairDiscountPercent) / 100;
@@ -355,7 +359,7 @@ void CUser::NpcEvent(Packet & pkt)
 	case NPC_SIEGE_1:
 		{
 		_KNIGHTS_SIEGE_WARFARE *pKnightSiegeWarFare = g_pMain->GetSiegeMasterKnightsPtr(1);
-		if (pKnightSiegeWarFare->sMasterKnights == GetClanID())
+		if (pKnightSiegeWarFare != nullptr && pKnightSiegeWarFare->sMasterKnights == GetClanID())
 		{
 			result.Initialize(WIZ_SIEGE);
 			result << uint8_t(4) << uint8_t(1) 
@@ -454,14 +458,11 @@ void CUser::ItemTrade(Packet & pkt)
 			goto fail_return;
 		}
 
-		int16_t duration = m_sItemArray[SLOT_MAX+pos].sDuration;
-		int16_t itemcount = m_sItemArray[SLOT_MAX+pos].sCount;
-		m_sItemArray[SLOT_MAX+pos].nNum = m_sItemArray[SLOT_MAX+destpos].nNum;
-		m_sItemArray[SLOT_MAX+pos].sDuration = m_sItemArray[SLOT_MAX+destpos].sDuration;
-		m_sItemArray[SLOT_MAX+pos].sCount = m_sItemArray[SLOT_MAX+destpos].sCount;
-		m_sItemArray[SLOT_MAX+destpos].nNum = itemid;
-		m_sItemArray[SLOT_MAX+destpos].sDuration = duration;
-		m_sItemArray[SLOT_MAX+destpos].sCount = itemcount;
+		// Swap the whole record, so the serial, flag, rental time and expiry
+		// stay with their item instead of staying with the slot.
+		_ITEM_DATA temp = m_sItemArray[SLOT_MAX+pos];
+		m_sItemArray[SLOT_MAX+pos] = m_sItemArray[SLOT_MAX+destpos];
+		m_sItemArray[SLOT_MAX+destpos] = temp;
 
 		result << uint8_t(3);
 		Send(&result);
@@ -507,7 +508,9 @@ void CUser::ItemTrade(Packet & pkt)
 			}
 		}
 
-		if ((pKingSystem->m_nTerritoryTariff > 0 || pSiegeWar->nDellosTax > 0 || pSiegeWar->nMoradonTax > 0) && pNpc->m_iSellingGroup == 253000)
+		if (((pKingSystem != nullptr && pKingSystem->m_nTerritoryTariff > 0)
+			|| (pSiegeWar != nullptr && (pSiegeWar->nDellosTax > 0 || pSiegeWar->nMoradonTax > 0)))
+			&& pNpc->m_iSellingGroup == 253000)
 		{
 			int32_t tariffTax = 0;
 			uint32_t BuyPrice = pTable->m_iBuyPrice;
@@ -515,6 +518,8 @@ void CUser::ItemTrade(Packet & pkt)
 			{
 
 			case ZONE_KARUS:
+			if (pKingSystem == nullptr)
+				break;
 			tariffTax = BuyPrice*pKingSystem->m_nTerritoryTariff/10 + BuyPrice*pKingSystem->m_nTerritoryTariff/100;
 			if (pKingSystem->m_nTerritoryTariff < 10)
 			BuyPrice -= tariffTax - BuyPrice*pKingSystem->m_nTerritoryTariff/100;
@@ -525,6 +530,8 @@ void CUser::ItemTrade(Packet & pkt)
 			InsertTaxUpEvent(ZONE_KARUS, tariffTax);
 				break;
 			case ZONE_ELMORAD:
+			if (pKingSystem == nullptr)
+				break;
 			tariffTax = BuyPrice*pKingSystem->m_nTerritoryTariff/10;
 			if (pKingSystem->m_nTerritoryTariff < 10)
 			BuyPrice -= tariffTax - BuyPrice*pKingSystem->m_nTerritoryTariff/100;

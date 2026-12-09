@@ -68,8 +68,8 @@ void CUser::ItemSealProcess(Packet & pkt)
 
 			_ITEM_TABLE* pItem = g_pMain->m_ItemtableArray.GetData(nItemID);
 
-			if(pItem == nullptr)
-				return; 
+			if (pItem == nullptr)
+				bResponse = SealErrorFailed;
 
 #if 0 // this doesn't look right
 			// If the item's not equippable we not be lettin' you seal no moar!
@@ -144,12 +144,20 @@ void CUser::ItemSealProcess(Packet & pkt)
 				result << nItemID << bSrcPos << strPasswd << bResponse;
 				g_pMain->AddDatabaseRequest(result, this);
 			}
+			else
+			{
+				result << bResponse;
+				Send(&result);
+			}
 		} break;
 	}
 }
 
 void CUser::SealItem(uint8_t bSealType, uint8_t bSrcPos)
 {
+	if (bSrcPos >= HAVE_MAX)
+		return;
+
 	_ITEM_DATA * pItem = GetItem(SLOT_MAX + bSrcPos);
 	if (pItem == nullptr)
 		return;

@@ -98,14 +98,21 @@ void CUser::ItemUpgrade(Packet & pkt, uint8_t nUpgradeType)
 	pkt >> sNpcID;
 	for (int i = 0; i < 10; i++)
 	{
+		nItemID[i] = 0;
+		bPos[i] = -1;
+	}
+
+	for (int i = 0; i < 10; i++)
+	{
 		pkt >> nItemID[i] >> bPos[i];
 		// Invalid slot ID
-		if (bPos[i] != -1 && bPos[i] >= HAVE_MAX)
-			return;
+		if (bPos[i] < -1 || bPos[i] >= HAVE_MAX)
+			goto fail_return;
 	}
 
 	pOriginItem = GetItem(SLOT_MAX + bPos[0]);//The Upgrade Item's itself in the ITEM table
-	if (pOriginItem->nNum != nItemID[0] || (proto = g_pMain->GetItemPtr(nItemID[0])) == nullptr)
+	if (bPos[0] == -1
+		|| pOriginItem->nNum != nItemID[0] || (proto = g_pMain->GetItemPtr(nItemID[0])) == nullptr)
 		goto fail_return; // error with error code UpgradeNoMatch ("Items required for upgrade do not match")
 	else if (pOriginItem->isRented() || pOriginItem->isSealed()) // unsure if there's another error code for sealed items
 	{
@@ -128,13 +135,7 @@ void CUser::ItemUpgrade(Packet & pkt, uint8_t nUpgradeType)
 		_ITEM_UPGRADE * pUpgrade = nullptr;
 		foreach_stlmap (itr, g_pMain->m_ItemUpgradeArray)
 		{ // beginning of foreach
-			bool worked = false;
 			pUpgrade = itr->second;
-			if (pUpgrade->nIndex == 200055) 
-			{
-				printf("We find it");
-				worked = true;
-			}
 
 			if (pUpgrade->sOriginItem != nReqOriginItem)
 				continue;
@@ -273,7 +274,9 @@ void CUser::ItemUpgrade(Packet & pkt, uint8_t nUpgradeType)
 					continue;
 			}
 			
-			if(bPos[0] == bPos[1] || bPos[1] == bPos[2] || bPos[0] == bPos[2])
+			if ((bPos[0] != -1 && bPos[0] == bPos[1])
+				|| (bPos[1] != -1 && bPos[1] == bPos[2])
+				|| (bPos[0] != -1 && bPos[0] == bPos[2]))
 				continue;
 
 			/*if (!(proto->m_bClass <= ItemClass) && !Accessories)
@@ -485,7 +488,7 @@ void CUser::ItemUpgrade(Packet & pkt, uint8_t nUpgradeType)
 
 				pItem->sCount--;
 				if (pItem->sCount == 0 && pItem->nNum == nItemID[i])
-					memset(pItem, 0, sizeof(pItem));
+					memset(pItem, 0, sizeof(_ITEM_DATA));
 			}
 		}
 	} // end of scoped lock
@@ -618,7 +621,7 @@ void CUser::BifrostPieceProcess(Packet & pkt)
 		if (isTrading() || isMerchanting() || isMining())
 			resultOpCode = Failed;
 
-		if (pExchange->bRandomFlag == 101 && resultOpCode == Success)
+		if (resultOpCode == Success && pExchange->bRandomFlag == 101)
 		{
 			uint32_t nTotalPercent = 0;
 			for (int i = 0; i < ITEMS_IN_EXCHANGE_GROUP; i++)
@@ -707,6 +710,9 @@ void CUser::SpecialItemExchange(Packet & pkt)
 	uint8_t sItemSlot = 0;
 
 	pkt >> sNpcID >> nShadowPiece >> nShadowPieceSlot >> nMaterialCount;
+
+	if (nMaterialCount > 10)
+		return;
 
 	for (int i = 0; i < 10; i++)
 	{

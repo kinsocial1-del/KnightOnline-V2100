@@ -170,17 +170,26 @@ void CCountableItemEditDlg::Open(e_UIWND eUW, e_UIWND_DISTRICT eUD, bool bCountG
 	m_eCallerWndDistrict = eUD;
 	m_bWareGold = bWareGold;
 
+	if (!CGameProcedure::s_pProcMain)
+		return;
+
 	switch (eUW)
 	{
 		case UIWND_TRANSACTION:
+			if (!CGameProcedure::s_pProcMain->m_pUITransactionDlg)
+				return;
 			rc = CGameProcedure::s_pProcMain->m_pUITransactionDlg->GetRegion();
 			break;
 
 		case UIWND_PER_TRADE:
+			if (!CGameProcedure::s_pProcMain->m_pSubProcPerTrade || !CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_pUIPerTradeDlg)
+				return;
 			rc = CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_pUIPerTradeDlg->GetRegion();
 			break;
 
 		case UIWND_WARE_HOUSE:
+			if (!CGameProcedure::s_pProcMain->m_pUIWareHouseDlg)
+				return;
 			rc = CGameProcedure::s_pProcMain->m_pUIWareHouseDlg->GetRegion();
 			break;
 	}
@@ -208,6 +217,8 @@ int	CCountableItemEditDlg::GetQuantity()
 {
 	CN3UIEdit* pEdit = (CN3UIEdit*)this->GetChildByID("edit_trade");
 	__ASSERT(pEdit, "NULL UI Component!!");
+	if (!pEdit)
+		return 0;
 
 	return atoi(pEdit->GetString().c_str());
 }
@@ -216,6 +227,8 @@ void CCountableItemEditDlg::SetQuantity(int iQuantity)
 {
 	CN3UIEdit* pEdit = (CN3UIEdit*)this->GetChildByID("edit_trade");
 	__ASSERT(pEdit, "NULL UI Component!!");
+	if (!pEdit)
+		return;
 
 	char szBuff[64] = "";
 	if (iQuantity != -1)

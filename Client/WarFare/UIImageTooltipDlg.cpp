@@ -59,7 +59,8 @@ void CUIImageTooltipDlg::InitPos()
 
 void CUIImageTooltipDlg::DisplayTooltipsDisable()
 {
-	m_spItemBack = NULL;
+	// Keep m_spItemBack so DisplayTooltipsEnable can tell when the item under
+	// the cursor changed without the cursor moving.
 	if ( IsVisible() ) SetVisible(false);
 }
 
@@ -86,6 +87,9 @@ bool CUIImageTooltipDlg::SetTooltipTextColor(e_Class eMyValue, e_Class eTooltipV
 
 void CUIImageTooltipDlg::SetPosSomething(int xpos, int ypos, int iNum)
 {
+	if (iNum <= 0 || iNum > MAX_TOOLTIP_COUNT) return;
+	if (m_pStr[0] == NULL || m_pImg == NULL) return;
+
 	int iWidth = 0;
 
 	int iPadding = 8;
@@ -163,7 +167,7 @@ void CUIImageTooltipDlg::SetPosSomething(int xpos, int ypos, int iNum)
 	}
 
 	for (int i = iNum; i < MAX_TOOLTIP_COUNT; i++)
-		m_pStr[i]->SetString("");
+		if (m_pStr[i]) m_pStr[i]->SetString("");
 
 	m_pImg->SetRegion(rect);
 
@@ -175,6 +179,11 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 {
 	int iIndex = 0;
 	std::string szStr;
+
+	if (spItem == NULL || spItem->pItemBasic == NULL || spItem->pItemExt == NULL) return 0;
+	if (CGameBase::s_pPlayer == NULL) return 0;
+	for (int i = 0; i < MAX_TOOLTIP_COUNT; i++)
+		if (m_pStr[i] == NULL) return 0;
 
 	__InfoPlayerMySelf*	pInfoExt = &(CGameBase::s_pPlayer->m_InfoExt);
 
@@ -973,7 +982,7 @@ void CUIImageTooltipDlg::DisplayTooltipsEnable(int xpos, int ypos, __IconItemSki
 
 	if ( !IsVisible() ) SetVisible(true);
 
-	if ( (m_iPosXBack != xpos) || (m_iPosYBack != ypos) )
+	if ( (m_iPosXBack != xpos) || (m_iPosYBack != ypos) || (m_spItemBack != spItem) )
 	{
 		int iNum = CalcTooltipStringNumAndWrite(spItem, bPrice, bBuy);
 		SetPosSomething(xpos, ypos, iNum);

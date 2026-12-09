@@ -36,32 +36,31 @@ void CUIRepairTooltipDlg::Release()
 void CUIRepairTooltipDlg::InitPos()
 {
 	m_pStr[0] = (CN3UIString* )GetChildByID("string_repairgold");				
-	__ASSERT(m_pStr[0], "m_pStr NULL UI Component!!");
-	m_pStr[0]->SetString("0");	
 	m_pStr[1] = (CN3UIString* )GetChildByID("string_dur_max");					
-	__ASSERT(m_pStr[1], "m_pStr NULL UI Component!!");
-	m_pStr[1]->SetString("0");	
 	m_pStr[2] = (CN3UIString* )GetChildByID("string_dur_current");				
-	__ASSERT(m_pStr[2], "m_pStr NULL UI Component!!");
-	m_pStr[2]->SetString("0");	
 	m_pStr[3] = (CN3UIString* )GetChildByID("string_title");					
-	__ASSERT(m_pStr[3], "SetString NULL UI Component!!");
-	m_pStr[3]->SetString("0");	
+	for (int i = 0; i < MAX_REPAIR_TOOLTIP_COUNT; i++)
+	{
+		if (m_pStr[i])
+			m_pStr[i]->SetString("0");
+	}
 	BackupStrColor();
 }
 
 void CUIRepairTooltipDlg::BackupStrColor()
 {
-	m_pStrColor[0] = m_pStr[0]->GetColor();
-	m_pStrColor[1] = m_pStr[1]->GetColor();
-	m_pStrColor[2] = m_pStr[2]->GetColor();
-	m_pStrColor[3] = m_pStr[3]->GetColor();
+	for (int i = 0; i < MAX_REPAIR_TOOLTIP_COUNT; i++)
+	{
+		if (m_pStr[i])
+			m_pStrColor[i] = m_pStr[i]->GetColor();
+	}
 }
 
 void CUIRepairTooltipDlg::DisplayTooltipsEnable(int xpos, int ypos, __IconItemSkill* spItem, int iRequiredGold, bool bHaveEnough)
 {
 	int iIndex = 0;
 	if ( !spItem ) return;
+	if ( !m_pStr[0] || !m_pStr[1] || !m_pStr[2] || !m_pStr[3] ) return;
 
 	if ( !IsVisible() )
 		SetVisible(TRUE);
@@ -157,6 +156,7 @@ void CUIRepairTooltipDlg::DisplayTooltipsDisable()
 
 void CUIRepairTooltipDlg::SetTooltipTextColor(bool bHaveEnough)
 {
+	if (!m_pStr[0]) return;
 	if (bHaveEnough)
 		m_pStr[0]->SetColor(m_pStrColor[0]);
 	else

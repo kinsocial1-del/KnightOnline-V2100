@@ -88,8 +88,8 @@ void CUser::WarehouseProcess(Packet & pkt)
 		}
 
 		// Check for invalid slot IDs.
-		if (bSrcPos > HAVE_MAX
-			|| reference_pos + bDstPos > WAREHOUSE_MAX
+		if (bSrcPos >= HAVE_MAX
+			|| reference_pos + bDstPos >= WAREHOUSE_MAX
 			// Cannot be traded, sold or stored (note: don't check the race, as these items CAN be stored).
 			|| nItemID >= ITEM_NO_TRADE	
 			// Check that the source item we're moving is what the client says it is.
@@ -147,8 +147,8 @@ void CUser::WarehouseProcess(Packet & pkt)
 		}
 
 		// Ensure we're not being given an invalid slot ID.
-		if (reference_pos + bSrcPos > WAREHOUSE_MAX
-			|| bDstPos > HAVE_MAX
+		if (reference_pos + bSrcPos >= WAREHOUSE_MAX
+			|| bDstPos >= HAVE_MAX
 			// Check that the source item we're moving is what the client says it is.
 			|| (pSrcItem = &m_sWarehouseArray[reference_pos + bSrcPos])->nNum != nItemID
 			// Does the player have enough room in their inventory?
@@ -190,8 +190,8 @@ void CUser::WarehouseProcess(Packet & pkt)
 		// Inn -> inn
 	case WAREHOUSE_MOVE:
 		// Ensure we're not being given an invalid slot ID.
-		if (reference_pos + bSrcPos > WAREHOUSE_MAX
-			|| reference_pos + bDstPos > WAREHOUSE_MAX)
+		if (reference_pos + bSrcPos >= WAREHOUSE_MAX
+			|| reference_pos + bDstPos >= WAREHOUSE_MAX)
 			goto fail_return;
 
 		pSrcItem = &m_sWarehouseArray[reference_pos + bSrcPos];
@@ -210,8 +210,8 @@ void CUser::WarehouseProcess(Packet & pkt)
 		// Inventory -> inventory (using the inn dialog)
 	case WAREHOUSE_INVENMOVE:
 		// Ensure we're not being given an invalid slot ID.
-		if (bSrcPos > HAVE_MAX
-			|| bDstPos > HAVE_MAX)
+		if (bSrcPos >= HAVE_MAX
+			|| bDstPos >= HAVE_MAX)
 			goto fail_return;
 
 		pSrcItem = GetItem(SLOT_MAX + bSrcPos);
@@ -257,7 +257,7 @@ bool CUser::CheckWeight(_ITEM_TABLE * pTable, uint32_t nItemID, uint32_t sCount)
 bool CUser::CheckExistItem(int itemid, int16_t count /*= 1*/)
 {
 	// Search for the existance of all items in the player's inventory storage and onwards (includes magic bags)
-	for (int i = 0; i < INVENTORY_COSP+2; i++)
+	for (int i = 0; i < INVENTORY_TOTAL; i++)
 	{
 		// This implementation fixes a bug where it ignored the possibility for multiple stacks.
 		if (m_sItemArray[i].nNum == itemid
@@ -272,7 +272,7 @@ uint32_t CUser::GetItemCount(uint32_t nItemID)
 {
 	uint32_t result = 0;
 	// Search for the existance of all items in the player's inventory storage and onwards (includes magic bags)
-	for (int i = 0; i < INVENTORY_COSP+2; i++)
+	for (int i = 0; i < INVENTORY_TOTAL; i++)
 	{
 		// This implementation fixes a bug where it ignored the possibility for multiple stacks.
 		if (m_sItemArray[i].nNum == nItemID)
@@ -450,8 +450,10 @@ bool CUser::RobAllItemParty(uint32_t nItemID, uint16_t sCount /*= 1*/)
 	for (int i = 0; i < MAX_PARTY_USERS; i++)
 	{
 		CUser * pUser = g_pMain->GetUserPtr(pParty->uid[i]);
-		if (pUser != nullptr
-			&& !pUser->CheckExistItem(nItemID, sCount))
+		if (pUser == nullptr)
+			return false;
+
+		if (!pUser->CheckExistItem(nItemID, sCount))
 			return false;
 
 		partyUsers.push_back(pUser);
@@ -487,7 +489,10 @@ bool CUser::GiveItem(uint32_t itemid, uint16_t count, bool send_packet /*= true*
 		return false;
 
 	_ITEM_DATA *pItem = GetItem(pos);
-	if (pItem->nNum != 0 || pItem == nullptr) 
+	if (pItem == nullptr)
+		return false;
+
+	if (pItem->nNum != 0)
 		bNewItem = false;
 
 	if (bNewItem)
@@ -907,55 +912,38 @@ bool CUser::RunExchange(int nExchangeID, uint32_t count)
 {
 	_ITEM_EXCHANGE * pExchange = g_pMain->m_ItemExchangeArray.GetData(nExchangeID);
 
-	uint32_t temp_sOriginItemCount0 = 0;
-	uint32_t temp_sOriginItemCount1 = 0;
-	uint32_t temp_sOriginItemCount2 = 0;
-	uint32_t temp_sOriginItemCount3 = 0;
-	uint32_t temp_sOriginItemCount4 = 0;
-	uint32_t temp_sOriginItemCount5 = 0;
-	uint32_t temp_sOriginItemCount6 = 0;
-	uint32_t temp_sOriginItemCount7 = 0;
-	uint32_t temp_sOriginItemCount8 = 0;
-	uint32_t temp_sOriginItemCount9 = 0;
-	uint32_t temp_sOriginItemCount10 = 0;
-
+	uint32_t temp_sOriginItemCount[ITEMS_IN_ORIGIN_GROUP] = { 0 };
 	uint32_t temp_sCount = 0;
 
 	if (pExchange != nullptr)
 	{
-		uint32_t sItemCount[11];
-		sItemCount[0] = GetItemCount(pExchange->nOriginItemNum[0]);
-		sItemCount[1] = GetItemCount(pExchange->nOriginItemNum[1]);
-		sItemCount[2] = GetItemCount(pExchange->nOriginItemNum[2]);
-		sItemCount[3] = GetItemCount(pExchange->nOriginItemNum[3]);
-		sItemCount[4] = GetItemCount(pExchange->nOriginItemNum[4]);
-		sItemCount[5] = GetItemCount(pExchange->nOriginItemNum[5]);
-		sItemCount[6] = GetItemCount(pExchange->nOriginItemNum[6]);
-		sItemCount[7] = GetItemCount(pExchange->nOriginItemNum[7]);
-		sItemCount[8] = GetItemCount(pExchange->nOriginItemNum[8]);
-		sItemCount[9] = GetItemCount(pExchange->nOriginItemNum[9]);
-		sItemCount[10] = GetItemCount(pExchange->nOriginItemNum[10]);
-		temp_sCount = sItemCount[0];
+		uint32_t sItemCount[ITEMS_IN_ORIGIN_GROUP];
+		for (int i = 0; i < ITEMS_IN_ORIGIN_GROUP; i++)
+			sItemCount[i] = GetItemCount(pExchange->nOriginItemNum[i]);
 
-		for (int i = 1; i < 11; i++){
-			if (sItemCount[i] < temp_sCount && sItemCount[i] != 0)
+		// The exchange can run as many times as the smallest required stack allows.
+		bool bFirstOrigin = true;
+		for (int i = 0; i < ITEMS_IN_ORIGIN_GROUP; i++)
+		{
+			if (pExchange->nOriginItemNum[i] == 0)
+				continue;
+
+			if (bFirstOrigin || sItemCount[i] < temp_sCount)
 				temp_sCount = sItemCount[i];
+			bFirstOrigin = false;
 		}
 
-		if (temp_sCount >= count)
-			temp_sCount = count;
+		if (count > 0)
+		{
+			if (temp_sCount == 0)
+				return false;
 
-		temp_sOriginItemCount0 = pExchange->nOriginItemNum[0] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[0] : temp_sCount);
-		temp_sOriginItemCount1 = pExchange->nOriginItemNum[1] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[1] : temp_sCount);
-		temp_sOriginItemCount2 = pExchange->nOriginItemNum[2] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[2] : temp_sCount);
-		temp_sOriginItemCount3 = pExchange->nOriginItemNum[3] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[3] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[4] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[4] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[5] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[5] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[6] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[6] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[7] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[7] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[8] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[8] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[9] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[9] : temp_sCount);
-		temp_sOriginItemCount4 = pExchange->nOriginItemNum[10] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[10] : temp_sCount);
+			if (temp_sCount > count)
+				temp_sCount = count;
+		}
+
+		for (int i = 0; i < ITEMS_IN_ORIGIN_GROUP; i++)
+			temp_sOriginItemCount[i] = pExchange->nOriginItemNum[i] == 0 ? 0 : (count == 0 ? pExchange->sOriginItemCount[i] : temp_sCount);
 	}
 	
 	if (isTrading() || isMerchanting() || isMining())
@@ -968,31 +956,45 @@ bool CUser::RunExchange(int nExchangeID, uint32_t count)
 			|| pExchange->bRandomFlag > 101)
 			return false;
 
-			// Do we have all of the required items?
-			CheckExistItemAnd(
-			pExchange->nOriginItemNum[0], temp_sOriginItemCount0, 
-			pExchange->nOriginItemNum[1], temp_sOriginItemCount1, 
-			pExchange->nOriginItemNum[2], temp_sOriginItemCount2, 
-			pExchange->nOriginItemNum[3], temp_sOriginItemCount3, 
-			pExchange->nOriginItemNum[4], temp_sOriginItemCount4,
-			pExchange->nOriginItemNum[5], temp_sOriginItemCount5,
-			pExchange->nOriginItemNum[6], temp_sOriginItemCount6,
-			pExchange->nOriginItemNum[7], temp_sOriginItemCount7,
-			pExchange->nOriginItemNum[8], temp_sOriginItemCount8,
-			pExchange->nOriginItemNum[9], temp_sOriginItemCount9,
-			pExchange->nOriginItemNum[10], temp_sOriginItemCount10);
-			// These checks are a little pointless, but remove the required items as well.
-			RobItem(pExchange->nOriginItemNum[0], temp_sOriginItemCount0);
-			RobItem(pExchange->nOriginItemNum[1], temp_sOriginItemCount1);
-			RobItem(pExchange->nOriginItemNum[2], temp_sOriginItemCount2);
-			RobItem(pExchange->nOriginItemNum[3], temp_sOriginItemCount3);
-			RobItem(pExchange->nOriginItemNum[4], temp_sOriginItemCount4);
-			RobItem(pExchange->nOriginItemNum[5], temp_sOriginItemCount5);
-			RobItem(pExchange->nOriginItemNum[6], temp_sOriginItemCount6);
-			RobItem(pExchange->nOriginItemNum[7], temp_sOriginItemCount7);
-			RobItem(pExchange->nOriginItemNum[8], temp_sOriginItemCount8);
-			RobItem(pExchange->nOriginItemNum[9], temp_sOriginItemCount9);
-			RobItem(pExchange->nOriginItemNum[10], temp_sOriginItemCount10);
+	// Make sure every required item is really there before anything is removed.
+	for (int i = 0; i < ITEMS_IN_ORIGIN_GROUP; i++)
+	{
+		uint32_t nOriginID = pExchange->nOriginItemNum[i];
+		uint32_t nOriginCount = temp_sOriginItemCount[i];
+
+		if (nOriginID == 0 || nOriginCount == 0)
+			continue;
+
+		// Coins are checked against the wallet; EXP and loyalty are handled by RobItem().
+		if (nOriginID == 900000000)
+		{
+			if (!hasCoins(nOriginCount))
+				return false;
+			continue;
+		}
+
+		if (nOriginID >= 900001000 && nOriginID <= 900011000)
+			continue;
+
+		// RobItem() takes the whole amount from one stack, so one stack must hold it.
+		bool bFoundStack = false;
+		for (int x = SLOT_MAX; x < INVENTORY_TOTAL; x++)
+		{
+			if (m_sItemArray[x].nNum == nOriginID
+				&& m_sItemArray[x].sCount >= nOriginCount)
+			{
+				bFoundStack = true;
+				break;
+			}
+		}
+
+		if (!bFoundStack)
+			return false;
+	}
+
+	// Remove the required items.
+	for (int i = 0; i < ITEMS_IN_ORIGIN_GROUP; i++)
+		RobItem(pExchange->nOriginItemNum[i], temp_sOriginItemCount[i]);
 
 	// No random element? We're just exchanging x items for y items.
 	if (!pExchange->bRandomFlag || pExchange->bRandomFlag == 10 || pExchange->bRandomFlag == 11 || pExchange->bRandomFlag == 12 || pExchange->bRandomFlag == 0)
@@ -1128,18 +1130,22 @@ bool CUser::RunSelectExchange(int nExchangeID)
 uint32_t CUser::GetMaxExchange(int nExchangeID)
 {
 	uint32_t sResult = 0;
-	_ITEM_TABLE * pTable;
 	uint32_t temp_sCount = 0;
 
 	_ITEM_EXCHANGE * pExchange = g_pMain->m_ItemExchangeArray.GetData(nExchangeID);
 
 	if (pExchange != nullptr)
 	{
-		for (int i = 0; i < ITEMS_IN_EXCHANGE_GROUP; i++)
+		bool bFirstOrigin = true;
+		for (int i = 0; i < ITEMS_IN_ORIGIN_GROUP; i++)
 		{
-			pTable = g_pMain->GetItemPtr(pExchange->nOriginItemNum[i]);
-			if (pTable != nullptr)
-				temp_sCount += GetItemCount(pExchange->nOriginItemNum[i]);
+			if (pExchange->nOriginItemNum[i] == 0)
+				continue;
+
+			uint32_t nCount = GetItemCount(pExchange->nOriginItemNum[i]);
+			if (bFirstOrigin || nCount < temp_sCount)
+				temp_sCount = nCount;
+			bFirstOrigin = false;
 		}
 
 		sResult = temp_sCount;
@@ -1325,6 +1331,8 @@ void CUser::ItemRemove(Packet & pkt)
 			goto fail_return;
 		bPos += SLOT_MAX;
 	}
+	else
+		goto fail_return;
 
 	pItem = GetItem(bPos);
 

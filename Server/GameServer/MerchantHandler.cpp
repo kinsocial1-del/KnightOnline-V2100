@@ -124,6 +124,7 @@ void CUser::MerchantClose()
 void CUser::MerchantItemAdd(Packet & pkt)
 {
 	Packet result(WIZ_MERCHANT);
+	_MERCH_DATA *pMerch = nullptr;
 	uint32_t nGold, nItemID;
 	uint16_t sCount;
 	uint8_t bSrcPos, // It sends the "actual" inventory slot (SLOT_MAX -> INVENTORY_MAX-SLOT_MAX), so need to allow for it. 
@@ -154,10 +155,7 @@ void CUser::MerchantItemAdd(Packet & pkt)
 		|| pSrcItem->isDuplicate())
 		goto fail_return;
 
-	_MERCH_DATA *pMerch = &m_arMerchantItems[bDstPos];
-
-	if(pMerch == nullptr)
-		return; 
+	pMerch = &m_arMerchantItems[bDstPos];
 
 	if (pSrcItem->IsSelling)
 		goto fail_return;
@@ -182,7 +180,7 @@ void CUser::MerchantItemAdd(Packet & pkt)
 
 fail_return:
 	result  << uint16_t(0)
-		<< nItemID << sCount << pMerch->sDuration << nGold 
+		<< nItemID << sCount << (pMerch != nullptr ? pMerch->sDuration : 0) << nGold 
 		<< bSrcPos << bDstPos;
 	Send(&result);
 }
@@ -206,7 +204,7 @@ void CUser::MerchantItemCancel(Packet & pkt)
 	else if ((pMerch = &m_arMerchantItems[bSrcPos])->nNum == 0)
 		result << int16_t(-3);
 	// Check to make sure we've got a valid stack
-	else if (pMerch->sCount + (pItem = &m_sItemArray[pMerch->bOriginalSlot])->sCount > HAVE_MAX) 
+	else if (pMerch->sCount + (pItem = &m_sItemArray[pMerch->bOriginalSlot])->sCount > MAX_ITEM_COUNT) 
 		result << int16_t(-3); // custom error
 	else
 	{
@@ -214,6 +212,7 @@ void CUser::MerchantItemCancel(Packet & pkt)
 		pItem->sCount = pMerch->sCount;
 		pItem->sDuration = pMerch->sDuration;
 		pItem->nSerialNum = pMerch->nSerialNum; // NOTE: Stackable items will have an issue with this.
+		pItem->IsSelling = false;
 		memset(pMerch, 0, sizeof(_MERCH_DATA));
 		result << int16_t(1) << bSrcPos;
 	}
@@ -297,8 +296,16 @@ void CUser::MerchantItemBuy(Packet & pkt)
 				&& (pItem->nNum != itemid || !proto->m_bCountable))
 				return;
 
+	if (pItem->sCount + item_count > MAX_ITEM_COUNT)
+		return;
+
 	leftover_count = pMerch->sCount - item_count;
-	pMerchant->GoldChange(GetSocketID(), req_gold);
+
+	// Pay directly: GoldChange() returns early outside the war zones, which would hand the item out for free.
+	if (!GoldLose(req_gold))
+		return;
+
+	pMerchant->GoldGain(req_gold);
 	pItem->nNum = itemid;
 	pItem->sCount += item_count;
 	pItem->sDuration = pMerch->sDuration;
@@ -320,7 +327,7 @@ void CUser::MerchantItemBuy(Packet & pkt)
 
 	if (pMerch->sCount == 0 && pMerch->bCount == 0)
 		memset(pMerch, 0, sizeof(_MERCH_DATA));
-	else if (pMerch->bCount == 0 && pMerch->bCount != 0) // Countable item protect.
+	else if (pMerch->sCount == 0) // Countable item protect.
 		pMerch->IsSoldOut = true;
 
 	Packet result(WIZ_MERCHANT);
@@ -378,7 +385,7 @@ void CUser::GiveMerchantItems()
 	for (int i = 0; i < MAX_MERCH_ITEMS; i++)
 	{
 		_MERCH_DATA *pMerch = &m_arMerchantItems[i];  
-		// Prevent küpe bug :P
+		// Prevent kï¿½pe bug :P
 		if (pMerch->nNum == 0) continue;
 		_ITEM_DATA *pItem = &m_sItemArray[pMerch->bOriginalSlot];
 
@@ -456,6 +463,9 @@ void CUser::BuyingMerchantInsert(Packet & pkt)
 	_ITEM_TABLE *pItem = nullptr;
 
 	pkt >> amount_of_items;
+
+	if (amount_of_items > MAX_MERCH_ITEMS)
+		return;
 
 	for (int i = 0; i < amount_of_items; i++)
 	{
@@ -571,6 +581,8 @@ void CUser::BuyingMerchantBuy(Packet & pkt)
 		return;
 
 	_ITEM_DATA *pMerchantItem = pMerchant->GetItem(bDstPos);
+	if (pMerchantItem->sCount + sStackSize > MAX_ITEM_COUNT)
+		return;
 
 	// Take coins off the buying merchant
 	if (!pMerchant->GoldLose(nPrice))

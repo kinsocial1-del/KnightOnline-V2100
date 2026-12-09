@@ -40,12 +40,12 @@ void CItemRepairMgr::Tick()
 
 	POINT ptCur			= CGameProcedure::s_pLocalInput->MouseGetPos();
 
-	// À§Ä¡¸¦ ±¸ÇØ¼­ 
+	// ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½ 
 	int i;	int iArm = 0x00; int iOrder = -1; __IconItemSkill* spItem = NULL;
 	for (i = 0; i < ITEM_SLOT_COUNT; i++)
 	{
 		if (spItem) break;
-		if (pInv->m_pMySlot[i])
+		if (pInv->m_pMySlot[i] && pInv->m_pMySlot[i]->pUIIcon)
 		{
 			if (pInv->m_pMySlot[i]->pUIIcon->IsIn(ptCur.x, ptCur.y))
 			{
@@ -61,7 +61,7 @@ void CItemRepairMgr::Tick()
 		for (i = 0; i < MAX_ITEM_INVENTORY; i++)
 		{
 			if (spItem) break;
-			if (pInv->m_pMyInvWnd[i])
+			if (pInv->m_pMyInvWnd[i] && pInv->m_pMyInvWnd[i]->pUIIcon)
 			{
 				if (pInv->m_pMyInvWnd[i]->pUIIcon->IsIn(ptCur.x, ptCur.y))
 				{
@@ -146,6 +146,8 @@ void CItemRepairMgr::ReceiveResultFromServer(int iResult, int iUserGold)
 		return;
 	if (!m_pspItemBack) 
 		return;
+	if (!m_pspItemBack->pItemBasic || !m_pspItemBack->pItemExt)
+		return;
 
 	if(iResult == 0x01)
 	{
@@ -154,16 +156,21 @@ void CItemRepairMgr::ReceiveResultFromServer(int iResult, int iUserGold)
 		switch (m_iArm)
 		{
 			case 0x01:
-				pInv->m_pMySlot[m_iiOrder] = m_pspItemBack;
-				s_pPlayer->DurabilitySet((e_ItemSlot)m_iiOrder, m_pspItemBack->iDurability);
+				if (m_iiOrder >= 0 && m_iiOrder < ITEM_SLOT_COUNT)
+				{
+					pInv->m_pMySlot[m_iiOrder] = m_pspItemBack;
+					s_pPlayer->DurabilitySet((e_ItemSlot)m_iiOrder, m_pspItemBack->iDurability);
+				}
 				break;
 
 			case 0x02:
-				pInv->m_pMyInvWnd[m_iiOrder] = m_pspItemBack;
+				if (m_iiOrder >= 0 && m_iiOrder < MAX_ITEM_INVENTORY)
+					pInv->m_pMyInvWnd[m_iiOrder] = m_pspItemBack;
 				break;
 		}
 
-		m_pspItemBack->pUIIcon->SetStyle(m_pspItemBack->pUIIcon->GetStyle() & (~UISTYLE_DURABILITY_EXHAUST));
+		if (m_pspItemBack->pUIIcon)
+			m_pspItemBack->pUIIcon->SetStyle(m_pspItemBack->pUIIcon->GetStyle() & (~UISTYLE_DURABILITY_EXHAUST));
 		
 		if (pDlg)	pDlg->m_iBRequiredGold	= 0;
 		pInv->PlayRepairSound();
@@ -180,11 +187,14 @@ void CItemRepairMgr::UpdateUserTotalGold(int iGold)
 	char szGold[32];
 	s_pPlayer->m_InfoExt.iGold = iGold;
 	sprintf(szGold, "%d", iGold);
-	CGameProcedure::s_pProcMain->m_pUIInventory->GoldUpdate();	
+	CUIInventory* pInv = CGameProcedure::s_pProcMain->m_pUIInventory;
+	if (pInv)
+		pInv->GoldUpdate();	
 }
 
 int CItemRepairMgr::CalcRepairGold(__IconItemSkill* spItem)
 {
+	if (!spItem || !spItem->pItemBasic || !spItem->pItemExt) return 0;
 	int iMaxDurability = spItem->pItemBasic->siMaxDurability + spItem->pItemExt->siMaxDurability;
 	if (iMaxDurability <= 0) return 0;
 	float fAllPrice = (float)spItem->pItemBasic->iPrice*(float)spItem->pItemExt->siPriceMultiply;

@@ -83,7 +83,7 @@ void CUIPerTradeDlg::Render()
 		return;	
 
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
-	m_pUITooltipDlg->DisplayTooltipsDisable();
+	if (m_pUITooltipDlg) m_pUITooltipDlg->DisplayTooltipsDisable();
 
 	bool bTooltipRender = false;
 	__IconItemSkill* spItem = NULL;
@@ -158,7 +158,7 @@ void CUIPerTradeDlg::Render()
 				}
 				else
 				{
-					if ( m_pPerTradeInv[i]->pUIIcon->IsVisible() )
+					if ( m_pPerTradeInv[i]->pUIIcon && m_pPerTradeInv[i]->pUIIcon->IsVisible() )
 					{
 						pStr->SetVisible(true);
 						pStr->SetStringAsInt(m_pPerTradeInv[i]->iCount);
@@ -179,10 +179,10 @@ void CUIPerTradeDlg::Render()
 		}
 	}
 
-	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.pItemSelect) )
+	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.pItemSelect) && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon )
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->Render();		
 
-	if ( bTooltipRender && spItem )
+	if ( bTooltipRender && spItem && m_pUITooltipDlg )
 		m_pUITooltipDlg->DisplayTooltipsEnable(ptCur.x, ptCur.y, spItem );
 }
 
@@ -192,7 +192,7 @@ void CUIPerTradeDlg::InitIconWnd(e_UIWND eWnd)
 
 	m_pUITooltipDlg = new CUIImageTooltipDlg();
 	m_pUITooltipDlg->Init(this);
-	m_pUITooltipDlg->LoadFromFile(pTblUI->Co_ItemInfo_us);
+	if (pTblUI) m_pUITooltipDlg->LoadFromFile(pTblUI->Co_ItemInfo_us);
 	m_pUITooltipDlg->InitPos();
 	m_pUITooltipDlg->SetVisible(FALSE);	
 
@@ -339,6 +339,8 @@ void CUIPerTradeDlg::ItemMoveFromInvToThis()
 		if(pInven->m_pMyInvWnd[i])
 		{
 			__IconItemSkill* spItem = pInven->m_pMyInvWnd[i];
+			if (!spItem->pUIIcon)
+				continue;
 			spItem->pUIIcon->SetParent(this);
 
 			pInven->m_pMyInvWnd[i] = NULL;
@@ -392,6 +394,8 @@ void CUIPerTradeDlg::ItemCountOK()
 
 	__IconItemSkill* spItem, *spItemNew = NULL;
 	spItem = m_pPerTradeInv[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder];
+	if (!spItem)
+		return;
 
 	if ( iGold <= 0 ) 
 		return;
@@ -683,7 +687,8 @@ uint32_t CUIPerTradeDlg::MouseProc(uint32_t dwFlags, const POINT& ptCur, const P
 	if (CN3UIWndBase::m_sRecoveryJobInfo.m_bWaitFromServer) { dwRet |= CN3UIBase::MouseProc(dwFlags, ptCur, ptOld);  return dwRet; }
 
 	if ( (GetState() == UI_STATE_ICON_MOVING) && 
-			(CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWnd == UIWND_PER_TRADE) )
+			(CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWnd == UIWND_PER_TRADE) &&
+			CN3UIWndBase::m_sSelectedIconInfo.pItemSelect && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon )
 	{
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetRegion(GetSampleRect());
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetMoveRect(GetSampleRect());
@@ -717,6 +722,11 @@ RECT CUIPerTradeDlg::GetSampleRect()
 	CN3UIArea* pArea;
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
 	pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_PER_TRADE_MY, 0);
+	if (!pArea)
+	{
+		SetRect(&rect, 0, 0, 0, 0);
+		return rect;
+	}
 	rect = pArea->GetRegion();
 	float fWidth = (float)(rect.right - rect.left);
 	float fHeight = (float)(rect.bottom - rect.top);
@@ -783,7 +793,7 @@ bool CUIPerTradeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			break;
 
 		case UIMSG_ICON_DOWN:
-			if ( GetState()  == UI_STATE_ICON_MOVING )
+			if ( GetState()  == UI_STATE_ICON_MOVING && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon )
 			{
 				CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetRegion(GetSampleRect());
 				CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetMoveRect(GetSampleRect());

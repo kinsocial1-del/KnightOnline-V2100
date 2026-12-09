@@ -264,7 +264,7 @@ uint32_t CUISkillTreeDlg::MouseProc(uint32_t dwFlags, const POINT& ptCur, const 
 
 	if ( GetState() == UI_STATE_ICON_MOVING ) 
 	{
-		if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo)
+		if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo && CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon)
 		{
 			CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetRegion(GetSampleRect());
 			CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetMoveRect(GetSampleRect());
@@ -432,6 +432,11 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		case UIMSG_ICON_DOWN_FIRST:
 			// Get Item..
 			spSkill = GetHighlightIconItem((CN3UIIcon* )pSender);
+			if (spSkill == NULL || spSkill->pSkill == NULL)
+			{
+				CLogWriter::Write("[SKILL] drag: the icon is not on the current page");
+				break;
+			}
 
 			spSkillCopy = new __IconItemSkill();
 			spSkillCopy->pSkill = spSkill->pSkill;
@@ -459,7 +464,7 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		case UIMSG_ICON_DOWN:
 			if ( GetState()  == UI_STATE_ICON_MOVING )
 			{
-				if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo)
+				if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo && CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon)
 				{
 					CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetRegion(GetSampleRect());
 					CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetMoveRect(GetSampleRect());
@@ -477,10 +482,13 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 						spSkill = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo;
 						if (spSkill)
 						{
-							RemoveChild(spSkill->pUIIcon);
-							spSkill->pUIIcon->Release();
-							delete spSkill->pUIIcon;
-							spSkill->pUIIcon = NULL;
+							if (spSkill->pUIIcon)
+							{
+								RemoveChild(spSkill->pUIIcon);
+								spSkill->pUIIcon->Release();
+								delete spSkill->pUIIcon;
+								spSkill->pUIIcon = NULL;
+							}
 							delete spSkill;
 							spSkill = NULL;
 						}
@@ -491,10 +499,13 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					spSkill = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo;
 					if (spSkill)
 					{
-						RemoveChild(spSkill->pUIIcon);
-						spSkill->pUIIcon->Release();
-						delete spSkill->pUIIcon;
-						spSkill->pUIIcon = NULL;
+						if (spSkill->pUIIcon)
+						{
+							RemoveChild(spSkill->pUIIcon);
+							spSkill->pUIIcon->Release();
+							delete spSkill->pUIIcon;
+							spSkill->pUIIcon = NULL;
+						}
 						delete spSkill;
 						spSkill = NULL;
 					}
@@ -850,13 +861,14 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 {
 	std::string szStr;
 	char pszDesc[256];		memset(pszDesc, 0, sizeof(char)*256);
+	if (NULL == m_pStr_info) return;
 	if (!m_pStr_info->IsVisible())	m_pStr_info->SetVisible(true);
 
 	switch (iIndex)
 	{
 		case SKILL_DEF_BASIC:
 			::_LoadStringFromResource(IDS_SKILL_INFO_BASE, szStr);
-			sprintf(pszDesc, szStr.c_str());
+			snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 			break;
 
 		case SKILL_DEF_SPECIAL0:
@@ -867,28 +879,28 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 				case CLASS_KARUS_BERSERKER:
 				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE0, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
 				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
 				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER0, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
 				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
 				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC0, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
 				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
 				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE0, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 			}
 			break;
@@ -901,28 +913,28 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 				case CLASS_KARUS_BERSERKER:
 				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE1, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
 				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
 				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER1, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
 				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
 				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC1, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
 				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
 				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE1, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 			}
 			break;
@@ -935,28 +947,28 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 				case CLASS_KARUS_BERSERKER:
 				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE2, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
 				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
 				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER2, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
 				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
 				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC2, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
 				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
 				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE2, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 			}
 			break;
@@ -969,28 +981,28 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 				case CLASS_KARUS_BERSERKER:
 				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE3, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
 				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
 				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER3, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
 				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
 				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC3, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
 				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
 				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE3, szStr);
-					sprintf(pszDesc, szStr.c_str());
+					snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());
 					break;
 			}
 			break;
@@ -1003,6 +1015,7 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 void CUISkillTreeDlg::TooltipRenderEnable(__IconItemSkill* spSkill)
 {
 	if(NULL == spSkill || NULL == spSkill->pSkill) return;
+	if(NULL == m_pStr_info || NULL == m_pStr_skill_mp || NULL == m_pStr_skill_item0 || NULL == m_pStr_skill_item1) return;
 
 	std::string szStr;
 	bool bFound = false;
@@ -1033,14 +1046,14 @@ void CUISkillTreeDlg::TooltipRenderEnable(__IconItemSkill* spSkill)
 		case 1055:
 		case 2055:
 			::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_DUAL, szStr);
-			sprintf(pszDesc, szStr.c_str());		
+			snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());		
 			bFound = true;
 			break;
 
 		case 1056:
 		case 2056:
 			::_LoadStringFromResource(IDS_SKILL_TOOLTIP_DOUBLE, szStr);
-			sprintf(pszDesc, szStr.c_str());		
+			snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());		
 			bFound = true;
 			break;
 	}
@@ -1049,39 +1062,39 @@ void CUISkillTreeDlg::TooltipRenderEnable(__IconItemSkill* spSkill)
 	{
 		switch (spSkill->pSkill->dwNeedItem)
 		{
-			case 0:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID1, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 0:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID1, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 1:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID2, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 1:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID2, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 2:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID3, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 2:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID3, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 3:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID4, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 3:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID4, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 4:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID5, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 4:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID5, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 5:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID6, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 5:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID6, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 6:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID7, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 6:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID7, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 7:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID8, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 7:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID8, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 8:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID9, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 8:		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID9, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 10:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID10, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 10:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID10, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 11:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID11, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 11:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID11, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 12:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID12, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 12:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID12, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 13:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID13, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 13:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID13, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 21:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID14, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 21:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID14, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 22:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID15, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 22:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID15, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 23:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID16, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 23:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID16, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
-			case 24:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID17, szStr);	sprintf(pszDesc, szStr.c_str());	
+			case 24:	::_LoadStringFromResource(IDS_SKILL_TOOLTIP_NEED_ITEM_ID17, szStr);	snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());	
 				break;
 			default:	sprintf(pszDesc, "");		
 				break;
@@ -1093,7 +1106,7 @@ void CUISkillTreeDlg::TooltipRenderEnable(__IconItemSkill* spSkill)
 	if (spSkill->pSkill->dwExhaustItem == 0)
 	{
 		::_LoadStringFromResource(IDS_SKILL_TOOLTIP_USE_ITEM_NO, szStr);
-		sprintf(pszDesc, szStr.c_str());		
+		snprintf(pszDesc, sizeof(pszDesc), "%s", szStr.c_str());		
 	}
 	else
 	{
@@ -1119,10 +1132,10 @@ void CUISkillTreeDlg::TooltipRenderEnable(__IconItemSkill* spSkill)
 
 void CUISkillTreeDlg::TooltipRenderDisable()
 {
-	m_pStr_info->SetVisible(false);
-	m_pStr_skill_mp->SetVisible(false);
-	m_pStr_skill_item0->SetVisible(false);
-	m_pStr_skill_item1->SetVisible(false);
+	if (m_pStr_info) m_pStr_info->SetVisible(false);
+	if (m_pStr_skill_mp) m_pStr_skill_mp->SetVisible(false);
+	if (m_pStr_skill_item0) m_pStr_skill_item0->SetVisible(false);
+	if (m_pStr_skill_item1) m_pStr_skill_item1->SetVisible(false);
 }
 
 void CUISkillTreeDlg::InitIconWnd(e_UIWND eWnd)
@@ -1260,7 +1273,7 @@ void CUISkillTreeDlg::PageButtonInitialize()
 	CN3UIString* pStrName = (CN3UIString* )GetChildByID("string_skillpoint"); 
 	__ASSERT(pStrName, "skill tree row string missing");
 
-	pStrName->SetStringAsInt(m_iSkillInfo[0]);
+	if(pStrName) pStrName->SetStringAsInt(m_iSkillInfo[0]);
 	pStrName = (CN3UIString* )GetChildByID("string_0");
 	__ASSERT(pStrName, "skill tree row string missing");
 
@@ -1327,7 +1340,7 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 	CN3UIButton* pButton;
 	pButton = (CN3UIButton* )GetChildByID("btn_public");	
 	__ASSERT(pButton, "NULL UI Component!!");
-	pButton->SetState(UI_STATE_BUTTON_NORMAL);
+	if (pButton) pButton->SetState(UI_STATE_BUTTON_NORMAL);
 
 	// All Button Set Invisible..
 	// Elmorad..
@@ -1376,7 +1389,7 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 	if (m_iCurKindOf == 0)
 	{
 		pButton = (CN3UIButton* )GetChildByID("btn_public");
-		pButton->SetState(UI_STATE_BUTTON_DOWN);
+		if (pButton) pButton->SetState(UI_STATE_BUTTON_DOWN);
 	}
 
 	switch ( iClass )
@@ -1600,10 +1613,13 @@ void CUISkillTreeDlg::Close()
 	spSkill = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo;
 	if (spSkill)
 	{
-		RemoveChild(spSkill->pUIIcon);
-		spSkill->pUIIcon->Release();
-		delete spSkill->pUIIcon;
-		spSkill->pUIIcon = NULL;
+		if (spSkill->pUIIcon)
+		{
+			RemoveChild(spSkill->pUIIcon);
+			spSkill->pUIIcon->Release();
+			delete spSkill->pUIIcon;
+			spSkill->pUIIcon = NULL;
+		}
 		delete spSkill;
 		spSkill = NULL;
 	}
@@ -1775,8 +1791,11 @@ void CUISkillTreeDlg::SetPageInIconRegion(int iKindOf, int iPageNum)
 			pStrName = (CN3UIString* )GetChildByID(str);	 
 			__ASSERT(pStrName, "skill tree row string missing");
 
-			pStrName->SetString(m_pMySkillTree[m_iCurKindOf][m_iCurSkillPage][k]->pSkill->szName);
-			pStrName->SetVisible(true);
+			if(pStrName)
+			{
+				pStrName->SetString(m_pMySkillTree[m_iCurKindOf][m_iCurSkillPage][k]->pSkill->szName);
+				pStrName->SetVisible(true);
+			}
 		}
 		else
 		{
@@ -1785,7 +1804,7 @@ void CUISkillTreeDlg::SetPageInIconRegion(int iKindOf, int iPageNum)
 			pStrName = (CN3UIString* )GetChildByID(str);	
 			__ASSERT(pStrName, "skill tree row string missing");
 
-			pStrName->SetVisible(false);
+			if(pStrName) pStrName->SetVisible(false);
 		}
 	}
 

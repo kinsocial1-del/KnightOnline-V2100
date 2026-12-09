@@ -468,7 +468,7 @@ bool CDBAgent::LoadUserData(string & strAccountID, string & strCharID, CUser *pU
 		return false;
 
 	char	strItem[INVENTORY_TOTAL * 8] = {0}, strSerial[INVENTORY_TOTAL * 8] = {0},
-		strQuest[QUEST_ARRAY_SIZE]; //, strItemTime[INVENTORY_TOTAL * 8];
+		strQuest[QUEST_ARRAY_SIZE] = {0}; //, strItemTime[INVENTORY_TOTAL * 8];
 
 	uint16_t sQuestCount = 0;
 
@@ -973,8 +973,8 @@ bool CDBAgent::LoadSkillShortcut(Packet & result, CUser *pUser)
 	if (dbCommand.get() == nullptr)
 		return false;
 
-	uint16_t sCount;
-	char strSkillData[260];
+	uint16_t sCount = 0;
+	char strSkillData[260] = {0};
 
 	dbCommand->AddParameter(SQL_PARAM_INPUT, pUser->GetName().c_str(), pUser->GetName().length());
 	if (!dbCommand->Execute(_T("SELECT nCount, strSkillData FROM USERDATA_SKILLSHORTCUT WHERE strCharID = ?")))
@@ -988,6 +988,10 @@ bool CDBAgent::LoadSkillShortcut(Packet & result, CUser *pUser)
 
 	dbCommand->FetchUInt16(1, sCount);
 	dbCommand->FetchString(2, strSkillData, sizeof(strSkillData));
+
+	// The blob is 260 bytes, so it can hold at most 65 skill ids.
+	if (sCount > sizeof(strSkillData) / sizeof(uint32_t))
+		sCount = sizeof(strSkillData) / sizeof(uint32_t);
 
 	result << sCount;
 	for (uint32_t i = 0; i < sCount; i++)
@@ -1133,6 +1137,10 @@ bool CDBAgent::UpdateUser(string & strCharID, UserUpdateType type, CUser *pUser)
 	int index = 0;
 	foreach (itr, pUser->m_questMap)
 	{
+		// The blob holds QUEST_LIMIT entries; a larger map must not write past it.
+		if (index + 3 > (int)sizeof(strQuest))
+			break;
+
 		*(uint16_t *)(strQuest + index) = itr->first;
 		*(uint8_t  *)(strQuest + index + 2) = itr->second;
 		index += 3;
@@ -1193,6 +1201,8 @@ bool CDBAgent::UpdateUser(string & strCharID, UserUpdateType type, CUser *pUser)
 	dbCommand->AddParameter(SQL_PARAM_INPUT, &iPosY);		// 31 y
 	dbCommand->AddParameter(SQL_PARAM_INPUT, &pUser->m_dwTime);		// 32 save time
 	int16_t sQuestCountArg = (int16_t)pUser->m_questMap.size();
+	if (sQuestCountArg > QUEST_LIMIT)
+		sQuestCountArg = QUEST_LIMIT;
 	dbCommand->AddParameter(SQL_PARAM_INPUT, &sQuestCountArg);		// 33 quest count
 	dbCommand->AddParameter(SQL_PARAM_INPUT, (char *)pUser->m_bstrSkill, 10);		// 34 skills (VARCHAR(10))
 	dbCommand->AddParameter(SQL_PARAM_INPUT, (char *)itemBuffer.contents(), itemBuffer.size(), SQL_BINARY);		// 35 items

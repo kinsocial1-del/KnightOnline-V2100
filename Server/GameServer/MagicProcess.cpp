@@ -27,7 +27,8 @@ void CMagicProcess::MagicPacket(Packet & pkt, Unit * pCaster /*= nullptr*/)
 		if (pCaster != nullptr)
 			TRACE("[%s] Used skill %d but it does not exist.\n", pCaster->GetName().c_str(), instance.nSkillID);
 
-		if (pCaster->isPlayer() && instance.nSkillID < 0)
+		// A negative skill ID arrives as a huge unsigned value.
+		if (pCaster != nullptr && pCaster->isPlayer() && instance.nSkillID > 0x7FFFFFFF)
 		{
 			DateTime time;
 			g_pMain->SendFormattedNotice("%s is currently disconnect for skill hack.",Nation::ALL, pCaster->GetName().c_str());
@@ -681,10 +682,8 @@ bool CMagicProcess::RemoveType4Buff(uint8_t byBuffType, Unit *pTarget, bool bRem
 		break;
 
 	case BUFF_TYPE_DAMAGE:
-		if (pType->bAttack > 100)
-			pTarget->m_bAttackAmount -= (pType->bAttack - 100);
-		else
-			pTarget->m_bAttackAmount -= pType->bAttack;
+		// The buff sets the amount directly (100 = normal), so restore the base value.
+		pTarget->m_bAttackAmount = 100;
 		break;
 
 	case BUFF_TYPE_ATTACK_SPEED:
@@ -740,10 +739,13 @@ bool CMagicProcess::RemoveType4Buff(uint8_t byBuffType, Unit *pTarget, bool bRem
 		break;
 
 	case BUFF_TYPE_WEAPON_AC:
-		if (pType->sAC == 0 && pType->sACPct > 0)
-			TO_USER(pTarget)->m_bPctArmourAc -= (pType->sACPct - 100);
-		else
-			TO_USER(pTarget)->m_sAddArmourAc -= pType->sAC;
+		if (pTarget->isPlayer())
+		{
+			if (pType->sAC == 0 && pType->sACPct > 0)
+				TO_USER(pTarget)->m_bPctArmourAc -= (pType->sACPct - 100);
+			else
+				TO_USER(pTarget)->m_sAddArmourAc -= pType->sAC;
+		}
 		break;
 
 	case BUFF_TYPE_LOYALTY:
@@ -1000,7 +1002,7 @@ bool CMagicProcess::RemoveType4Buff(uint8_t byBuffType, Unit *pTarget, bool bRem
 
 #if defined(GAMESERVER) // update the target data in the AI server.
 
-	if (bRecastSavedMagic && TO_USER(pTarget)->isLockableScroll(pType->bBuffType))
+	if (bRecastSavedMagic && pTarget->isPlayer() && TO_USER(pTarget)->isLockableScroll(pType->bBuffType))
 	{
 		TO_USER(pTarget)->SendUserStatusUpdate(USER_STATUS_POISON, USER_STATUS_CURE);
 		TO_USER(pTarget)->RecastLockableScrolls(pType->bBuffType);

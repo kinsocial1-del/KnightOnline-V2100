@@ -5609,6 +5609,9 @@ void CGameProcMain::MsgRecv_SkillChange(Packet& pkt)
 
 void CGameProcMain::MsgRecv_MagicProcess(Packet& pkt)
 {
+	if (!m_pMagicSkillMng)
+		return;
+
 	e_SubPacket_Magic eSP = (e_SubPacket_Magic)pkt.read<uint8_t>();
 	
 	switch ( eSP )

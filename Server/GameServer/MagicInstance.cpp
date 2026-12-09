@@ -118,8 +118,9 @@ void MagicInstance::Run()
 		// These apply when first type's set to 0, second type's set and obviously, there's a consumable item.
 		// Need to find a better way of handling this.
 		if (!bIsRecastingSavedMagic
-			&& (pSkill->bType[0] == 0 && pSkill->bType[1] != 0 && pSkill->iUseItem != 0
-			&& (pSkillCaster->isPlayer() && TO_USER(pSkillCaster)->CheckExistItem(pSkill->iUseItem)))
+			&& pSkillCaster->isPlayer()
+			&& pSkill->bType[0] == 0 && pSkill->bType[1] != 0 && pSkill->iUseItem != 0
+			&& TO_USER(pSkillCaster)->CheckExistItem(pSkill->iUseItem)
 			&& !TO_USER(pSkillCaster)->isInPKZone())
 		{
 			SendTransformationList();
@@ -291,6 +292,14 @@ SkillUseResult MagicInstance::UserCanCast()
 				bType = pType5->bType;
 				sNeedStone = pType5->sNeedStone;
 			}
+		}
+
+		// Resurrection needs a dead player target for the stone check below.
+		if (bType == RESURRECTION
+			&& (pSkillTarget == nullptr || !pSkillTarget->isPlayer()))
+		{
+			m_szFailReason = string_format("skill %u needs a dead player target", pSkill->iNum);
+			return SkillUseFail;
 		}
 
 		// Archer & transformation skills will handle item checking themselves
@@ -983,7 +992,8 @@ bool MagicInstance::IsAvailable()
 		} break;
 
 	case MORAL_SIEGE_WEAPON:
-		if (pSkillCaster->isPlayer()
+		// Only players in a siege transformation can use these skills.
+		if (!pSkillCaster->isPlayer()
 			|| !TO_USER(pSkillCaster)->isSiegeTransformation())
 			goto fail_return;
 		break;
@@ -1123,16 +1133,16 @@ bool MagicInstance::IsAvailable()
 						return false;
 				}
 			}
-			if (pSkill->bType[0] != 4 || (pSkill->bType[0] == 4 && sTargetID == -1))
-				pSkillCaster->MSpChange(-(pSkill->sMsp));
-
 			// Skills that require HP rather than MP.
 			if (pSkill->sHP > 0 
 				&& pSkill->sMsp == 0 
 				&& pSkill->sHP < 10000) // Hack (used officially) to allow for skills like "Sacrifice"
 			{
-				if (pSkill->sHP > pSkillCaster->GetHealth()) goto fail_return;
-				pSkillCaster->HpChange(-pSkill->sHP);
+				if (pSkill->sHP > pSkillCaster->GetHealth())
+				{
+					m_szFailReason = string_format("skill %u needs %u HP, caster has %u", pSkill->iNum, (uint32_t)pSkill->sHP, (uint32_t)pSkillCaster->GetHealth());
+					goto fail_return;
+				}
 			}
 
 			// Support skills like "Sacrifice", that sacrifice your HP for another's.
@@ -1140,11 +1150,29 @@ bool MagicInstance::IsAvailable()
 			{
 				// Can't cast this on ourself.
 				if (pSkillCaster == pSkillTarget)
-					return false;
+				{
+					m_szFailReason = string_format("skill %u cannot target the caster", pSkill->iNum);
+					goto fail_return;
+				}
 
-				// Take 10,000 HP from the caster (note: DB is set to 10,0001 but server will always take 10,000...)
-				pSkillCaster->HpChange(-10000); 
+				// The caster must survive the cost (the client needs more than 10,000 HP).
+				if (pSkillCaster->GetHealth() <= 10000)
+				{
+					m_szFailReason = string_format("skill %u needs more than 10000 HP, caster has %u", pSkill->iNum, (uint32_t)pSkillCaster->GetHealth());
+					goto fail_return;
+				}
 			}
+
+			if (pSkill->bType[0] != 4 || sTargetID == -1)
+				pSkillCaster->MSpChange(-(pSkill->sMsp));
+
+			if (pSkill->sHP > 0 
+				&& pSkill->sMsp == 0 
+				&& pSkill->sHP < 10000)
+				pSkillCaster->HpChange(-pSkill->sHP);
+
+			if (pSkill->sHP >= 10000)
+				pSkillCaster->HpChange(-10000); 
 		}
 	}
 
@@ -1492,8 +1520,13 @@ bool MagicInstance::ExecuteType3()
 				// Affects target's HP
 			case 1:
 				// Disable to heal or minor NPC.
-				if ((pTarget->isNPC() && pType->sTimeDamage > 0) || (pTarget->isNPC() && pType->sFirstDamage > 0))
-					return false;
+				if (pTarget->isNPC() && (pType->sTimeDamage > 0 || pType->sFirstDamage > 0))
+				{
+					// A single NPC target fails the skill; in an AOE, skip that unit only.
+					if (sTargetID != -1)
+						return false;
+					continue;
+				}
 
 				// "Critical Point" buff gives a chance to double HP from pots or the rogue skill "Minor heal".
 				if (damage > 0 && pSkillCaster->hasBuff(BUFF_TYPE_DAMAGE_DOUBLE)
@@ -1746,7 +1779,7 @@ bool MagicInstance::ExecuteType4()
 			if(pTarget == nullptr)
 				continue; 
 
-			if (TO_USER(pSkillCaster)->isInArena() && pSkillCaster == pTarget)
+			if (pSkillCaster->isPlayer() && TO_USER(pSkillCaster)->isInArena() && pSkillCaster == pTarget)
 				continue;
 
 			if (pTarget->isPlayer())
@@ -1948,7 +1981,12 @@ bool MagicInstance::ExecuteType4()
 					nTargetSpeedAmount = pTypeTarget->bSpeed;
 
 				if (!bSetSpeed)
+				{
+					// The buff was already granted above, so remove it when the target resists.
+					CMagicProcess::RemoveType4Buff(pType->bBuffType, pTarget, false);
+					bResult = 0;
 					goto fail_return;
+				}
 			}
 		}
 
@@ -2203,7 +2241,7 @@ bool MagicInstance::ExecuteType6()
 	// We can ignore all these checks if we're just recasting on relog.
 	if (!bIsRecastingSavedMagic)
 	{
-		if (pSkillTarget->HasSavedMagic(nSkillID))
+		if (pSkillTarget != nullptr && pSkillTarget->HasSavedMagic(nSkillID))
 			return false;
 
 		//// Monster transformations require a transformation list.
@@ -2517,10 +2555,10 @@ bool MagicInstance::ExecuteType8()
 			{
 				MonsterSummonList * pMonsterSummonList = g_pMain->m_MonsterSummonList.GetData(1);
 
-				if (pMonsterSummonList)
+				if (pMonsterSummonList != nullptr && !pMonsterSummonList->empty())
 				{
 					int nCurrentMonster = 0;
-					int nRandom = myrand(0, (int32_t)pMonsterSummonList->size());
+					int nRandom = myrand(0, (int32_t)pMonsterSummonList->size() - 1);
 
 					for (std::vector<_MONSTER_SUMMON_LIST>::iterator itr = pMonsterSummonList->begin(); itr != pMonsterSummonList->end(); ++itr)
 					{
@@ -2547,7 +2585,7 @@ bool MagicInstance::ExecuteType8()
 			dest_x = pTUser->GetX();
 			dest_z = pTUser->GetZ();
 
-			if (pSkillCaster->isPlayer() && (pSkillCaster->GetDistanceSqrt(pSkillTarget) <= (float)pType->sRadius))
+			if (pSkillCaster->isPlayer() && pSkillTarget != nullptr && (pSkillCaster->GetDistanceSqrt(pSkillTarget) <= (float)pType->sRadius))
 				TO_USER(pSkillCaster)->Warp(uint16_t(dest_x * 10), uint16_t(dest_z * 10));
 			else
 				SendSkillFailed();
@@ -2607,7 +2645,7 @@ bool MagicInstance::ExecuteType9()
 		}
 
 		// Invisibility perk does NOT apply when using these skills on monsters.
-		if (pSkillTarget->isPlayer())
+		if (pSkillTarget == nullptr || pSkillTarget->isPlayer())
 		{
 			pCaster->StateChangeServerDirect(7, pType->bStateChange); // Update the client to be invisible
 			buffMap.insert(std::make_pair(pType->bStateChange, _BUFF_TYPE9_INFO(nSkillID, UNIXTIME + pType->sDuration)));
@@ -2816,7 +2854,7 @@ int16_t MagicInstance::GetMagicDamage(Unit *pTarget, int total_hit, int attribut
 
 	// Apply boost for skills matching weather type.
 	// This isn't actually used officially, but I think it's neat...
-	GetWeatherDamage(damage, attribute);
+	damage = (int16_t)GetWeatherDamage(damage, attribute);
 
 	if (pTarget->isPlayer())
 		damage /= 3;
@@ -3006,11 +3044,14 @@ void MagicInstance::Type4Extend()
 		|| pType->isDebuff())
 		return;
 
+	if (pSkillTarget == nullptr || !pSkillTarget->isPlayer())
+		return;
+
 	Guard lock(pSkillTarget->m_buffLock);
 	Type4BuffMap::iterator itr = pSkillTarget->m_buffMap.find(pType->bBuffType);
 
 	// Can't extend a buff that hasn't been started.
-	if (itr == pSkillCaster->m_buffMap.end()
+	if (itr == pSkillTarget->m_buffMap.end()
 		// Can't extend a buff that's already been extended.
 			|| itr->second.m_bDurationExtended)
 			return;

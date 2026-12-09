@@ -93,7 +93,7 @@ void CUIWareHouseDlg::Render()
 	int i;
 
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
-	m_pUITooltipDlg->DisplayTooltipsDisable();
+	if (m_pUITooltipDlg) m_pUITooltipDlg->DisplayTooltipsDisable();
 
 	bool bTooltipRender = false;
 	__IconItemSkill* spItem = NULL;
@@ -124,7 +124,7 @@ void CUIWareHouseDlg::Render()
 				}
 				else
 				{
-					if ( m_pMyWare[m_iCurPage][i]->pUIIcon->IsVisible() )
+					if ( m_pMyWare[m_iCurPage][i]->pUIIcon && m_pMyWare[m_iCurPage][i]->pUIIcon->IsVisible() )
 					{
 						pStr->SetVisible(true);
 						pStr->SetStringAsInt(m_pMyWare[m_iCurPage][i]->iCount);
@@ -158,7 +158,7 @@ void CUIWareHouseDlg::Render()
 				}
 				else
 				{
-					if ( m_pMyWareInv[i]->pUIIcon->IsVisible() )
+					if ( m_pMyWareInv[i]->pUIIcon && m_pMyWareInv[i]->pUIIcon->IsVisible() )
 					{
 						pStr->SetVisible(true);
 						pStr->SetStringAsInt(m_pMyWareInv[i]->iCount);
@@ -179,10 +179,10 @@ void CUIWareHouseDlg::Render()
 		}
 	}
 
-	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.pItemSelect) ) 
+	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.pItemSelect) && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon ) 
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->Render();		
 
-	if ( bTooltipRender && spItem )
+	if ( bTooltipRender && spItem && m_pUITooltipDlg )
 		m_pUITooltipDlg->DisplayTooltipsEnable(ptCur.x, ptCur.y, spItem);
 }
 
@@ -192,7 +192,7 @@ void CUIWareHouseDlg::InitIconWnd(e_UIWND eWnd)
 
 	m_pUITooltipDlg = new CUIImageTooltipDlg();
 	m_pUITooltipDlg->Init(this);
-	m_pUITooltipDlg->LoadFromFile(pTbl->Co_ItemInfo_us);
+	if (pTbl) m_pUITooltipDlg->LoadFromFile(pTbl->Co_ItemInfo_us);
 	m_pUITooltipDlg->InitPos();
 	m_pUITooltipDlg->SetVisible(FALSE);	
 
@@ -264,6 +264,11 @@ RECT CUIWareHouseDlg::GetSampleRect()
 	CN3UIArea* pArea;
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
 	pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_TRADE_NPC, 0);
+	if (!pArea)
+	{
+		SetRect(&rect, 0, 0, 0, 0);
+		return rect;
+	}
 	rect = pArea->GetRegion();
 	float fWidth = (float)(rect.right - rect.left);
 	float fHeight = (float)(rect.bottom - rect.top);
@@ -297,7 +302,8 @@ uint32_t CUIWareHouseDlg::MouseProc(uint32_t dwFlags, const POINT& ptCur, const 
 
 	if (CN3UIWndBase::m_sRecoveryJobInfo.m_bWaitFromServer) { dwRet |= CN3UIBase::MouseProc(dwFlags, ptCur, ptOld);  return dwRet; }
 
-	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWnd == UIWND_WARE_HOUSE) )
+	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWnd == UIWND_WARE_HOUSE) &&
+		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon )
 	{
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetRegion(GetSampleRect());
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetMoveRect(GetSampleRect());
@@ -444,7 +450,7 @@ bool CUIWareHouseDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			break;
 
 		case UIMSG_ICON_DOWN:
-			if ( GetState()  == UI_STATE_ICON_MOVING )
+			if ( GetState()  == UI_STATE_ICON_MOVING && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon )
 			{
 				CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetRegion(GetSampleRect());
 				CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->SetMoveRect(GetSampleRect());
@@ -1079,6 +1085,8 @@ void CUIWareHouseDlg::ReceiveResultToWareMsg(uint8_t bResult)
 	if (bResult != 0x01)
 	{
 		if (m_bSendedItemGold) { ReceiveResultGoldToWareFail();	return; }
+		if (!CN3UIWndBase::m_sRecoveryJobInfo.pItemSource)
+			return;
 		if ((CN3UIWndBase::m_sRecoveryJobInfo.pItemSource->pItemBasic->byContable == UIITEM_TYPE_COUNTABLE) ||
 			(CN3UIWndBase::m_sRecoveryJobInfo.pItemSource->pItemBasic->byContable == UIITEM_TYPE_COUNTABLE_SMALL))
 		{
@@ -1159,6 +1167,8 @@ void CUIWareHouseDlg::ReceiveResultFromWareMsg(uint8_t bResult)
 			ReceiveResultGoldFromWareFail();	
 			return;		
 		}
+		if (!CN3UIWndBase::m_sRecoveryJobInfo.pItemSource)
+			return;
 		if( (CN3UIWndBase::m_sRecoveryJobInfo.pItemSource->pItemBasic->byContable == UIITEM_TYPE_COUNTABLE) || 
 			(CN3UIWndBase::m_sRecoveryJobInfo.pItemSource->pItemBasic->byContable == UIITEM_TYPE_COUNTABLE_SMALL) )
 		{
@@ -1335,6 +1345,8 @@ void CUIWareHouseDlg::ItemCountOK()
 	{
 		case UIWND_DISTRICT_TRADE_NPC:	
 			spItem = m_pMyWare[m_iCurPage][CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder];
+			if (!spItem)
+				return;
 			if ( iGold > spItem->iCount )
 				return;
 
