@@ -1041,6 +1041,7 @@ const uint32_t OBJ_ANIM_CONTROL				= 0x40000000;
 
 #include "CrtDbg.h"
 #include "SDL2/SDL.h"
+#include "LogWriter.h"
 
 #ifndef _DEBUG
 //#define __ASSERT(expr, expMessage) SDL_assert(expr)
@@ -1050,6 +1051,7 @@ if(!(expr)) {\
 	if(!s_bAssertReported) {\
 		s_bAssertReported = true;\
 		printf("ERROR-> %s\n%s: %d\n\n", expMessage, __FILE__, __LINE__);\
+		CLogWriter::Write("ERROR-> %s (%s: %d)", expMessage, __FILE__, __LINE__);\
 	}\
 }
 //system("pause");\
@@ -1062,6 +1064,7 @@ if(!(expr)) {\
 	if(!s_bAssertReported) {\
 		s_bAssertReported = true;\
 		printf("ERROR-> %s\n%s: %d\n\n", expMessage, __FILE__, __LINE__);\
+		CLogWriter::Write("ERROR-> %s (%s: %d)", expMessage, __FILE__, __LINE__);\
 	}\
 }
 //system("pause");\

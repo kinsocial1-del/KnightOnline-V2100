@@ -3,6 +3,7 @@
 #include "APISocket.h"
 #include "resource.h"
 #include "UISkillTreeDlg.h"
+#include "LogWriter.h"
 
 #include "GameProcedure.h"
 #include "PlayerMySelf.h"
@@ -23,6 +24,90 @@
 static char THIS_FILE[]=__FILE__;
 #endif
 
+static int GetTierClass(int iClass, int iTier);
+static int ClassForButton(const std::string& szID)
+{
+	if (CGameBase::s_pPlayer == NULL) return 0;
+	int iPlayerClass = CGameBase::s_pPlayer->m_InfoBase.eClass;
+	if (szID == "btn_public" || szID == "btn_master") return iPlayerClass;
+
+	// btn_<family><tier>: 0 = 1st class, 1 = 2nd class, 2 = 3rd class.
+	// Every page loads the player's own class tree set; the page number
+	// and the caption pick the tier.
+	static const char* aMap[] = {
+		"btn_berserker", "btn_hunter", "btn_sorcerer", "btn_shaman",
+		"btn_blade", "btn_ranger", "btn_mage", "btn_cleric",
+	};
+	for (int i = 0; i < 8; i++)
+	{
+		size_t n = strlen(aMap[i]);
+		if (szID.size() == n + 1 && szID.compare(0, n, aMap[i]) == 0)
+		{
+			char cTier = szID[n];
+			if (cTier < '0' || cTier > '2') return 0;
+			return iPlayerClass;
+		}
+	}
+	return 0;
+}
+
+static const int SKILL_MAX_LEVEL = 83;
+
+static const char* GetClassName(int iClass)
+{
+	switch(iClass)
+	{
+		case CLASS_KARUS_WARRIOR: return "Warrior";
+		case CLASS_KARUS_ROGUE: return "Rogue";
+		case CLASS_KARUS_WIZARD: return "Wizard";
+		case CLASS_KARUS_PRIEST: return "Priest";
+		case CLASS_KARUS_BERSERKER: return "Berserker";
+		case CLASS_KARUS_GUARDIAN: return "Guardian";
+		case CLASS_KARUS_HUNTER: return "Hunter";
+		case CLASS_KARUS_PENETRATOR: return "Penetrator";
+		case CLASS_KARUS_SORCERER: return "Sorcerer";
+		case CLASS_KARUS_NECROMANCER: return "Necromancer";
+		case CLASS_KARUS_SHAMAN: return "Shaman";
+		case CLASS_KARUS_DARKPRIEST: return "Dark Priest";
+		case CLASS_ELMORAD_WARRIOR: return "Warrior";
+		case CLASS_ELMORAD_ROGUE: return "Rogue";
+		case CLASS_ELMORAD_WIZARD: return "Wizard";
+		case CLASS_ELMORAD_PRIEST: return "Priest";
+		case CLASS_ELMORAD_BLADE: return "Blade";
+		case CLASS_ELMORAD_PROTECTOR: return "Protector";
+		case CLASS_ELMORAD_RANGER: return "Ranger";
+		case CLASS_ELMORAD_ASSASIN: return "Assassin";
+		case CLASS_ELMORAD_MAGE: return "Mage";
+		case CLASS_ELMORAD_ENCHANTER: return "Enchanter";
+		case CLASS_ELMORAD_CLERIC: return "Cleric";
+		case CLASS_ELMORAD_DRUID: return "Druid";
+	}
+	return "Unknown";
+}
+
+static int GetTierClass(int iClass, int iTier)
+{
+	int iOffset = iClass % 100;
+	int iFamily = 0;
+	if (iOffset == 1 || iOffset == 5 || iOffset == 6) iFamily = 1;
+	else if (iOffset == 2 || iOffset == 7 || iOffset == 8) iFamily = 2;
+	else if (iOffset == 3 || iOffset == 9 || iOffset == 10) iFamily = 3;
+	else if (iOffset == 4 || iOffset == 11 || iOffset == 12) iFamily = 4;
+	if (iFamily == 0)
+		return iClass;
+
+	if ((iClass / 100) == 2)
+	{
+		if (iTier == 1) return 201 + iFamily - 1;
+		if (iTier == 2) return 205 + (iFamily - 1) * 2;
+		return 206 + (iFamily - 1) * 2;
+	}
+
+	if (iTier == 1) return 101 + iFamily - 1;
+	if (iTier == 2) return 105 + (iFamily - 1) * 2;
+	return 106 + (iFamily - 1) * 2;
+}
+
 CUISkillTreeDlg::CUISkillTreeDlg()
 {
 	m_bOpenningNow = false;
@@ -33,7 +118,9 @@ CUISkillTreeDlg::CUISkillTreeDlg()
 
 	int i, j, k;
 
+	m_pStr_tree_name	= NULL;
 	m_iCurKindOf		= 0;
+	m_iViewClass		= 0;
 	m_iCurSkillPage		= 0;
 
 	for( i = 0; i < MAX_SKILL_FROM_SERVER; i++ )
@@ -55,6 +142,7 @@ CUISkillTreeDlg::~CUISkillTreeDlg()
 
 void CUISkillTreeDlg::Release()
 {
+	m_pStr_tree_name = NULL;
 	CN3UIBase::Release();
 
 	m_bOpenningNow = false;
@@ -194,6 +282,7 @@ int CUISkillTreeDlg::GetIndexInArea(POINT pt)
 	for (int i = 0; i < MAX_SKILL_IN_PAGE; i++)
 	{
 		pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SKILL_TREE, i);
+		if (pArea == NULL) continue;
 		rect = pArea->GetRegion();
 
 		if ( (pt.x >= rect.left) && (pt.x <= rect.right) && (pt.y >= rect.top) && (pt.y <= rect.bottom) )
@@ -239,6 +328,10 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		//..
 		if(pSender->m_szID == "btn_public")
 			SetPageInIconRegion(0, 0);
+		{
+			int iBtnClass = ClassForButton(pSender->m_szID);
+			if(iBtnClass) SetViewClass(iBtnClass);
+		}
 		if( (pSender->m_szID == "btn_ranger0") || (pSender->m_szID == "btn_blade0") || (pSender->m_szID == "btn_mage0") || 
 				(pSender->m_szID == "btn_cleric0") || (pSender->m_szID == "btn_hunter0") || (pSender->m_szID == "btn_berserker0") || 
 				(pSender->m_szID == "btn_sorcerer0") || (pSender->m_szID == "btn_shaman0") )
@@ -287,6 +380,11 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					{
 						// Get Item..
 						spSkill = GetHighlightIconItem((CN3UIIcon* )pSender);
+						if (spSkill == NULL || spSkill->pSkill == NULL)
+						{
+							CLogWriter::Write("[SKILL] right-click: the icon is not on the current page");
+							break;
+						}
 						if (CheckSkillCanBeUse(spSkill->pSkill))
 						{
 							spSkillCopy = new __IconItemSkill();
@@ -308,7 +406,17 @@ bool CUISkillTreeDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 							CN3UIWndBase::m_sSkillSelectInfo.UIWnd = UIWND_SKILL_TREE;
 							CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo = spSkillCopy;
 
-							pDlg->SetReceiveSelectedSkill(iIndex);
+							if (!pDlg->SetReceiveSelectedSkill(iIndex))
+							{
+								if (spSkillCopy->pUIIcon)
+								{
+									spSkillCopy->pUIIcon->Release();
+									delete spSkillCopy->pUIIcon;
+									spSkillCopy->pUIIcon = NULL;
+								}
+								delete spSkillCopy;
+								spSkillCopy = NULL;
+							}
 
 							CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo = NULL;
 							pDlg->CloseIconRegistry();
@@ -413,7 +521,7 @@ void CUISkillTreeDlg::PageLeft()
 
 void CUISkillTreeDlg::PageRight()
 {
-	if ( m_iCurSkillPage == 2 )
+	if ( m_iCurSkillPage == MAX_SKILL_PAGE_NUM - 1 )
 		return;
 
 	SetPageInIconRegion(m_iCurKindOf, m_iCurSkillPage+1);
@@ -421,6 +529,18 @@ void CUISkillTreeDlg::PageRight()
 
 void CUISkillTreeDlg::PointPushUpButton(int iValue)
 {
+	if (iValue == 9)
+	{
+		CLogWriter::Write("[SKILL] row 9 refused: this client has no tree 9");
+		CGameProcedure::s_pProcMain->MsgOutput("Skill tree 9 is not supported by this client.", 0xffff3b3b);
+		return;
+	}
+	if (iValue < 1 || iValue > 8)
+	{
+		CLogWriter::Write("[SKILL] row %d is not a valid skill point row", iValue);
+		return;
+	}
+
 	int iCurKindOfBackup, iCurSkillPageBackup;
 	iCurKindOfBackup	= m_iCurKindOf;
 	iCurSkillPageBackup	= m_iCurSkillPage;
@@ -430,11 +550,20 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 	std::string str;
 	CN3UIString* pStrName, *pStrName2;
 	pStrName = (CN3UIString* )GetChildByID("string_skillpoint"); __ASSERT(pStrName, "skill tree row string missing");
+	if (pStrName == NULL)
+	{
+		CLogWriter::Write("[SKILL] row %d: the free point string is missing", iValue);
+		return;
+	}
 	str = pStrName->GetString();
 	iSkillExtra = atoi(str.c_str());
 
+	CLogWriter::Write("[SKILL] click row=%d free=%d level=%d class=%d",
+		iValue, iSkillExtra, CGameBase::s_pPlayer->m_InfoBase.iLevel, CGameBase::s_pPlayer->m_InfoBase.eClass);
+
 	if ( iSkillExtra == 0 )
 	{
+		CLogWriter::Write("[SKILL] row %d refused: no free points", iValue);
 		std::string szMsg;
 		::_LoadStringFromResource(IDS_SKILL_POINT_EXTRA_NOT_EXIST, szMsg);
 		CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
@@ -443,6 +572,7 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 
 	if ((iValue == 1) ||(iValue == 2) || (iValue == 3) ||(iValue == 4))
 	{
+		CLogWriter::Write("[SKILL] row %d refused: this row is not used", iValue);
 		std::string szMsg;
 		::_LoadStringFromResource(IDS_SKILL_POINT_NOT_YET, szMsg);
 		CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
@@ -463,6 +593,7 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 							case CLASS_KARUS_WIZARD:
 							case CLASS_KARUS_PRIEST:
 								{
+									CLogWriter::Write("[SKILL] row %d refused: first class change needed", iValue);
 									std::string szMsg;
 									::_LoadStringFromResource(IDS_SKILL_POINT_BEFORE_CLASS_CHANGE, szMsg);
 									CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
@@ -480,6 +611,7 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 							case CLASS_ELMORAD_WIZARD:
 							case CLASS_ELMORAD_PRIEST:
 								{
+									CLogWriter::Write("[SKILL] row %d refused: first class change needed", iValue);
 									std::string szMsg;
 									::_LoadStringFromResource(IDS_SKILL_POINT_BEFORE_CLASS_CHANGE, szMsg);
 									CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
@@ -493,6 +625,13 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 		break;
 	}
 
+	if (iValue == 7 && (CGameBase::s_pPlayer->m_InfoBase.eClass % 2) != 0)
+	{
+		CLogWriter::Write("[SKILL] row 7 refused: third class change needed, class=%d", CGameBase::s_pPlayer->m_InfoBase.eClass);
+		CGameProcedure::s_pProcMain->MsgOutput("The third class tree needs the Expert class change.", 0xffff3b3b);
+		return;
+	}
+
 	if (iValue == 8)
 	{
 		switch ( CGameBase::s_pPlayer->m_InfoBase.eNation )
@@ -504,6 +643,7 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 					case CLASS_KARUS_HUNTER:
 					case CLASS_KARUS_SHAMAN:
 						{
+							CLogWriter::Write("[SKILL] row %d refused: this class has no Master tree yet", iValue);
 							std::string szMsg;
 							::_LoadStringFromResource(IDS_SKILL_POINT_NOT_YET, szMsg);
 							CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
@@ -520,6 +660,7 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 					case CLASS_ELMORAD_RANGER:
 					case CLASS_ELMORAD_CLERIC:
 						{
+							CLogWriter::Write("[SKILL] row %d refused: this class has no Master tree yet", iValue);
 							std::string szMsg;
 							::_LoadStringFromResource(IDS_SKILL_POINT_NOT_YET, szMsg);
 							CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
@@ -531,43 +672,16 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 		}
 	}
 
-	switch(iValue)	
+	// The + rows are global: the packet carries the tree number, so a row can
+	// be used from any page. The page only changes which icons are visible.
+	char szRow[16];
+	snprintf(szRow, sizeof(szRow), "string_%d", iValue - 1);
+	pStrName2 = (CN3UIString*)GetChildByID(szRow);
+	__ASSERT(pStrName2, "skill tree row string missing");
+	if (pStrName2 == NULL)
 	{
-		case 1:			
-			pStrName2 = (CN3UIString* )GetChildByID("string_0"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 2:
-			pStrName2 = (CN3UIString* )GetChildByID("string_1"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 3:
-			pStrName2 = (CN3UIString* )GetChildByID("string_2"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 4:
-			pStrName2 = (CN3UIString* )GetChildByID("string_3"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 5:
-			pStrName2 = (CN3UIString* )GetChildByID("string_4"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 6:
-			pStrName2 = (CN3UIString* )GetChildByID("string_5"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 7:
-			pStrName2 = (CN3UIString* )GetChildByID("string_6"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 8:
-			pStrName2 = (CN3UIString* )GetChildByID("string_7"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
-
-		case 9:
-			pStrName2 = (CN3UIString*)GetChildByID("string_8"); __ASSERT(pStrName2, "NULL UI Component!!");
-			break;
+		CLogWriter::Write("[SKILL] row %d: the point string %s is missing", iValue, szRow);
+		return;
 	}
 
 	str = pStrName2->GetString();
@@ -575,16 +689,36 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 
 	if ( iSkillPoint >= CGameBase::s_pPlayer->m_InfoBase.iLevel )
 	{
+		CLogWriter::Write("[SKILL] row %d refused: row points %d >= level %d", iValue, iSkillPoint, CGameBase::s_pPlayer->m_InfoBase.iLevel);
 		std::string szMsg;
 		::_LoadStringFromResource(IDS_SKILL_UP_INVALID, szMsg);
 		CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);	
 		return;
 	}
 
+	if (iValue == 8)
+	{
+		int iMaxLevel = SKILL_MAX_LEVEL;
+		int iLevel = CGameBase::s_pPlayer->m_InfoBase.iLevel;
+		if (iLevel < iMaxLevel) iMaxLevel = iLevel;
+		int iMasterCap = iMaxLevel - 60;
+		if (iMasterCap < 0) iMasterCap = 0;
+
+		if (iSkillPoint >= iMasterCap)
+		{
+			char szMsg[256];
+			snprintf(szMsg, sizeof(szMsg), "Master skills are capped at %d points for level %d. You have %d. Use a skill reset to free the extra points.", iMasterCap, iLevel, iSkillPoint);
+			CLogWriter::Write("[SKILL] row 8 refused: master cap=%d points=%d level=%d", iMasterCap, iSkillPoint, iLevel);
+			CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);
+			return;
+		}
+	}
+
 	uint8_t byBuff[4];
 	int iOffset = 0;
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_SKILLPT_CHANGE);
 	CAPISocket::MP_AddByte(byBuff, iOffset, (uint8_t)iValue);
+	CLogWriter::Write("[SKILL] send row=%d free=%d rowpoints=%d level=%d", iValue, iSkillExtra, iSkillPoint, CGameBase::s_pPlayer->m_InfoBase.iLevel);
 	CGameProcedure::s_pSocket->Send(byBuff, iOffset);
 
 	iSkillExtra--;
@@ -621,10 +755,9 @@ void CUISkillTreeDlg::PointPushUpButton(int iValue)
 		case 8:			
 			m_iSkillInfo[8] = iSkillPoint;
 			break;
-		case 9:
-			m_iSkillInfo[9] = iSkillPoint;
-			break;
 	}
+
+	CLogWriter::Write("[SKILL] local row=%d now=%d free=%d", iValue, iSkillPoint, iSkillExtra);
 
 	switch(iValue)
 	{
@@ -725,22 +858,30 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 			switch ( CGameBase::s_pPlayer->m_InfoBase.eClass )
 			{
 				case CLASS_ELMORAD_BLADE:
+				case CLASS_ELMORAD_PROTECTOR:
 				case CLASS_KARUS_BERSERKER:
+				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE0, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
+				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
+				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER0, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
+				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
+				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC0, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
+				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
+				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE0, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
@@ -751,22 +892,30 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 			switch ( CGameBase::s_pPlayer->m_InfoBase.eClass )
 			{
 				case CLASS_ELMORAD_BLADE:
+				case CLASS_ELMORAD_PROTECTOR:
 				case CLASS_KARUS_BERSERKER:
+				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE1, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
+				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
+				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER1, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
+				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
+				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC1, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
+				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
+				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE1, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
@@ -777,22 +926,30 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 			switch ( CGameBase::s_pPlayer->m_InfoBase.eClass )
 			{
 				case CLASS_ELMORAD_BLADE:
+				case CLASS_ELMORAD_PROTECTOR:
 				case CLASS_KARUS_BERSERKER:
+				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE2, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
+				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
+				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER2, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
+				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
+				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC2, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
+				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
+				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE2, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
@@ -803,22 +960,30 @@ void CUISkillTreeDlg::ButtonTooltipRender(int iIndex)
 			switch ( CGameBase::s_pPlayer->m_InfoBase.eClass )
 			{
 				case CLASS_ELMORAD_BLADE:
+				case CLASS_ELMORAD_PROTECTOR:
 				case CLASS_KARUS_BERSERKER:
+				case CLASS_KARUS_GUARDIAN:
 					::_LoadStringFromResource(IDS_SKILL_INFO_BLADE3, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_RANGER:
+				case CLASS_ELMORAD_ASSASIN:
 				case CLASS_KARUS_HUNTER:
+				case CLASS_KARUS_PENETRATOR:
 					::_LoadStringFromResource(IDS_SKILL_INFO_RANGER3, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_CLERIC:
+				case CLASS_ELMORAD_DRUID:
 				case CLASS_KARUS_SHAMAN:
+				case CLASS_KARUS_DARKPRIEST:
 					::_LoadStringFromResource(IDS_SKILL_INFO_CLERIC3, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
 				case CLASS_ELMORAD_MAGE:
+				case CLASS_ELMORAD_ENCHANTER:
 				case CLASS_KARUS_SORCERER:
+				case CLASS_KARUS_NECROMANCER:
 					::_LoadStringFromResource(IDS_SKILL_INFO_MAGE3, szStr);
 					sprintf(pszDesc, szStr.c_str());
 					break;
@@ -976,6 +1141,8 @@ void CUISkillTreeDlg::InitIconUpdate()
 {
 	int j, k, iDivide;
 	_TB_TABLE_UPC_SKILL* pUSkill = NULL;
+	int iClass = (m_iViewClass != 0) ? m_iViewClass : CGameBase::s_pPlayer->m_InfoBase.eClass;
+	if(m_iViewClass == 0) m_iViewClass = iClass;
 
 	for(int i = 0; i < MAX_SKILL_KIND_OF; i++ )
 	for( j = 0; j < MAX_SKILL_PAGE_NUM; j++ )
@@ -992,8 +1159,10 @@ void CUISkillTreeDlg::InitIconUpdate()
 			m_pMySkillTree[i][j][k] = NULL;
 		}
 
+	EnsureTreeNameLabel();
+
 	size_t iSkillIDFirst, iSkillIndexFirst, iSkillIndexLast, iModulo;
-	iSkillIDFirst = CGameBase::s_pPlayer->m_InfoBase.eClass*1000+1;
+	iSkillIDFirst = iClass*1000+1;
 	iSkillIndexLast = CGameBase::file_Tbl_Skill.GetSize();
 
 	if (!CGameBase::file_Tbl_Skill.IDToIndex(iSkillIDFirst, &iSkillIndexFirst))
@@ -1002,7 +1171,7 @@ void CUISkillTreeDlg::InitIconUpdate()
 		return;
 	}
 
-	if ( CGameBase::s_pPlayer->m_InfoBase.eClass != CLASS_ELMORAD_DRUID )
+	if ( iClass != CLASS_ELMORAD_DRUID )
 	{
 		for(size_t i = iSkillIndexFirst; i < CGameBase::file_Tbl_Skill.GetSize(); i++ )
 		{
@@ -1016,50 +1185,63 @@ void CUISkillTreeDlg::InitIconUpdate()
 		}
 	}
 
+	// Skills are normally numbered <class>*1000+n, but a few later skills keep
+	// an outside id and name their class tree only in the Skill field (for
+	// example 188566 in the Penetrator's 1st class tree). Scan for those too.
+	std::vector<size_t> aSkillRows;
 	for(size_t i = iSkillIndexFirst; i < iSkillIndexLast; i++ )
+		aSkillRows.push_back(i);
+	// Later skills can keep an outside id; 188566 is the only such row for this
+	// class. Keep the scan narrow so other classes' trees do not change.
+	if ( iClass == CLASS_KARUS_PENETRATOR )
 	{
-		_TB_TABLE_UPC_SKILL* pUSkill = CGameBase::file_Tbl_Skill.GetIndexedData(i);
+		for(size_t i = 0; i < CGameBase::file_Tbl_Skill.GetSize(); i++ )
+		{
+			_TB_TABLE_UPC_SKILL* pOther = CGameBase::file_Tbl_Skill.GetIndexedData(i);
+			if ( pOther == NULL ) continue;
+			if ( (int)(pOther->SkllNum / 1000) == iClass ) continue;
+			if ( pOther->iNeedSkill / 10 != iClass ) continue;
+			aSkillRows.push_back(i);
+		}
+	}
+
+	for(size_t r = 0; r < aSkillRows.size(); r++ )
+	{
+		_TB_TABLE_UPC_SKILL* pUSkill = CGameBase::file_Tbl_Skill.GetIndexedData(aSkillRows[r]);
 		if ( pUSkill == NULL ) continue;
 		if ( pUSkill->SkllNum >= UIITEM_TYPE_SONGPYUN_ID_MIN) continue;
 
+		// The tree category is in the Skill field (class*10 + category),
+		// not in iNeedLevel (the points/level requirement).
+		int iNeedClass = pUSkill->iNeedSkill / 10;
+		if (iNeedClass != 0 && iNeedClass != iClass)
+		{
+			CLogWriter::Write("[SKILL] tree skip %d %s: class %d, view class %d", pUSkill->SkllNum, pUSkill->szEngName.c_str(), iNeedClass, iClass);
+			continue;
+		}
+
 		iModulo = pUSkill->iNeedSkill % 10;
+		int iOffset = -1;
+		int iHave = 0;
 		switch ( iModulo )
 		{
-			case 0:																				// Basic Skills..
-				if (pUSkill->iNeedLevel <= CGameBase::s_pPlayer->m_InfoBase.iLevel)	
-					AddSkillToPage(pUSkill);
-				else
-					AddSkillToPage(pUSkill, 0, false);
-				break;
+			case 0: iOffset = 0; iHave = CGameBase::s_pPlayer->m_InfoBase.iLevel; break;
+			case 5: iOffset = 1; iHave = m_iSkillInfo[5]; break;
+			case 6: iOffset = 2; iHave = m_iSkillInfo[6]; break;
+			case 7: iOffset = 3; iHave = m_iSkillInfo[7]; break;
+			case 8: iOffset = 4; iHave = m_iSkillInfo[8]; break;
+			case 9:
+				CLogWriter::Write("[SKILL] tree skip %d %s: tree 9 is not supported", pUSkill->SkllNum, pUSkill->szEngName.c_str());
+				continue;
+			default:
+				CLogWriter::Write("[SKILL] tree skip %d %s: unknown category %d", pUSkill->SkllNum, pUSkill->szEngName.c_str(), (int)iModulo);
+				continue;
+		}
 
-			case 5:																				// First Skill Tab..
-				if ( pUSkill->iNeedLevel <= m_iSkillInfo[5] )
-					AddSkillToPage(pUSkill, 1);
-				else
-					AddSkillToPage(pUSkill, 1, false);
-				break;
-
-			case 6:																				// Second Skill Tab..
-				if ( pUSkill->iNeedLevel <= m_iSkillInfo[6] )
-					AddSkillToPage(pUSkill, 2);
-				else
-					AddSkillToPage(pUSkill, 2, false);
-				break;
-
-			case 7:																				// Third Skill Tab..
-				if ( pUSkill->iNeedLevel <= m_iSkillInfo[7] )
-					AddSkillToPage(pUSkill, 3);
-				else
-					AddSkillToPage(pUSkill, 3, false);
-				break;
-
-			case 8:																				// Master Skill Tab..
-				if ( pUSkill->iNeedLevel <= m_iSkillInfo[8] )
-					AddSkillToPage(pUSkill, 4);
-				else
-					AddSkillToPage(pUSkill, 4, false);
-				break;
-		}		
+		bool bCan = (pUSkill->iNeedLevel <= iHave);
+		CLogWriter::Write("[SKILL] tree view=%d skill=%d %s need=%d tree=%d have=%d usable=%d",
+			iClass, pUSkill->SkllNum, pUSkill->szEngName.c_str(), pUSkill->iNeedLevel, (int)iModulo, iHave, bCan ? 1 : 0);
+		AddSkillToPage(pUSkill, iOffset, bCan);
 	}
 
 	PageButtonInitialize();
@@ -1108,6 +1290,15 @@ void CUISkillTreeDlg::PageButtonInitialize()
 	ButtonVisibleStateSet();
 }
 
+void CUISkillTreeDlg::SetViewClass(int iClass)
+{
+	if(iClass == 0) return;
+	CLogWriter::Write("[SKILL] view class=%d player=%d", iClass, CGameBase::s_pPlayer->m_InfoBase.eClass);
+	if(iClass == m_iViewClass) return;
+	m_iViewClass = iClass;
+	InitIconUpdate();
+}
+
 void CUISkillTreeDlg::ButtonVisibleStateSet()
 {
 // temp macro..
@@ -1127,6 +1318,7 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 	__ASSERT(pButton, "NULL UI Component!!"); if (!pButton) return;	pButton->SetVisible(true);	if ( m_iCurKindOf == 4 )	pButton->SetState(UI_STATE_BUTTON_DOWN);	\
 }
 
+	int iClass = (m_iViewClass != 0) ? m_iViewClass : CGameBase::s_pPlayer->m_InfoBase.eClass;
 	CN3UIButton* pButton;
 	pButton = (CN3UIButton* )GetChildByID("btn_public");	
 	__ASSERT(pButton, "NULL UI Component!!");
@@ -1182,8 +1374,10 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 		pButton->SetState(UI_STATE_BUTTON_DOWN);
 	}
 
-	switch ( CGameBase::s_pPlayer->m_InfoBase.eClass )
+	switch ( iClass )
 	{
+		case CLASS_KARUS_WARRIOR:
+		case CLASS_KARUS_GUARDIAN:
 		case CLASS_KARUS_BERSERKER:
 			pButton = (CN3UIButton* )GetChildByID("btn_berserker0");	ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_berserker1");	ASSET_2
@@ -1192,6 +1386,7 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			break;
 
 		// TODO: will need to add the "mastered" class to these as well...
+		case CLASS_KARUS_ROGUE:
 		case CLASS_KARUS_PENETRATOR:
 		case CLASS_KARUS_HUNTER:
 			pButton = (CN3UIButton* )GetChildByID("btn_hunter0");		ASSET_1
@@ -1200,6 +1395,8 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			//pButton = (CN3UIButton* )GetChildByID("btn_hunter3");		ASSET_4
 			break;
 
+		case CLASS_KARUS_PRIEST:
+		case CLASS_KARUS_DARKPRIEST:
 		case CLASS_KARUS_SHAMAN:
 			pButton = (CN3UIButton* )GetChildByID("btn_shaman0");		ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_shaman1");		ASSET_2
@@ -1207,6 +1404,8 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			//pButton = (CN3UIButton* )GetChildByID("btn_shaman3");		ASSET_4
 			break;
 
+		case CLASS_KARUS_WIZARD:
+		case CLASS_KARUS_NECROMANCER:
 		case CLASS_KARUS_SORCERER:
 			pButton = (CN3UIButton* )GetChildByID("btn_sorcerer0");		ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_sorcerer1");		ASSET_2
@@ -1214,6 +1413,8 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			//pButton = (CN3UIButton* )GetChildByID("btn_sorcerer3");		ASSET_4
 			break;
 
+		case CLASS_ELMORAD_WARRIOR:
+		case CLASS_ELMORAD_PROTECTOR:
 		case CLASS_ELMORAD_BLADE:
 			pButton = (CN3UIButton* )GetChildByID("btn_blade0");	ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_blade1");	ASSET_2
@@ -1221,6 +1422,8 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			//pButton = (CN3UIButton* )GetChildByID("btn_blade3");	ASSET_4
 			break;
 
+		case CLASS_ELMORAD_ROGUE:
+		case CLASS_ELMORAD_ASSASIN:
 		case CLASS_ELMORAD_RANGER:
 			pButton = (CN3UIButton* )GetChildByID("btn_ranger0");	ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_ranger1");	ASSET_2
@@ -1228,6 +1431,8 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			//pButton = (CN3UIButton* )GetChildByID("btn_ranger3");	ASSET_4
 			break;
 
+		case CLASS_ELMORAD_PRIEST:
+		case CLASS_ELMORAD_DRUID:
 		case CLASS_ELMORAD_CLERIC:
 			pButton = (CN3UIButton* )GetChildByID("btn_cleric0");	ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_cleric1");	ASSET_2
@@ -1235,6 +1440,8 @@ void CUISkillTreeDlg::ButtonVisibleStateSet()
 			//pButton = (CN3UIButton* )GetChildByID("btn_cleric3");	ASSET_4
 			break;
 
+		case CLASS_ELMORAD_WIZARD:
+		case CLASS_ELMORAD_ENCHANTER:
 		case CLASS_ELMORAD_MAGE:
 			pButton = (CN3UIButton* )GetChildByID("btn_mage0");		ASSET_1
 			pButton = (CN3UIButton* )GetChildByID("btn_mage1");		ASSET_2
@@ -1248,6 +1455,7 @@ void CUISkillTreeDlg::AddSkillToPage(_TB_TABLE_UPC_SKILL* pUSkill, int iOffset, 
 {
 	int i, j;
 	bool bFound = false;
+	bool bDuplicate = false;
 
 	for( i = 0; i < MAX_SKILL_PAGE_NUM; i++ )
 		for ( j = 0; j < MAX_SKILL_IN_PAGE; j++ )
@@ -1255,7 +1463,10 @@ void CUISkillTreeDlg::AddSkillToPage(_TB_TABLE_UPC_SKILL* pUSkill, int iOffset, 
 			if ( m_pMySkillTree[iOffset][i][j] != NULL )
 			{
 				if ( m_pMySkillTree[iOffset][i][j]->pSkill->SkllNum == pUSkill->SkllNum)
+				{
+					bDuplicate = true;
 					goto stop;
+				}
 			}
 		}
 
@@ -1270,15 +1481,32 @@ void CUISkillTreeDlg::AddSkillToPage(_TB_TABLE_UPC_SKILL* pUSkill, int iOffset, 
 		}
 
 stop:
-	if ( !bFound ) return;
+	if ( bDuplicate )
+		return;
+	if ( !bFound )
+	{
+		CLogWriter::Write("[SKILL] tree full: %d %s not placed on tree %d", pUSkill->SkllNum, pUSkill->szEngName.c_str(), iOffset);
+		return;
+	}
 
 	__IconItemSkill* spSkill = new __IconItemSkill();
 	spSkill->pSkill = pUSkill;
 
 	std::vector<char> buffer(256, NULL);
 	if(bHasLevelToUse)
-		sprintf(&buffer[0], "UI\\skillicon_%.2d_%d.dxt", pUSkill->SkllNum % 100, pUSkill->SkllNum / 100);
+	{
+		// The icon belongs to the tree the skill sits in, which is the Skill
+		// field. It equals SkllNum/100 for normal ids and keeps an outside-id
+		// skill (188566) on its real tree icon.
+		int iIconClass = (pUSkill->iNeedSkill / 10 != 0) ? pUSkill->iNeedSkill : (int)(pUSkill->SkllNum / 100);
+		sprintf(&buffer[0], "UI\\skillicon_%.2d_%d.dxt", pUSkill->SkllNum % 100, iIconClass);
+	}
 	else
+		sprintf(&buffer[0], "UI\\skillicon_enigma.dxt");
+
+	// Not every skill id has an icon file. Show the enigma tile instead of a
+	// blank slot, so a usable skill is still visible.
+	if (::GetFileAttributesA((CN3Base::PathGet() + &buffer[0]).c_str()) == INVALID_FILE_ATTRIBUTES)
 		sprintf(&buffer[0], "UI\\skillicon_enigma.dxt");
 
 	spSkill->szIconFN = &buffer[0];
@@ -1303,26 +1531,45 @@ stop:
 
 bool CUISkillTreeDlg::CheckSkillCanBeUse(_TB_TABLE_UPC_SKILL* pUSkill)
 {
-	size_t iModulo = pUSkill->iNeedSkill % 10;
+	if (pUSkill == NULL) return false;
+
+	int iViewClass = (m_iViewClass != 0) ? m_iViewClass : CGameBase::s_pPlayer->m_InfoBase.eClass;
+	int iSkillClass = pUSkill->iNeedSkill / 10;
+	if (iSkillClass != 0 && iSkillClass != iViewClass)
+	{
+		CLogWriter::Write("[SKILL] use %d %s refused: belongs to class %d, view class %d", pUSkill->SkllNum, pUSkill->szEngName.c_str(), iSkillClass, iViewClass);
+		CGameProcedure::s_pProcMain->MsgOutput("This skill belongs to another class tree.", 0xffff3b3b);
+		return false;
+	}
+
+	int iModulo = pUSkill->iNeedSkill % 10;
+	int iHave = 0;
 	switch (iModulo)
 	{
-		case 0:																				// Basic Skills..
-			return pUSkill->iNeedLevel <= CGameBase::s_pPlayer->m_InfoBase.iLevel;				
-			break;
-		case 5:																				// First Skill Tab..
-			return pUSkill->iNeedLevel <= m_iSkillInfo[5];
-			break;
-		case 6:																				// Second Skill Tab..
-			return pUSkill->iNeedLevel <= m_iSkillInfo[6];
-			break;
-		case 7:																				// Third Skill Tab..
-			return pUSkill->iNeedLevel <= m_iSkillInfo[7];
-			break;
-		case 8:																				// Master Skill Tab..
-			return pUSkill->iNeedLevel <= m_iSkillInfo[8];
-			break;
+		case 0: iHave = CGameBase::s_pPlayer->m_InfoBase.iLevel; break;
+		case 5: iHave = m_iSkillInfo[5]; break;
+		case 6: iHave = m_iSkillInfo[6]; break;
+		case 7: iHave = m_iSkillInfo[7]; break;
+		case 8: iHave = m_iSkillInfo[8]; break;
+		case 9:
+			CLogWriter::Write("[SKILL] use %d %s refused: tree 9 is not supported", pUSkill->SkllNum, pUSkill->szEngName.c_str());
+			CGameProcedure::s_pProcMain->MsgOutput("This skill tree is not supported by this client.", 0xffff3b3b);
+			return false;
+		default:
+			CLogWriter::Write("[SKILL] use %d %s refused: unknown category %d", pUSkill->SkllNum, pUSkill->szEngName.c_str(), iModulo);
+			return false;
 	}
-	return false;
+
+	if (pUSkill->iNeedLevel > iHave)
+	{
+		char szMsg[256];
+		snprintf(szMsg, sizeof(szMsg), "%s needs %d points in this tree; you have %d.", pUSkill->szEngName.c_str(), pUSkill->iNeedLevel, iHave);
+		CLogWriter::Write("[SKILL] use %d %s refused: needs %d points in tree %d, has %d", pUSkill->SkllNum, pUSkill->szEngName.c_str(), pUSkill->iNeedLevel, iModulo, iHave);
+		CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff3b3b);
+		return false;
+	}
+
+	return true;
 }
 
 void CUISkillTreeDlg::Open()
@@ -1334,6 +1581,12 @@ void CUISkillTreeDlg::Open()
 	m_bClosingNow = false;
 
 	m_iRBtnDownOffs = -1;
+
+	CLogWriter::Write("[SKILL] open free=%d c1=%d c2=%d c3=%d c4=%d c5=%d c6=%d c7=%d master=%d level=%d class=%d",
+		m_iSkillInfo[0], m_iSkillInfo[1], m_iSkillInfo[2], m_iSkillInfo[3],
+		m_iSkillInfo[4], m_iSkillInfo[5], m_iSkillInfo[6], m_iSkillInfo[7],
+		m_iSkillInfo[8], CGameBase::s_pPlayer->m_InfoBase.iLevel, CGameBase::s_pPlayer->m_InfoBase.eClass);
+	UpdateTreeNameLabel();
 }
 
 void CUISkillTreeDlg::Close()
@@ -1392,6 +1645,11 @@ RECT CUISkillTreeDlg::GetSampleRect()
 	CN3UIArea* pArea;
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
 	pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SKILL_TREE, 0);
+	if (pArea == NULL)
+	{
+		RECT rc = { 0, 0, 1, 1 };
+		return rc;
+	}
 	rect = pArea->GetRegion();
 
 	float fWidth = (float)(rect.right - rect.left);
@@ -1400,6 +1658,57 @@ RECT CUISkillTreeDlg::GetSampleRect()
 	rect.left = ptCur.x - (int)fWidth;  rect.right  = ptCur.x + (int)fWidth;
 	rect.top  = ptCur.y - (int)fHeight; rect.bottom = ptCur.y + (int)fHeight;
 	return rect;
+}
+
+void CUISkillTreeDlg::EnsureTreeNameLabel()
+{
+	if (m_pStr_tree_name != NULL)
+		return;
+
+	CN3UIString* pSample = (CN3UIString*)GetChildByID("string_page");
+	if (pSample == NULL)
+		pSample = (CN3UIString*)GetChildByID("string_skill_point");
+	if (pSample == NULL)
+		return;
+
+	m_pStr_tree_name = new CN3UIString;
+	m_pStr_tree_name->Init(this);
+	m_pStr_tree_name->SetFont(pSample->GetFontName(), pSample->GetFontHeight(), FALSE, FALSE);
+	m_pStr_tree_name->SetColor(0xffffff00);
+	// The top bar is free left of the close button (close is at x=335).
+	RECT rc = { 10, 20, 320, 44 };
+	m_pStr_tree_name->SetRegion(rc);
+	m_pStr_tree_name->SetString("");
+	m_pStr_tree_name->SetVisible(true);
+	AddChild(m_pStr_tree_name);
+
+	CN3UIBase* pDeadRow = GetChildBaseByName("btn_8");
+	if (pDeadRow != NULL) pDeadRow->SetVisible(false);
+	pDeadRow = GetChildBaseByName("string_8");
+	if (pDeadRow != NULL) pDeadRow->SetVisible(false);
+}
+
+void CUISkillTreeDlg::UpdateTreeNameLabel()
+{
+	EnsureTreeNameLabel();
+	if (m_pStr_tree_name == NULL)
+		return;
+
+	int iClass = (m_iViewClass != 0) ? m_iViewClass : CGameBase::s_pPlayer->m_InfoBase.eClass;
+	std::string szName;
+
+	if (m_iCurKindOf == 0)
+		szName = "Public Skills";
+	else if (m_iCurKindOf >= 1 && m_iCurKindOf <= 3)
+	{
+		const char* pszTier = (m_iCurKindOf == 1) ? "1st Class" : ((m_iCurKindOf == 2) ? "2nd Class" : "3rd Class");
+		szName = std::string(GetClassName(GetTierClass(iClass, m_iCurKindOf))) + " - " + pszTier;
+	}
+	else
+		szName = "Master Skills";
+
+	m_pStr_tree_name->SetString(szName);
+	m_pStr_tree_name->SetVisible(true);
 }
 
 void CUISkillTreeDlg::SetPageInIconRegion(int iKindOf, int iPageNum)	
@@ -1481,6 +1790,8 @@ void CUISkillTreeDlg::SetPageInIconRegion(int iKindOf, int iPageNum)
 
 	sprintf(cstr, "%d", iPageNum+1);
 	if(pStr) pStr->SetString(cstr);
+
+	UpdateTreeNameLabel();
 }
 
 void CUISkillTreeDlg::AllClearImageByName(const std::string& szFN, bool bTrueOrNot)
@@ -1497,10 +1808,19 @@ void CUISkillTreeDlg::AllClearImageByName(const std::string& szFN, bool bTrueOrN
 		str = "img_";	str += szFN;	sprintf(cstr, "_%d", i);	
 		str+= cstr;
 		pBase = GetChildBaseByName(str);
-		if (pBase) pBase->SetVisible(bTrueOrNot);	
+		if (pBase) pBase->SetVisible(i < 3 ? bTrueOrNot : false);	
 	}
 
 	str = "img_";	str += szFN;
+	pBase = GetChildBaseByName(str);
+	if (pBase) pBase->SetVisible(bTrueOrNot);
+
+	// The family name is a separate wide picture: img_hunterW (Karus) or img_rangerh (El Morad).
+	str = "img_";	str += szFN;	str += "W";
+	pBase = GetChildBaseByName(str);
+	if (pBase) pBase->SetVisible(bTrueOrNot);
+
+	str = "img_";	str += szFN;	str += "h";
 	pBase = GetChildBaseByName(str);
 	if (pBase) pBase->SetVisible(bTrueOrNot);
 
@@ -1509,7 +1829,7 @@ void CUISkillTreeDlg::AllClearImageByName(const std::string& szFN, bool bTrueOrN
 		str = "btn_";	str += szFN;	sprintf(cstr, "%d", i);
 		str+= cstr;
 		pButton = GetChildButtonByName(str);
-		if (pButton) pButton->SetVisible(bTrueOrNot);
+		if (pButton) pButton->SetVisible(i < 3 ? bTrueOrNot : false);
 	}
 }
 
@@ -1561,15 +1881,15 @@ void CUISkillTreeDlg::SetPageInCharRegion()
 					break;
 
 				case CLASS_KARUS_PENETRATOR:
-					AllClearImageByName("Shadow Bane", true);
+					AllClearImageByName("hunter", true);
 					break;
 
 				case CLASS_KARUS_NECROMANCER:
-					AllClearImageByName("Elemental Lord", true);
+					AllClearImageByName("sorcerer", true);
 					break;
 
 				case CLASS_KARUS_DARKPRIEST:
-					AllClearImageByName("Shadow Knight", true);
+					AllClearImageByName("shaman", true);
 					break;
 			}
 			break;
@@ -1614,7 +1934,7 @@ void CUISkillTreeDlg::SetPageInCharRegion()
 					break;
 
 				case CLASS_ELMORAD_ASSASIN:
-					AllClearImageByName("Kasar Hood", true);
+					AllClearImageByName("ranger", true);
 					break;
 					
 				case CLASS_ELMORAD_ENCHANTER:
@@ -1622,7 +1942,7 @@ void CUISkillTreeDlg::SetPageInCharRegion()
 					break;
 
 				case CLASS_ELMORAD_DRUID:
-					AllClearImageByName("Paladin", true);
+					AllClearImageByName("cleric", true);
 					break;
 
 			}

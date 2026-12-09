@@ -1436,6 +1436,21 @@ bool CGameProcCharacterSelect::ProcessPacket(Packet& pkt)
 		case WIZ_DEL_CHAR:
 			this->MsgRecv_DeleteChr(pkt);
 			return true;
+		case WIZ_MAGIC_PROCESS:
+		case WIZ_ITEM_DROP:
+			// The server sends its first buff and ground-item packets right after
+			// the select reply, before this client activates the main procedure.
+			// There is no player or zone state here, so drop them with one note
+			// instead of reporting each one as an invalid packet.
+			{
+				static bool bLoggedEarlyGamePacket = false;
+				if(!bLoggedEarlyGamePacket)
+				{
+					CLogWriter::Write("CharacterSelect: dropped early game packet %d, the main procedure was not active yet", iCmd);
+					bLoggedEarlyGamePacket = true;
+				}
+			}
+			return true;
 	}
 	
 	return false;

@@ -371,8 +371,7 @@ bool CGameServerDlg::LoadMonsterSummonListTable()
 
 bool CGameServerDlg::LoadMonsterSummonListZoneTable()
 {
-	//LOAD_TABLE(CMonsterSummonListZoneSet, g_DBAgent.m_GameDB, &m_MonsterSummonListZoneArray,true, false);
-	return true;
+	LOAD_TABLE(CMonsterSummonListZoneSet, g_DBAgent.m_GameDB, &m_MonsterSummonListZoneArray,true, false);
 }
 
 bool CGameServerDlg::LoadMonsterRespawnListTable()

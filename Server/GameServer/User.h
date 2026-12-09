@@ -13,14 +13,14 @@ struct _USER_SEAL_ITEM;
 typedef std::map<uint64_t, _USER_SEAL_ITEM*>	UserItemSealMap;
 typedef	std::list<_EXCHANGE_ITEM*>			ItemList;
 typedef	std::map<uint32_t, time_t>			SkillCooldownList;
-typedef	std::map<uint8_t, time_t>				MagicTypeCooldownList;
+typedef	std::map<uint8_t, uint64_t>				MagicTypeCooldownList;
 typedef	std::map<uint16_t, time_t>			RHitRepeatList; 
 typedef	std::map<uint32_t, time_t>			UserSavedMagicMap;
 
 // Time (in seconds) between each save request (3 min).
 #define PLAYER_SAVE_INTERVAL			(3 * 60)
-// Time (in seconds) between each skill request (-1 sec).
-#define PLAYER_SKILL_REQUEST_INTERVAL	0.7f
+// Time (in milliseconds) between two skill requests of the same type.
+#define PLAYER_SKILL_REQUEST_INTERVAL_MS	700
 // Time (in seconds) between each r hit request (-1 sec).
 #define PLAYER_R_HIT_REQUEST_INTERVAL	1.0f
 // Time (in minute) for daily operations

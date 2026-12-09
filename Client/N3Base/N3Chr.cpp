@@ -2055,8 +2055,11 @@ CN3CPlug* CN3Chr::PlugSet(size_t iIndex, const std::string& szFN)
 		
 	if (m_Plugs[iIndex]->FileName() == szFN) return m_Plugs[iIndex];
 
-	 if(szFN.empty()) m_Plugs[iIndex]->Release();
-	else m_Plugs[iIndex]->LoadFromFile(szFN);
+	bool bLoaded = true;
+	if(szFN.empty()) m_Plugs[iIndex]->Release();
+	else bLoaded = m_Plugs[iIndex]->LoadFromFile(szFN);
+	if (!bLoaded)
+		CLogWriter::Write("CN3Chr::PlugSet: could not load '%s'", szFN.c_str());
 	
 	this->RemakePlugTracePolygons();
 
@@ -2129,10 +2132,10 @@ void CN3Chr::AniCtrlSet(const std::string& szFN)
 			// one still gets a playable table - both calls are no-ops on sane data.
 			// Only the log line is kept to once per animation file.
 			if(bRebuilt && bFirstLoad)
-				CLogWriter::Write("CN3Chr::AniCtrlSet: '%s' clip ranges were unreadable - rebuilt %d clips over the skeleton's %d frames",
+				CLogWriter::Write("CN3Chr::AniCtrlSet: '%s' clip table rebuilt from the skeleton (%d clips over %d frames)",
 					szFN.c_str(), m_pAniCtrlRef->Count(), nSkelFrames);
 			else if(bClamped && bFirstLoad)
-				CLogWriter::Write("CN3Chr::AniCtrlSet: '%s' clip ranges ran past the skeleton - clamped to its %d frames",
+				CLogWriter::Write("CN3Chr::AniCtrlSet: '%s' clip table clamped to the skeleton's %d frames",
 					szFN.c_str(), nSkelFrames);
 		}
 	}

@@ -1,4 +1,7 @@
 #include "PlayerBase.h"
+#include "LogWriter.h"
+#include <set>
+#include <string>
 #include "DFont.h"
 
 #include "N3WorldManager.h"
@@ -25,7 +28,8 @@ CPlayerBase::CPlayerBase()
 
 	m_Chr.PosSet(__Vector3(0.0f, 0.0f, 0.0f));
 
-	m_pLooksRef = NULL;				
+	m_pLooksRef = NULL;
+	m_bChrFileLoaded = false;				
 	memset(m_pItemPlugBasics, 0, sizeof(m_pItemPlugBasics)); 
 	memset(m_pItemPlugExts, 0, sizeof(m_pItemPlugExts));
 	memset(m_pItemPartBasics, 0, sizeof(m_pItemPartBasics)); 
@@ -149,7 +153,8 @@ void CPlayerBase::Release()
 //	CN3Base::s_SndMgr.ReleaseObj(&m_pSnd_Breathe_1);
 	CN3Base::s_SndMgr.ReleaseObj(&m_pSnd_Blow);
 
-	m_pLooksRef = NULL;				
+	m_pLooksRef = NULL;
+	m_bChrFileLoaded = false;				
 	memset(m_pItemPlugBasics, 0, sizeof(m_pItemPlugBasics)); 
 	memset(m_pItemPlugExts, 0, sizeof(m_pItemPlugExts));
 	memset(m_pItemPartBasics, 0, sizeof(m_pItemPartBasics));
@@ -1677,6 +1682,15 @@ CN3CPlugBase* CPlayerBase::PlugSet(e_PlugPosition ePos, const std::string& szFN,
 		return NULL;
 	}
 
+	// NPC equipment is reset on every spawn/update. Log each file once so a
+	// broken weapon or shield shows up without flooding the log.
+	static std::set<std::string> s_LoggedPlugFiles;
+	std::string szLogKey = szFN + "#" + std::to_string((int)ePos);
+	bool bFirstPlugForFile = s_LoggedPlugFiles.insert(szLogKey).second;
+	if (bFirstPlugForFile)
+		CLogWriter::Write("plug set: pos=%d file='%s' item='%s'", (int)ePos, szFN.c_str(),
+			pItemBasic ? pItemBasic->szName.c_str() : "(none)");
+
 	int iJoint = 0;
 	if(PLUG_POS_RIGHTHAND == ePos)
 	{
@@ -1711,7 +1725,21 @@ CN3CPlugBase* CPlayerBase::PlugSet(e_PlugPosition ePos, const std::string& szFN,
 
 
 	CN3CPlugBase* pPlug = m_Chr.PlugSet(ePos, szFN);
-	if(NULL == pPlug) return NULL;
+	if(NULL == pPlug)
+	{
+		CLogWriter::Write("plug set FAILED: pos=%d file='%s' item='%s'", (int)ePos, szFN.c_str(),
+			pItemBasic ? pItemBasic->szName.c_str() : "(none)");
+		return NULL;
+	}
+
+	// GetNumVertices() is the current LOD count and is 0 until the chr ticks.
+	// The mesh maximum says whether the model data actually loaded.
+	int iPlugVerts = 0;
+	if (pPlug->PMesh() != NULL)
+		iPlugVerts = pPlug->PMesh()->GetMaxNumVertices();
+	if (bFirstPlugForFile && iPlugVerts <= 0)
+		CLogWriter::Write("plug set: EMPTY MESH pos=%d file='%s' item='%s'", (int)ePos, szFN.c_str(),
+			pItemBasic ? pItemBasic->szName.c_str() : "(none)");
 
 	if (PLUG_POS_LEFTHAND == ePos || PLUG_POS_RIGHTHAND == ePos)
 	{
@@ -1785,6 +1813,9 @@ CN3CPlugBase* CPlayerBase::PlugSet(e_PlugPosition ePos, const std::string& szFN,
 			pCPlug->InitFX(szFXMain, szFXTail, 0xffff00ff);
 		}
 	}
+
+	if (bFirstPlugForFile)
+		CLogWriter::Write("plug set: pos=%d joint=%d maxverts=%d file='%s'", (int)ePos, iJoint, iPlugVerts, szFN.c_str());
 	return pPlug;
 }
 
@@ -1957,6 +1988,26 @@ bool CPlayerBase::InitChr(__TABLE_PLAYER_LOOKS* pTbl)
 	if(NULL == pTbl) return false;
 
 	m_pLooksRef = pTbl;
+	m_bChrFileLoaded = false;
+
+	// Some object NPCs (Chaos Stone, monuments) have no body-part entries;
+	// their complete model is an .n3chr listed in a spare part slot.
+	if(pTbl->szPartFNs[0].empty())
+	{
+		for(int i = 0; i < 13; i++)
+		{
+			const std::string& szFN = pTbl->szPartFNs[i];
+			if(szFN.size() > 6 && _stricmp(szFN.c_str() + szFN.size() - 6, ".n3chr") == 0)
+			{
+				m_Chr.Release();
+				if(m_Chr.LoadFromFile(szFN))
+				{
+					m_bChrFileLoaded = true;
+					return true;
+				}
+			}
+		}
+	}
 
 	m_Chr.JointSet(pTbl->szJointFN);
 	m_Chr.AniCtrlSet(pTbl->szAniFN);

@@ -1362,7 +1362,7 @@ const int MAX_ITEM_EX_RE_NPC		 = 4;
 const int MAX_SKILL_FROM_SERVER		= 9;	
 const int MAX_SKILL_KIND_OF			= 5;			
 const int MAX_SKILL_IN_PAGE			= 6;				
-const int MAX_SKILL_PAGE_NUM		= 3;			
+const int MAX_SKILL_PAGE_NUM		= 4;			
 const int MAX_SKILL_HOTKEY_PAGE		= 8;				
 const int MAX_SKILL_IN_HOTKEY		= 8;				
 

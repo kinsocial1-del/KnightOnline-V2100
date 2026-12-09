@@ -166,6 +166,20 @@ bool CUIChat::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		int iStrLen = m_szString.size();
 		if (iStrLen > 0)
 		{
+			if("/errors" == m_szString || "/copyerrors" == m_szString)
+			{
+				bool bCopied = CGameProcedure::DebugCopyErrors();
+				if(CGameProcedure::s_pProcMain)
+				{
+					if(bCopied)
+						CGameProcedure::s_pProcMain->MsgOutput("All client errors copied. File: bin/Client/debug_errors.txt", 0xffffff00);
+					else
+						CGameProcedure::s_pProcMain->MsgOutput("Clipboard busy. All errors are in bin/Client/debug_errors.txt", 0xffffff00);
+				}
+				if(m_pEdit) m_pEdit->SetString("");
+				SetEnableKillFocus(true);
+				return true;
+			}
 			if(iStrLen > 1 && '/' == m_szString[0])
 			{
 				CGameProcedure::s_pProcMain->ParseChattingCommand(m_szString);

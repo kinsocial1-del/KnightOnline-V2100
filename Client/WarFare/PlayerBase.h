@@ -73,6 +73,7 @@ protected:
 
 	CN3Chr						m_Chr;									// 캐릭터 기본 객체...
 	__TABLE_PLAYER_LOOKS*		m_pLooksRef;							// 기본 참조 테이블 - 캐릭터에 관한 리소스 정보, 관절 위치, 사운드 파일등등..
+	bool						m_bChrFileLoaded;
 	__TABLE_ITEM_BASIC*			m_pItemPartBasics[PART_POS_COUNT];	// 캐릭터에 붙은 무기들..
 	__TABLE_ITEM_EXT*			m_pItemPartExts[PART_POS_COUNT];		// 캐릭터에 붙은 무기들..
 	__TABLE_ITEM_BASIC*			m_pItemPlugBasics[PLUG_POS_COUNT];	// 캐릭터에 붙은 무기들..
@@ -262,6 +263,7 @@ public:
 	bool				CheckCollisionToTargetByPlug(CPlayerBase* pTarget, int nPlug, __Vector3* pVCol);
 
 	virtual bool			InitChr(__TABLE_PLAYER_LOOKS* pTbl);
+	bool					IsChrFileLoaded() const { return m_bChrFileLoaded; }
 	virtual void			InitHair() {};
 	virtual void			InitFace() {};
 	CN3CPart*				Part(e_PartPosition ePos) { return m_Chr.Part(ePos); }

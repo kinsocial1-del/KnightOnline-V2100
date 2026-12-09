@@ -52,9 +52,13 @@ bool CN3TransformCollision::Load(HANDLE hFile)
 
 	DWORD dwRWC;
 	ReadFile(hFile, &nL, 4, &dwRWC, NULL); // Mesh FileName
+	if (nL < 0 || nL >= (int)sizeof(szFN))
+	{
 #ifdef _N3GAME
-	CLogWriter::Write("  CN3TransformCollision::Load mesh name len %d", nL);
+		CLogWriter::Write("  CN3TransformCollision::Load invalid mesh name len %d", nL);
 #endif
+		return false;
+	}
 	if(nL > 0)
 	{
 		ReadFile(hFile, szFN, nL, &dwRWC, NULL); szFN[nL] = NULL; // 메시 파일 이름..
@@ -62,6 +66,13 @@ bool CN3TransformCollision::Load(HANDLE hFile)
 	}
 
 	ReadFile(hFile, &nL, 4, &dwRWC, NULL); // Mesh FileName
+	if (nL < 0 || nL >= (int)sizeof(szFN))
+	{
+#ifdef _N3GAME
+		CLogWriter::Write("  CN3TransformCollision::Load invalid climb mesh name len %d", nL);
+#endif
+		return false;
+	}
 	if(nL > 0)
 	{
 		ReadFile(hFile, szFN, nL, &dwRWC, NULL); szFN[nL] = NULL; // 메시 파일 이름..

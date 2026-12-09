@@ -30,6 +30,12 @@ public:
 	int					m_iSelectPage;
 
 protected:
+	// Cached so a skill icon can be greyed while its cast or recast runs and
+	// restored without a full requirement check every frame.
+	bool					m_bReadyBlocked[MAX_SKILL_HOTKEY_PAGE][MAX_SKILL_IN_HOTKEY];
+	uint32_t				m_dwStyleBeforeReady[MAX_SKILL_HOTKEY_PAGE][MAX_SKILL_IN_HOTKEY];
+	CN3UIIcon*				m_pReadyIcon[MAX_SKILL_HOTKEY_PAGE][MAX_SKILL_IN_HOTKEY];
+
 	RECT				GetSampleRect();
 
 public:
@@ -78,11 +84,12 @@ public:
 
 //	bool				ReceiveSelectedSkill();
 	bool				IsSelectedSkillInRealIconArea();
-	void				SetReceiveSelectedSkill(int iIndex);
+	bool					SetReceiveSelectedSkill(int iIndex);
 	bool				GetEmptySlotIndex(int &iIndex);
 
 	void				AllFactorClear();
 	void				UpdateDisableCheck();
+	void				UpdateReadyCheck();
 
 	bool				ReceiveIconDrop(__IconItemSkill* spItem, POINT ptCur);
 };

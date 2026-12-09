@@ -34,6 +34,8 @@
 #include "N3UIString.h"
 #include "LogWriter.h"
 #include <string.h>
+#include <ctype.h>
+#include <stdio.h>
 #include "N3SndObjStream.h"
 #include "N3FXBundle.h"
 
@@ -104,41 +106,55 @@ namespace
 {
     const int DEBUG_OVERLAY_LINES = 9;
     std::string s_szDebugLines[DEBUG_OVERLAY_LINES];
+    std::string s_szDebugErrorFile;
     int s_iDebugLineCount = 0;
     int s_iDebugLastWidth = 0;
     bool s_bDebugOverlayDirty = false;
-    bool s_bDebugOverlayVisible = true;
-    bool s_bDebugOverlayReady = false;
+    volatile bool s_bDebugOverlayReady = false;
     CN3UIString* s_pDebugText[DEBUG_OVERLAY_LINES + 1] = { NULL };
     CN3UIString* s_pDebugShadow[DEBUG_OVERLAY_LINES + 1] = { NULL };
     CRITICAL_SECTION s_csDebugOverlay;
-    bool s_bDebugOverlayCs = false;
+    volatile bool s_bDebugOverlayCs = false;
 
     bool DebugOverlayIsError(const char* pszLine)
     {
         if (NULL == pszLine || 0 == pszLine[0]) return false;
 
+        std::string szLower(pszLine);
+        for (size_t i = 0; i < szLower.size(); ++i)
+            szLower[i] = (char)tolower((unsigned char)szLower[i]);
+        const char* psz = szLower.c_str();
+
         // Log lines that report a zero count are not errors.
-        if (strstr(pszLine, "0 failed") || strstr(pszLine, "failed=0") ||
-            strstr(pszLine, "0 error") || strstr(pszLine, "0 Error") ||
-            strstr(pszLine, "no error") || strstr(pszLine, "no Error")) return false;
+        if (strstr(psz, "0 failed") || strstr(psz, "failed=0") ||
+            strstr(psz, "0 error") || strstr(psz, "no error")) return false;
 
         // Known, harmless fallback for characters without an animation set.
-        if (strstr(pszLine, "no animation control")) return false;
+        if (strstr(psz, "no animation control")) return false;
 
         static const char* s_szKeys[] = {
-            "Can't open", "cannot open", "Could not open", "failed to open",
-            "ERROR", "Error:", "error:", "Invalid", "invalid",
-            "Unknown Item", "unknown item", "not installed",
-            "NULL", "null pointer", "missing", "Missing",
-            "unreadable", "out of range", "overflow", "underflow",
-            "exception", "Exception", "failed", "Failed", "cannot", "Cannot"
+            "can't", "cannot", "could not", "failed",
+            "error", "invalid", "unknown item", "not installed",
+            "null", "missing", "unreadable", "out of range",
+            "overflow", "underflow", "exception", "unhandled",
+            "mesh name len 0", "fall back", "assert"
         };
         for (int i = 0; i < (int)(sizeof(s_szKeys) / sizeof(s_szKeys[0])); ++i)
         {
-            if (strstr(pszLine, s_szKeys[i])) return true;
+            if (strstr(psz, s_szKeys[i])) return true;
         }
         return false;
+    }
+
+    void DebugOverlayAppendFile(const std::string& szLine)
+    {
+        if (s_szDebugErrorFile.empty()) return;
+        SYSTEMTIME st;
+        ::GetLocalTime(&st);
+        FILE* fp = fopen(s_szDebugErrorFile.c_str(), "ab");
+        if (NULL == fp) return;
+        fprintf(fp, "[%02d:%02d:%02d] %s\r\n", st.wHour, st.wMinute, st.wSecond, szLine.c_str());
+        fclose(fp);
     }
 
     void DebugOverlaySink(const char* pszLine)
@@ -177,8 +193,19 @@ namespace
                 s_szDebugLines[i - 1] = s_szDebugLines[i];
             s_szDebugLines[DEBUG_OVERLAY_LINES - 1] = szText;
         }
+        DebugOverlayAppendFile(szText);
         s_bDebugOverlayDirty = true;
         ::LeaveCriticalSection(&s_csDebugOverlay);
+    }
+
+    void DebugOverlayHeader(std::string& szOut)
+    {
+        SYSTEMTIME st;
+        ::GetLocalTime(&st);
+        char szHeader[160];
+        sprintf(szHeader, "Knight Online client errors - %04d-%02d-%02d %02d:%02d:%02d\r\n\r\n",
+            st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
+        szOut += szHeader;
     }
 
     void DebugOverlayInit()
@@ -188,6 +215,23 @@ namespace
             ::InitializeCriticalSection(&s_csDebugOverlay);
             s_bDebugOverlayCs = true;
         }
+
+        s_szDebugErrorFile = CN3Base::PathGet();
+        if (!s_szDebugErrorFile.empty() &&
+            s_szDebugErrorFile[s_szDebugErrorFile.size() - 1] != '\\' &&
+            s_szDebugErrorFile[s_szDebugErrorFile.size() - 1] != '/')
+            s_szDebugErrorFile += '\\';
+        s_szDebugErrorFile += "debug_errors.txt";
+
+        std::string szHeader;
+        DebugOverlayHeader(szHeader);
+        FILE* fp = fopen(s_szDebugErrorFile.c_str(), "wb");
+        if (fp)
+        {
+            fputs(szHeader.c_str(), fp);
+            fclose(fp);
+        }
+
         s_bDebugOverlayReady = true;
         CLogWriter::SetSink(&DebugOverlaySink);
     }
@@ -196,6 +240,15 @@ namespace
     {
         CLogWriter::SetSink(NULL);
         s_bDebugOverlayReady = false;
+
+        if (s_bDebugOverlayCs)
+        {
+            ::EnterCriticalSection(&s_csDebugOverlay);
+            s_iDebugLineCount = 0;
+            s_bDebugOverlayDirty = false;
+            ::LeaveCriticalSection(&s_csDebugOverlay);
+        }
+        s_iDebugLastWidth = 0;
 
         for (int i = 0; i <= DEBUG_OVERLAY_LINES; ++i)
         {
@@ -231,7 +284,9 @@ namespace
             for (int i = 1; i <= DEBUG_OVERLAY_LINES; ++i)
                 DebugOverlayMakeLine(i, 0xffff6060);
             CLogWriter::Write("debug overlay: %d message lines ready", DEBUG_OVERLAY_LINES);
+            ::EnterCriticalSection(&s_csDebugOverlay);
             s_bDebugOverlayDirty = true;
+            ::LeaveCriticalSection(&s_csDebugOverlay);
         }
 
         int iWidth = (int)CN3Base::s_CameraData.vp.Width;
@@ -242,19 +297,26 @@ namespace
         std::string szLines[DEBUG_OVERLAY_LINES];
         ::EnterCriticalSection(&s_csDebugOverlay);
         iCount = s_iDebugLineCount;
-        for (int i = 0; i < iCount; ++i) szLines[i] = s_szDebugLines[i];
         bDirty = s_bDebugOverlayDirty;
-        s_bDebugOverlayDirty = false;
+        if (bDirty)
+        {
+            for (int i = 0; i < iCount; ++i) szLines[i] = s_szDebugLines[i];
+            s_bDebugOverlayDirty = false;
+        }
         ::LeaveCriticalSection(&s_csDebugOverlay);
 
         if (iWidth != s_iDebugLastWidth)
         {
             s_iDebugLastWidth = iWidth;
+            SIZE sizeText = { 0, 0 };
+            int iLineHeight = 16;
+            if (s_pDebugText[0]->GetTextExtent("Ag", 2, &sizeText) && sizeText.cy > 0)
+                iLineHeight = (int)sizeText.cy + 2;
             for (int i = 0; i <= DEBUG_OVERLAY_LINES; ++i)
             {
-                int y = 8 + i * 16;
-                RECT rc = { 10, y, iWidth - 10, y + 16 };
-                RECT rcShadow = { 11, y + 1, iWidth - 9, y + 17 };
+                int y = 8 + i * iLineHeight;
+                RECT rc = { 10, y, iWidth - 10, y + iLineHeight };
+                RECT rcShadow = { 11, y + 1, iWidth - 9, y + iLineHeight + 1 };
                 s_pDebugText[i]->SetRegion(rc);
                 s_pDebugShadow[i]->SetRegion(rcShadow);
             }
@@ -267,7 +329,7 @@ namespace
                 const char* psz = "";
                 if (0 == i)
                 {
-                    if (iCount > 0) psz = "ERRORS  (F12 hide/show)";
+                    if (iCount > 0) psz = "ERRORS  file: bin/Client/debug_errors.txt";
                 }
                 else if (i <= iCount)
                 {
@@ -280,7 +342,7 @@ namespace
 
         for (int i = 0; i <= DEBUG_OVERLAY_LINES; ++i)
         {
-            bool bShow = s_bDebugOverlayVisible && (0 == i ? iCount > 0 : i <= iCount);
+            bool bShow = (0 == i ? iCount > 0 : i <= iCount);
             s_pDebugText[i]->SetVisible(bShow);
             s_pDebugShadow[i]->SetVisible(bShow);
             if (bShow)
@@ -290,6 +352,75 @@ namespace
             }
         }
     }
+
+    bool DebugOverlayCopy()
+    {
+        std::string szOut;
+        int iCount = 0;
+
+        ::EnterCriticalSection(&s_csDebugOverlay);
+        iCount = s_iDebugLineCount;
+        FILE* fp = fopen(s_szDebugErrorFile.c_str(), "rb");
+        if (fp)
+        {
+            char szBuff[4096];
+            size_t iRead = 0;
+            while ((iRead = fread(szBuff, 1, sizeof(szBuff), fp)) > 0)
+                szOut.append(szBuff, iRead);
+            fclose(fp);
+        }
+        if (szOut.empty())
+        {
+            DebugOverlayHeader(szOut);
+            if (iCount <= 0) szOut += "(no errors captured)\r\n";
+            for (int i = 0; i < iCount; ++i)
+            {
+                szOut += "- ";
+                szOut += s_szDebugLines[i];
+                szOut += "\r\n";
+            }
+        }
+        if (iCount <= 0) szOut += "No errors captured.\r\n";
+        ::LeaveCriticalSection(&s_csDebugOverlay);
+
+        szOut += "\r\nLog: ";
+        szOut += CN3Base::PathGet();
+        szOut += "KnightOnlineLog.txt\r\n";
+        szOut += "File: ";
+        szOut += s_szDebugErrorFile;
+        szOut += "\r\n";
+
+        bool bClipboard = false;
+        if (::OpenClipboard(NULL))
+        {
+            ::EmptyClipboard();
+            HGLOBAL hMem = ::GlobalAlloc(GMEM_MOVEABLE, szOut.size() + 1);
+            if (hMem)
+            {
+                void* pMem = ::GlobalLock(hMem);
+                if (pMem)
+                {
+                    memcpy(pMem, szOut.c_str(), szOut.size() + 1);
+                    ::GlobalUnlock(hMem);
+                    if (::SetClipboardData(CF_TEXT, hMem)) bClipboard = true;
+                    else ::GlobalFree(hMem);
+                }
+                else
+                {
+                    ::GlobalFree(hMem);
+                }
+            }
+            ::CloseClipboard();
+        }
+
+        CLogWriter::Write("debug overlay: clipboard copy %s", bClipboard ? "yes" : "no");
+        return bClipboard;
+    }
+}
+
+bool CGameProcedure::DebugCopyErrors()
+{
+    return DebugOverlayCopy();
 }
 
 CGameProcedure::CGameProcedure()
@@ -501,12 +632,6 @@ void CGameProcedure::StaticMemberRelease()
 void CGameProcedure::Tick()
 {
 	s_pLocalInput->Tick(); 
-	if(s_pLocalInput->IsKeyPress(SDL_SCANCODE_F12))
-	{
-		s_bDebugOverlayVisible = !s_bDebugOverlayVisible;
-		CLogWriter::Write("debug overlay: %s", s_bDebugOverlayVisible ? "shown" : "hidden");
-	}
-
 	if(s_pGameCursor) s_pGameCursor->Tick();
 
 	ProcessUIKeyInput();
@@ -557,6 +682,7 @@ void CGameProcedure::Tick()
 	while (!s_pSocket->m_qRecvPkt.empty())
 	{
 		auto pkt = s_pSocket->m_qRecvPkt.front();
+
 		if (!ProcessPacket(*pkt))
 			CLogWriter::Write("Invalid Packet... (%d)", pkt->GetOpcode());
 

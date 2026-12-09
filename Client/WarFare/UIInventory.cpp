@@ -614,16 +614,16 @@ uint32_t CUIInventory::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POI
 
 void CUIInventory::SendInvMsg(uint8_t bDir, int iItemID, int SrcPos, int DestPos)
 {
-	uint8_t byBuff[100];												
-	int iOffset=0;												
+	uint8_t byBuff[100];
+	int iOffset=0;
 
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_ITEM_MOVE);				// Item Move
-	CAPISocket::MP_AddByte(byBuff, iOffset, bDir);						
-	CAPISocket::MP_AddDword(byBuff, iOffset, iItemID);					
-	CAPISocket::MP_AddByte(byBuff, iOffset, (byte)SrcPos);				
-	CAPISocket::MP_AddByte(byBuff, iOffset, (byte)DestPos);						
+	CAPISocket::MP_AddByte(byBuff, iOffset, bDir);
+	CAPISocket::MP_AddDword(byBuff, iOffset, iItemID);
+	CAPISocket::MP_AddByte(byBuff, iOffset, (byte)SrcPos);
+	CAPISocket::MP_AddByte(byBuff, iOffset, (byte)DestPos);
 
-	printf("Send Inv Move %d, %d, %d, %d \n", bDir, iItemID, SrcPos, DestPos );
+	CLogWriter::Write("item move send: dir=%d item=%u src=%d dst=%d", bDir, iItemID, SrcPos, DestPos);
 
 	CGameProcedure::s_pProcMain->s_pSocket->Send(byBuff, iOffset);
 }
@@ -631,7 +631,10 @@ void CUIInventory::SendInvMsg(uint8_t bDir, int iItemID, int SrcPos, int DestPos
 int CUIInventory::GetInvDestinationIndex(__IconItemSkill* spItem)
 {
 	if( CN3UIWndBase::m_sSelectedIconInfo.pItemSelect == NULL )
+	{
+		CLogWriter::Write("inventory destination: no icon is selected");
 		return -1;
+	}
 
 	for( int i = 0; i < MAX_ITEM_INVENTORY; i++ )
 	{
@@ -639,6 +642,7 @@ int CUIInventory::GetInvDestinationIndex(__IconItemSkill* spItem)
 			return i;
 	}
 
+	CLogWriter::Write("inventory destination: all %d inventory slots are full", MAX_ITEM_INVENTORY);
 	return -1;
 }
 
@@ -813,7 +817,16 @@ bool CUIInventory::CheckIconDropIfSuccessSendToServer(__IconItemSkill* spItem)
 		}
 	}
 
-	if ( !bFound )	return false;	// 못 찾았으므로.. 실패..
+	if ( !bFound )
+	{
+		__IconItemSkill* pSel = CN3UIWndBase::m_sSelectedIconInfo.pItemSelect;
+		CLogWriter::Write("item move blocked on client: no free destination for '%s' src district=%d order=%d right-click=%d",
+			(pSel && pSel->pItemBasic) ? pSel->pItemBasic->szName.c_str() : "(none)",
+			(int)CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWndDistrict,
+			CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.iOrder,
+			(int)m_bRBtnProcessing);
+		return false;
+	}
 
 	// 본격적으로 Recovery Info를 활용하기 시작한다.. 
 	// 먼저 WaitFromServer를 On으로 하고.. Select Info를 Recovery Info로 복사..
@@ -954,16 +967,17 @@ bool CUIInventory::CheckIconDropIfSuccessSendToServer(__IconItemSkill* spItem)
 				CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.UIWndDistrict	= UIWND_DISTRICT_INVENTORY_SLOT;				
 				CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder			= iDestiOrder;
 
-				if ( (iDestiOrder != ITEM_SLOT_POS_HAND_RIGHT) && (iDestiOrder != ITEM_SLOT_POS_HAND_LEFT) )
-				{
-					CN3UIWndBase::m_sRecoveryJobInfo.pItemTarget					= m_pMySlot[iDestiOrder];
-					CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.UIWnd			= UIWND_INVENTORY;
-					CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.UIWndDistrict = UIWND_DISTRICT_INVENTORY_SLOT;
-					CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder		= iDestiOrder;
-					CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.UIWnd			= UIWND_INVENTORY;
-					CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.UIWndDistrict	= UIWND_DISTRICT_INVENTORY_INV;
-					CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder			= CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder;
-				}
+				// The server swaps the item that was in the hand into the inventory
+				// slot the new item came from. Track it for every occupied slot,
+				// hands included, or the old weapon vanishes from the client UI and
+				// a later unequip targets a slot the server sees as occupied.
+				CN3UIWndBase::m_sRecoveryJobInfo.pItemTarget					= m_pMySlot[iDestiOrder];
+				CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.UIWnd			= UIWND_INVENTORY;
+				CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.UIWndDistrict = UIWND_DISTRICT_INVENTORY_SLOT;
+				CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder		= iDestiOrder;
+				CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.UIWnd			= UIWND_INVENTORY;
+				CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.UIWndDistrict	= UIWND_DISTRICT_INVENTORY_INV;
+				CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder			= CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder;
 				// Send To Server.. 
 				SendInvMsg(0x01, CN3UIWndBase::m_sRecoveryJobInfo.pItemSource->pItemBasic->dwID+ CN3UIWndBase::m_sRecoveryJobInfo.pItemSource->pItemExt->ItemIndex, CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder, iDestiOrder);
 				return true;
@@ -1014,6 +1028,30 @@ bool CUIInventory::CheckIconDropIfSuccessSendToServer(__IconItemSkill* spItem)
 	return false;
 }
 
+bool CUIInventory::TryUseConsumable(__IconItemSkill* spItem)
+{
+	if (!spItem || !spItem->pItemBasic)
+		return false;
+
+	if (spItem->pItemBasic->byAttachPoint < ITEM_POS_INVENTORY
+		|| spItem->pItemBasic->byAttachPoint > ITEM_POS_SONGPYUN
+		|| spItem->pItemBasic->dwEffectID1 == 0
+		|| CGameProcedure::s_pProcMain == NULL
+		|| CGameProcedure::s_pProcMain->m_pMagicSkillMng == NULL)
+		return false;
+
+	_TB_TABLE_UPC_SKILL* pUseSkill = CGameBase::file_Tbl_Skill.Find(spItem->pItemBasic->dwEffectID1);
+	if (pUseSkill == NULL || pUseSkill->SkllNum < UIITEM_TYPE_SONGPYUN_ID_MIN)
+		return false;
+
+	bool bUsed = CGameProcedure::s_pProcMain->m_pMagicSkillMng->MsgSend_MagicProcess(CGameBase::s_pPlayer->IDNumber(), pUseSkill);
+	if (bUsed)
+		CLogWriter::Write("use item: %s effect %u", spItem->pItemBasic->szName.c_str(), spItem->pItemBasic->dwEffectID1);
+	else
+		CLogWriter::Write("use item refused: %s effect %u", spItem->pItemBasic->szName.c_str(), spItem->pItemBasic->dwEffectID1);
+	return bUsed;
+}
+
 inline	bool CUIInventory::InvOpsSomething(__IconItemSkill* spItem)
 {
 	if (!spItem) 
@@ -1022,24 +1060,10 @@ inline	bool CUIInventory::InvOpsSomething(__IconItemSkill* spItem)
 	CN3UIArea* pArea = NULL;
 
 	// A potion or scroll carries the magic it casts in its effect column
-	// (Item_Org effect id == a MAGIC row). Right-clicking used to just move
-	// it to the first free slot, so outside of the hotkey bar there was no
-	// way to use a buff/AC/speed potion at all.
-	if (spItem->pItemBasic
-		&& m_bRBtnProcessing
-		&& spItem->pItemBasic->byAttachPoint >= ITEM_POS_INVENTORY
-		&& spItem->pItemBasic->byAttachPoint <= ITEM_POS_SONGPYUN
-		&& spItem->pItemBasic->dwEffectID1 != 0
-		&& CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWndDistrict == UIWND_DISTRICT_INVENTORY_INV
-		&& CGameProcedure::s_pProcMain != NULL
-		&& CGameProcedure::s_pProcMain->m_pMagicSkillMng != NULL)
-	{
-		_TB_TABLE_UPC_SKILL* pUseSkill = CGameBase::file_Tbl_Skill.Find(spItem->pItemBasic->dwEffectID1);
-		if (pUseSkill != NULL
-			&& pUseSkill->SkllNum >= UIITEM_TYPE_SONGPYUN_ID_MIN
-			&& CGameProcedure::s_pProcMain->m_pMagicSkillMng->MsgSend_MagicProcess(CGameBase::s_pPlayer->IDNumber(), pUseSkill))
-			return true;
-	}
+	// (Item_Org effect id == a MAGIC row). Right-click and double-click
+	// both use the same path.
+	if (m_bRBtnProcessing && TryUseConsumable(spItem))
+		return true;
 
 	if ( CheckIconDropIfSuccessSendToServer(spItem) )												
 	{																								
@@ -1200,6 +1224,17 @@ bool CUIInventory::ReceiveIconDrop(__IconItemSkill* spItem, POINT ptCur)
 void CUIInventory::ReceiveResultFromServer(uint8_t bResult)
 {
 	CN3UIArea* pArea = NULL;
+
+	CLogWriter::Write("item move apply: result=%u source %d:%d -> %d:%d target %d:%d -> %d:%d",
+		bResult,
+		(int)CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.UIWndDistrict,
+		CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder,
+		(int)CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.UIWndDistrict,
+		CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder,
+		(int)CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.UIWndDistrict,
+		CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder,
+		(int)CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.UIWndDistrict,
+		CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder);
 
 	if (bResult == 0x01)
 	{
@@ -1483,6 +1518,9 @@ bool CUIInventory::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					// Get Item..
 					spItem = GetHighlightIconItem((CN3UIIcon* )pSender);
 
+					CLogWriter::Write("right-click: index=%d item='%s'", iRBtn,
+						spItem && spItem->pItemBasic ? spItem->pItemBasic->szName.c_str() : "(none)");
+
 					CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWnd = UIWND_INVENTORY;
 					if (bSlot)
 						CN3UIWndBase::m_sSelectedIconInfo.UIWndSelect.UIWndDistrict = UIWND_DISTRICT_INVENTORY_SLOT;
@@ -1545,6 +1583,13 @@ bool CUIInventory::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			}
 			break;
 		case UIMSG_ICON_DBLCLK:
+			spItem = GetHighlightIconItem((CN3UIIcon* )pSender);
+			if (TryUseConsumable(spItem))
+			{
+				CN3UIWndBase::AllHighLightIconFree();
+				SetState(UI_STATE_COMMON_NONE);
+				break;
+			}
 			SetState(UI_STATE_COMMON_NONE);
 			IconRestore();				
 			break;			
@@ -2244,52 +2289,84 @@ bool CUIInventory::IsValidPosFromArmToArmInverse(int iOrder)
 
 void CUIInventory::ItemAdd(__TABLE_ITEM_BASIC* pItem, __TABLE_ITEM_EXT* pItemExt, e_ItemSlot eSlot)
 {
+	if (!pItem)
+	{
+		CLogWriter::Write("item add: NULL item for slot %d", (int)eSlot);
+		return;
+	}
+
 	std::string szFN;
 	e_PartPosition ePart;
 	e_PlugPosition ePlug;
 	e_ItemType eType = CGameProcedure::MakeResrcFileNameForUPC(pItem, &szFN, NULL, ePart, ePlug, CGameBase::s_pPlayer->m_InfoBase.eRace);
 
+	int iDurability = 0;
+	if (eSlot < ITEM_SLOT_COUNT && m_pMySlot[eSlot])
+		iDurability = m_pMySlot[eSlot]->iDurability;
+
 	if(ITEM_TYPE_PLUG == eType)
 	{
 		if(ITEM_SLOT_HAND_LEFT == eSlot) ePlug = PLUG_POS_LEFTHAND;
 		else if(ITEM_SLOT_HAND_RIGHT == eSlot) ePlug = PLUG_POS_RIGHTHAND;
-		else { __ASSERT(0, "Invalid Item Plug Position"); }
+		else
+		{
+			CLogWriter::Write("item add: '%s' was sent for non-hand slot %d", pItem->szName.c_str(), (int)eSlot);
+			return;
+		}
 
-		CGameBase::s_pPlayer->PlugSet(ePlug, szFN, pItem, pItemExt);
-		CGameBase::s_pPlayer->DurabilitySet(eSlot, m_pMySlot[eSlot]->iDurability);
+		bool bSet = (CGameBase::s_pPlayer->PlugSet(ePlug, szFN, pItem, pItemExt) != NULL);
+		CLogWriter::Write("item add: '%s' slot %d plug %d file '%s' -> %s",
+			pItem->szName.c_str(), (int)eSlot, (int)ePlug, szFN.c_str(), bSet ? "set" : "FAILED");
+		CGameBase::s_pPlayer->DurabilitySet(eSlot, iDurability);
 	}
 	else if(ITEM_TYPE_PART == eType)
 	{
-		CGameBase::s_pPlayer->PartSet(ePart, szFN, pItem, pItemExt);
-		CGameBase::s_pPlayer->DurabilitySet(eSlot, m_pMySlot[eSlot]->iDurability);
+		bool bSet = (CGameBase::s_pPlayer->PartSet(ePart, szFN, pItem, pItemExt) != NULL);
+		CLogWriter::Write("item add: '%s' slot %d part %d file '%s' -> %s",
+			pItem->szName.c_str(), (int)eSlot, (int)ePart, szFN.c_str(), bSet ? "set" : "FAILED");
+		CGameBase::s_pPlayer->DurabilitySet(eSlot, iDurability);
+	}
+	else
+	{
+		CLogWriter::Write("item add: '%s' slot %d has no 3D type (attach %d, type %d)",
+			pItem->szName.c_str(), (int)eSlot, pItem->byAttachPoint, (int)eType);
 	}
 }
 
 void CUIInventory::ItemDelete(__TABLE_ITEM_BASIC* pItem, __TABLE_ITEM_EXT* pItemExt, e_ItemSlot eSlot)
 {
-	__TABLE_PLAYER_LOOKS* pLooks = CGameBase::s_pTbl_UPC_Looks.Find(CGameBase::s_pPlayer->m_InfoBase.eRace);	// User Player Character Skin
-	__ASSERT(pLooks, "NULL Basic Looks!");
-	if(NULL == pLooks) return;
+	__TABLE_PLAYER_LOOKS* pLooks = CGameBase::s_pTbl_UPC_Looks.Find(CGameBase::s_pPlayer->m_InfoBase.eRace);
+	if (!pItem || NULL == pLooks)
+	{
+		CLogWriter::Write("item delete: missing %s for slot %d",
+			pItem ? "player looks" : "item", (int)eSlot);
+		return;
+	}
 
 	e_PartPosition ePart;
 	e_PlugPosition ePlug;
 	e_ItemType eType = CGameProcedure::MakeResrcFileNameForUPC(pItem, NULL, NULL, ePart, ePlug, CGameBase::s_pPlayer->m_InfoBase.eRace);
-	
-	if(pLooks)
-	{
-		if(ITEM_TYPE_PLUG == eType)
-		{
-			if(ITEM_SLOT_HAND_LEFT == eSlot) ePlug = PLUG_POS_LEFTHAND;
-			else 
-				if(ITEM_SLOT_HAND_RIGHT == eSlot) ePlug = PLUG_POS_RIGHTHAND;
 
-			CGameBase::s_pPlayer->PlugSet(ePlug, "", NULL, NULL); 
-		}
-		else if(ITEM_TYPE_PART == eType)
+	if(ITEM_TYPE_PLUG == eType)
+	{
+		if(ITEM_SLOT_HAND_LEFT == eSlot) ePlug = PLUG_POS_LEFTHAND;
+		else if(ITEM_SLOT_HAND_RIGHT == eSlot) ePlug = PLUG_POS_RIGHTHAND;
+		else
 		{
-			if(PART_POS_HAIR_HELMET == ePart) CGameBase::s_pPlayer->InitHair();
-			else CGameBase::s_pPlayer->PartSet(ePart, pLooks->szPartFNs[ePart], NULL, NULL);
+			CLogWriter::Write("item delete: '%s' was sent for non-hand slot %d", pItem->szName.c_str(), (int)eSlot);
+			return;
 		}
+
+		CGameBase::s_pPlayer->PlugSet(ePlug, "", NULL, NULL);
+		CLogWriter::Write("item delete: '%s' removed from slot %d plug %d",
+			pItem->szName.c_str(), (int)eSlot, (int)ePlug);
+	}
+	else if(ITEM_TYPE_PART == eType)
+	{
+		if(PART_POS_HAIR_HELMET == ePart) CGameBase::s_pPlayer->InitHair();
+		else CGameBase::s_pPlayer->PartSet(ePart, pLooks->szPartFNs[ePart], NULL, NULL);
+		CLogWriter::Write("item delete: '%s' removed from slot %d part %d",
+			pItem->szName.c_str(), (int)eSlot, (int)ePart);
 	}
 }
 

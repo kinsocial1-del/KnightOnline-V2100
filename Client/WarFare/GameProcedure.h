@@ -118,6 +118,7 @@ public:
 	static void ReportServerConnectionFailed(const std::string& szServerName, int iErrCode, bool bNeedQuitGame);
 	static void ReportServerConnectionClosed(bool bNeedQuitGame);
 	static void ReportDebugStringAndSendToServer(const std::string& szDebug);
+	static bool	DebugCopyErrors();
 
 	virtual int		MsgRecv_VersionCheck(Packet& pkt); // 암호화 키도 같이 받는다..
 	virtual int		MsgRecv_GameServerLogIn(Packet& pkt); // virtual - 국가번호를 리턴한다.

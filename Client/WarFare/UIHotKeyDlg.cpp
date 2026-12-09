@@ -33,8 +33,15 @@ CUIHotKeyDlg::CUIHotKeyDlg()
 	m_iSelectPage	= -1;
 
 	for( int i = 0; i < MAX_SKILL_HOTKEY_PAGE; i++ )
+	{
 		for( int j = 0; j < MAX_SKILL_IN_HOTKEY; j++ )
+		{
 			m_pMyHotkey[i][j] = NULL;
+			m_bReadyBlocked[i][j] = false;
+			m_dwStyleBeforeReady[i][j] = 0;
+			m_pReadyIcon[i][j] = NULL;
+		}
+	}
 
 	for( int j = 0; j < MAX_SKILL_IN_HOTKEY; j++ )
 	{
@@ -104,10 +111,10 @@ uint32_t CUIHotKeyDlg::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POI
 {
 	uint32_t dwRet = UI_MOUSEPROC_NONE;
 	if ( !IsVisible() ) { dwRet |= CN3UIBase::MouseProc(dwFlags, ptCur, ptOld);  return dwRet; }
-	// ½ÇÁ¦·Î ¾²Áø ¾Ê´Â´Ù..
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ê´Â´ï¿½..
 	if (CN3UIWndBase::m_sRecoveryJobInfo.m_bWaitFromServer) { dwRet |= CN3UIBase::MouseProc(dwFlags, ptCur, ptOld);  return dwRet; }
 
-	// µå·¡±× µÇ´Â ¾ÆÀÌÄÜ °»½Å..
+	// ï¿½å·¡ï¿½ï¿½ ï¿½Ç´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	if ( GetState() == UI_STATE_ICON_MOVING ) 
 	{
 		if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo)
@@ -158,7 +165,7 @@ bool CUIHotKeyDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			break;
 
 		case UIMSG_ICON_RUP:
-			// Hot Key À©µµ¿ì¸¦ µ¹¾Æ ´Ù´Ï¸é¼­ °Ë»ç..
+			// Hot Key ï¿½ï¿½ï¿½ï¿½ï¿½ì¸¦ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù´Ï¸é¼­ ï¿½Ë»ï¿½..
 			if ( IsIn(ptCur.x, ptCur.y) )
 			{
 				int iOrder = GetAreaiOrder();
@@ -172,11 +179,11 @@ bool CUIHotKeyDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			break;
 
 		case UIMSG_ICON_UP:
-			// Hot Key À©µµ¿ì¸¦ µ¹¾Æ ´Ù´Ï¸é¼­ °Ë»ç..
+			// Hot Key ï¿½ï¿½ï¿½ï¿½ï¿½ì¸¦ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù´Ï¸é¼­ ï¿½Ë»ï¿½..
 			if ( IsIn(ptCur.x, ptCur.y) )
 			{
 				int iOrder = GetAreaiOrder();
-				if ( CN3UIWndBase::m_sSkillSelectInfo.iOrder == iOrder )	// ½ÇÇà..
+				if ( CN3UIWndBase::m_sSkillSelectInfo.iOrder == iOrder )	// ï¿½ï¿½ï¿½ï¿½..
 				{
 					CN3UIArea* pArea;
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SKILL_HOTKEY, iOrder);
@@ -192,13 +199,13 @@ bool CUIHotKeyDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 				{
 					if ( iOrder == -1 )
 					{
-						// ¸®¼Ò½º Free..
+						// ï¿½ï¿½ï¿½Ò½ï¿½ Free..
 						spSkill = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo;
 
-						// ¸Å´ÏÀú¿¡¼­ Á¦°Å..
+						// ï¿½Å´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 						RemoveChild(spSkill->pUIIcon);
 
-						// ¸®¼Ò½º Á¦°Å..
+						// ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 						spSkill->pUIIcon->Release();
 						delete spSkill->pUIIcon;
 						spSkill->pUIIcon = NULL;
@@ -213,18 +220,18 @@ bool CUIHotKeyDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 						CloseIconRegistry();
 					}
-					else	// ¿Å±â±â..
+					else	// ï¿½Å±ï¿½ï¿½..
 					{
-						// ±âÁ¸ ¾ÆÀÌÄÜÀÌ ÀÖ´Ù¸é..
+						// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´Ù¸ï¿½..
 						if ( m_pMyHotkey[m_iCurPage][iOrder] )
 						{
-							// ±âÁ¸ ¾ÆÀÌÄÜÀ» »èÁ¦ÇÑ´Ù..
+							// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
 							spSkill = m_pMyHotkey[m_iCurPage][iOrder];
 
-							// ¸Å´ÏÀú¿¡¼­ Á¦°Å..
+							// ï¿½Å´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 							RemoveChild(spSkill->pUIIcon);
 
-							// ¸®¼Ò½º Á¦°Å..
+							// ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 							spSkill->pUIIcon->Release();
 							delete spSkill->pUIIcon;
 							spSkill->pUIIcon = NULL;
@@ -255,15 +262,15 @@ bool CUIHotKeyDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					}
 				}
 			}
-			else		// »èÁ¦..
+			else		// ï¿½ï¿½ï¿½ï¿½..
 			{
-				// ¸®¼Ò½º Free..
+				// ï¿½ï¿½ï¿½Ò½ï¿½ Free..
 				spSkill = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo;
 
-				// ¸Å´ÏÀú¿¡¼­ Á¦°Å..
+				// ï¿½Å´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				RemoveChild(spSkill->pUIIcon);
 
-				// ¸®¼Ò½º Á¦°Å..
+				// ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				spSkill->pUIIcon->Release();
 				delete spSkill->pUIIcon;
 				spSkill->pUIIcon = NULL;
@@ -295,7 +302,8 @@ void CUIHotKeyDlg::Render()
 	bool bTooltipRender = false;
 	__IconItemSkill* pSkill = NULL;
 
-	if (!m_bVisible) return;	// º¸ÀÌÁö ¾ÊÀ¸¸é ÀÚ½ÄµéÀ» renderÇÏÁö ¾Ê´Â´Ù.
+	if (!m_bVisible) return;	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ú½Äµï¿½ï¿½ï¿½ renderï¿½ï¿½ï¿½ï¿½ ï¿½Ê´Â´ï¿½.
+	UpdateReadyCheck();
 	DisableTooltipDisplay();
 	DisableCountStrDisplay();
 
@@ -317,7 +325,7 @@ void CUIHotKeyDlg::Render()
 			RenderSelectIcon(pUIIcon);
 	}
 
-	// ÇöÀç ÆäÀÌÁö¿¡¼­ 
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 
 	CN3UIArea* pArea;
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
 
@@ -397,7 +405,7 @@ void CUIHotKeyDlg::InitIconUpdate()
 		{
 			_TB_TABLE_UPC_SKILL* pUSkill = NULL;
 
-			// Skill Tree Window°¡ ¾ÆÀÌµð¸¦ °®°í ÀÖÁö ¾ÊÀ¸¸é continue.. 
+			// Skill Tree Windowï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ continue.. 
 			if ( (HD.iID < UIITEM_TYPE_SONGPYUN_ID_MIN) &&  (!CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->HasIDSkill(HD.iID)) )
 				continue;
 
@@ -408,12 +416,12 @@ void CUIHotKeyDlg::InitIconUpdate()
 			__IconItemSkill* spSkill = new __IconItemSkill();
 			spSkill->pSkill = pUSkill;
 
-			// ¾ÆÀÌÄÜ ÀÌ¸§ ¸¸µé±â.. ^^
+			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.. ^^
 			std::vector<char> buffer(256, NULL);
 			sprintf(&buffer[0],	"UI\\skillicon_%.2d_%d.dxt", HD.iID%100, HD.iID/100);
 			spSkill->szIconFN = &buffer[0];
 
-			// ¾ÆÀÌÄÜ ·ÎµåÇÏ±â.. ^^
+			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½ï¿½Ï±ï¿½.. ^^
 			spSkill->pUIIcon = new CN3UIIcon;
 			spSkill->pUIIcon->Init(this);
 			spSkill->pUIIcon->SetTex(spSkill->szIconFN);
@@ -429,13 +437,56 @@ void CUIHotKeyDlg::InitIconUpdate()
 				spSkill->pUIIcon->SetMoveRect(pArea->GetRegion());
 			}
 
-			// ¾ÆÀÌÄÜ Á¤º¸ ÀúÀå..
+			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 			m_pMyHotkey[HD.row][HD.column] = spSkill;
 		}
 		iSkillCount++;
 	}
 
 	SetHotKeyPage(0);
+}
+
+void CUIHotKeyDlg::UpdateReadyCheck()
+{
+	if (CGameProcedure::s_pProcMain == NULL) return;
+	CMagicSkillMng* pMng = CGameProcedure::s_pProcMain->m_pMagicSkillMng;
+	if (pMng == NULL) return;
+
+	for( int i = 0; i < MAX_SKILL_HOTKEY_PAGE; i++ )
+	{
+		for( int j = 0; j < MAX_SKILL_IN_HOTKEY; j++ )
+		{
+			__IconItemSkill* pHotkey = m_pMyHotkey[i][j];
+			if ( pHotkey == NULL || pHotkey->pSkill == NULL || pHotkey->pUIIcon == NULL )
+			{
+				m_pReadyIcon[i][j] = NULL;
+				m_bReadyBlocked[i][j] = false;
+				continue;
+			}
+
+			if ( m_pReadyIcon[i][j] != pHotkey->pUIIcon )
+			{
+				// A new icon starts from the style it was given at drop.
+				m_pReadyIcon[i][j] = pHotkey->pUIIcon;
+				m_bReadyBlocked[i][j] = false;
+			}
+
+			bool bBlocked = !pMng->IsSkillReady(pHotkey->pSkill);
+			if ( bBlocked == m_bReadyBlocked[i][j] )
+				continue;
+
+			if ( bBlocked )
+			{
+				m_dwStyleBeforeReady[i][j] = pHotkey->pUIIcon->GetStyle();
+				pHotkey->pUIIcon->SetStyle(m_dwStyleBeforeReady[i][j] | UISTYLE_DISABLE_SKILL);
+			}
+			else
+			{
+				pHotkey->pUIIcon->SetStyle(m_dwStyleBeforeReady[i][j]);
+			}
+			m_bReadyBlocked[i][j] = bBlocked;
+		}
+	}
 }
 
 void CUIHotKeyDlg::UpdateDisableCheck()
@@ -447,12 +498,24 @@ void CUIHotKeyDlg::UpdateDisableCheck()
 	{
 		for( j = 0; j < MAX_SKILL_IN_HOTKEY; j++ )
 		{
-			if ( m_pMyHotkey[i][j] != NULL )
+			__IconItemSkill* pHotkey = m_pMyHotkey[i][j];
+			if ( pHotkey != NULL && pHotkey->pSkill != NULL && pHotkey->pUIIcon != NULL )
 			{
+				CMagicSkillMng* pMng = CGameProcedure::s_pProcMain->m_pMagicSkillMng;
+				bool bRequirementDisabled = (pMng == NULL || !pMng->CheckValidSkillMagic(pHotkey->pSkill));
+				bool bReadyBlocked = (pMng != NULL && !pMng->IsSkillReady(pHotkey->pSkill));
+
 				bitMask = UISTYLE_ICON_SKILL;
-				if (!CGameProcedure::s_pProcMain->m_pMagicSkillMng->CheckValidSkillMagic(m_pMyHotkey[i][j]->pSkill))
+				if (bRequirementDisabled)
 					bitMask |= UISTYLE_DISABLE_SKILL;
-				m_pMyHotkey[i][j]->pUIIcon->SetStyle(bitMask);
+
+				m_dwStyleBeforeReady[i][j] = bitMask;
+				m_bReadyBlocked[i][j] = bReadyBlocked;
+				m_pReadyIcon[i][j] = pHotkey->pUIIcon;
+
+				if (bReadyBlocked)
+					bitMask |= UISTYLE_DISABLE_SKILL;
+				pHotkey->pUIIcon->SetStyle(bitMask);
 			}
 		}
 	}
@@ -520,13 +583,13 @@ void CUIHotKeyDlg::AllFactorClear()
 		{
 			if ( m_pMyHotkey[i][j] != NULL )
 			{
-				// ¸®¼Ò½º Free..
+				// ï¿½ï¿½ï¿½Ò½ï¿½ Free..
 				spSkill = m_pMyHotkey[i][j];
 
-				// ¸Å´ÏÀú¿¡¼­ Á¦°Å..
+				// ï¿½Å´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				RemoveChild(spSkill->pUIIcon);
 
-				// ¸®¼Ò½º Á¦°Å..
+				// ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				spSkill->pUIIcon->Release();
 				delete spSkill->pUIIcon;
 				spSkill->pUIIcon = NULL;
@@ -542,7 +605,7 @@ void CUIHotKeyDlg::AllFactorClear()
 
 int	CUIHotKeyDlg::GetAreaiOrder()
 {
-	// ¸ÕÀú Area¸¦ °Ë»öÇÑ´Ù..
+	// ï¿½ï¿½ï¿½ï¿½ Areaï¿½ï¿½ ï¿½Ë»ï¿½ï¿½Ñ´ï¿½..
 	CN3UIArea* pArea;
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
 
@@ -558,7 +621,7 @@ int	CUIHotKeyDlg::GetAreaiOrder()
 
 bool CUIHotKeyDlg::IsSelectedSkillInRealIconArea()
 {
-	// ¸ÕÀú Area¸¦ °Ë»öÇÑ´Ù..
+	// ï¿½ï¿½ï¿½ï¿½ Areaï¿½ï¿½ ï¿½Ë»ï¿½ï¿½Ñ´ï¿½..
 	CN3UIArea* pArea;
 	bool bFound = false;
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
@@ -596,19 +659,32 @@ bool CUIHotKeyDlg::GetEmptySlotIndex(int &iIndex)
 	return false;
 }
 
-void CUIHotKeyDlg::SetReceiveSelectedSkill(int iIndex)
+bool CUIHotKeyDlg::SetReceiveSelectedSkill(int iIndex)
 {
 	__IconItemSkill *spSkill = NULL;
 
+	CN3UIArea* pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SKILL_HOTKEY, iIndex);
+	if (NULL == pArea || NULL == CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo ||
+		NULL == CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon)
+	{
+		static bool bLogged = false;
+		if (!bLogged)
+		{
+			CLogWriter::Write("ERROR-> CUIHotKeyDlg::SetReceiveSelectedSkill: slot %d has no area or icon", iIndex);
+			bLogged = true;
+		}
+		return false;
+	}
+
 	if (m_pMyHotkey[m_iCurPage][iIndex] != NULL)
 	{
-		// ¸®¼Ò½º Free..
+		// ï¿½ï¿½ï¿½Ò½ï¿½ Free..
 		spSkill = m_pMyHotkey[m_iCurPage][iIndex];
 
-		// ¸Å´ÏÀú¿¡¼­ Á¦°Å..
+		// ï¿½Å´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		RemoveChild(spSkill->pUIIcon);
 
-		// ¸®¼Ò½º Á¦°Å..
+		// ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		spSkill->pUIIcon->Release();
 		delete spSkill->pUIIcon;
 		spSkill->pUIIcon = NULL;
@@ -617,22 +693,15 @@ void CUIHotKeyDlg::SetReceiveSelectedSkill(int iIndex)
 		m_pMyHotkey[m_iCurPage][iIndex] = NULL;
 	}
 
-	CN3UIArea* pArea;
-	pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SKILL_HOTKEY, iIndex);
-
-	// ±× ´ÙÀ½¿¡.. ±× ÀÚ¸®¿¡ 
-	if (NULL == pArea || NULL == CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo ||
-		NULL == CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon)
-	{
-		CLogWriter::Write("ERROR-> CUIHotKeyDlg::SetReceiveSelectedSkill: slot %d has no area or icon", iIndex);
-		return;
-	}
-
+	// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. ï¿½ï¿½ ï¿½Ú¸ï¿½ï¿½ï¿½ 
 	m_pMyHotkey[m_iCurPage][iIndex] = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo;
+	m_pReadyIcon[m_iCurPage][iIndex] = NULL;
+	m_bReadyBlocked[m_iCurPage][iIndex] = false;
 	m_pMyHotkey[m_iCurPage][iIndex]->szIconFN = CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->szIconFN;
 	m_pMyHotkey[m_iCurPage][iIndex]->pUIIcon->SetRegion(pArea->GetRegion());
 	m_pMyHotkey[m_iCurPage][iIndex]->pUIIcon->SetMoveRect(pArea->GetRegion());
 	m_pMyHotkey[m_iCurPage][iIndex]->pUIIcon->SetParent(this);
+	return true;
 }
 
 RECT CUIHotKeyDlg::GetSampleRect()
@@ -728,8 +797,8 @@ void CUIHotKeyDlg::DoOperate(__IconItemSkill*	pSkill)
 	if(!pSkill) return;
 
 	//char szBuf[512];
-	// ¸Þ½ÃÁö ¹Ú½º Ãâ·Â..	
-	//wsprintf(szBuf, "%s ½ºÅ³ÀÌ »ç¿ëµÇ¾ú½À´Ï´Ù.", pSkill->pSkill->szName.c_str() );
+	// ï¿½Þ½ï¿½ï¿½ï¿½ ï¿½Ú½ï¿½ ï¿½ï¿½ï¿½..	
+	//wsprintf(szBuf, "%s ï¿½ï¿½Å³ï¿½ï¿½ ï¿½ï¿½ï¿½Ç¾ï¿½ï¿½ï¿½ï¿½Ï´ï¿½.", pSkill->pSkill->szName.c_str() );
 	//CGameProcedure::s_pProcMain->MsgOutput(szBuf, 0xffffff00);
 
 	PlayRepairSound();					
@@ -748,13 +817,13 @@ void CUIHotKeyDlg::ClassChangeHotkeyFlush()
 		{
 			if ( m_pMyHotkey[i][j] != NULL )
 			{
-				// ¸®¼Ò½º Free..
+				// ï¿½ï¿½ï¿½Ò½ï¿½ Free..
 				spSkill = m_pMyHotkey[i][j];
 
-				// ¸Å´ÏÀú¿¡¼­ Á¦°Å..
+				// ï¿½Å´ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				RemoveChild(spSkill->pUIIcon);
 
-				// ¸®¼Ò½º Á¦°Å..
+				// ï¿½ï¿½ï¿½Ò½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				spSkill->pUIIcon->Release();
 				delete spSkill->pUIIcon;
 				spSkill->pUIIcon = NULL;
@@ -945,6 +1014,8 @@ bool CUIHotKeyDlg::ReceiveIconDrop(__IconItemSkill* spItem, POINT ptCur)
 		}
 
 		m_pMyHotkey[m_iCurPage][iOrder] = spSkill;
+		m_pReadyIcon[m_iCurPage][iOrder] = NULL;
+		m_bReadyBlocked[m_iCurPage][iOrder] = false;
 
 		CloseIconRegistry();
 	}

@@ -345,7 +345,11 @@ void CNpc::OnDeath(Unit *pKiller)
 	Unit::OnDeath(pKiller);
 	OnDeathProcess(pKiller);
 
-	GetRegion()->Remove(TO_NPC(this));
+	// The Chaos Stone and object NPCs must be removed on the client. Normal monsters keep their corpse.
+	if (!m_bMonster || m_tNpcType == NPC_CHAOS_STONE)
+		SendInOut(INOUT_OUT, GetX(), GetZ(), GetY());
+	else
+		GetRegion()->Remove(TO_NPC(this));
 	SetRegion();
 }
 
@@ -370,6 +374,9 @@ void CNpc::OnDeathProcess(Unit *pKiller)
 		{
 		case NPC_BIFROST_MONUMENT:
 			pUser->BifrostProcess(pUser);
+			break;
+		case NPC_CHAOS_STONE:
+			ChaosStoneProcess(pUser, 5);
 			break;
 		case NPC_PVP_MONUMENT:
 			PVPMonumentProcess(pUser);
@@ -409,7 +416,7 @@ void CNpc::OnDeathProcess(Unit *pKiller)
 				g_pMain->SpawnEventNpc(g_pMain->m_MonsterRespawnListArray.GetData(GetProtoID())->sSid, true, GetZoneID(), GetX(), GetY(), GetZ(), g_pMain->m_MonsterRespawnListArray.GetData(GetProtoID())->sCount);
 
 		}
-		else if (m_tNpcType == NPC_CHAOS_STONE && pUser->isInPKZone()) 
+		else if (m_tNpcType == NPC_CHAOS_STONE)
 		{
 			ChaosStoneProcess(pUser,5);
 		}
@@ -509,38 +516,45 @@ void CNpc::ChaosStoneProcess(CUser *pUser, uint16_t MonsterCount)
 	if (pUser == nullptr)
 		return;
 
+	// The Chaos Stone gives 100 national points to the killer's nation.
+	if (pUser->GetNation() == KARUS)
+		g_pMain->m_sKarusMonumentPoint += 100;
+	else if (pUser->GetNation() == ELMORAD)
+		g_pMain->m_sElmoMonumentPoint += 100;
+
 	g_pMain->SendNotice<CHAOS_STONE_ENEMY_NOTICE>("",GetZoneID(), Nation::ALL);
+
+	if (g_pMain->m_MonsterSummonListZoneArray.GetSize() == 0)
+		return;
 
 	std::vector<uint32_t> MonsterSpawned;
 	std::vector<uint32_t> MonsterSpawnedFamily;
-	bool bLoopBack = true;
 
-	for (uint8_t i = 0; i < MonsterCount;i++)
+	uint16_t nSpawned = 0;
+	uint16_t nTry = 0;
+	while (nSpawned < MonsterCount && nTry < 1000)
 	{
-		uint32_t nMonsterNum = myrand(0, g_pMain->m_MonsterSummonListZoneArray.GetSize());
+		nTry++;
+
+		uint32_t nMonsterNum = myrand(0, g_pMain->m_MonsterSummonListZoneArray.GetSize() - 1);
 		_MONSTER_SUMMON_LIST_ZONE * pMonsterSummonListZone = g_pMain->m_MonsterSummonListZoneArray.GetData(nMonsterNum);
 
-		if (pMonsterSummonListZone != nullptr)
-		{
-			if (pMonsterSummonListZone->ZoneID == GetZoneID())
-			{
-				if (std::find(MonsterSpawned.begin(),MonsterSpawned.end(),nMonsterNum) == MonsterSpawned.end())
-				{
-					if (std::find(MonsterSpawnedFamily.begin(),MonsterSpawnedFamily.end(),pMonsterSummonListZone->byFamily) == MonsterSpawnedFamily.end())
-					{
-						g_pMain->SpawnEventNpc(pMonsterSummonListZone->sSid, true,GetZoneID(), GetX(), GetY(), GetZ(), 1, CHAOS_STONE_MONSTER_RESPAWN_RADIUS, CHAOS_STONE_MONSTER_LIVE_TIME);
-						MonsterSpawned.push_back(nMonsterNum);
-						MonsterSpawnedFamily.push_back(pMonsterSummonListZone->byFamily);
-						bLoopBack = false;
-					}
-				}
-			}
-		}
+		if (pMonsterSummonListZone == nullptr)
+			continue;
 
-		if (bLoopBack)
-			i--;
-		else
-			bLoopBack = true;
+		if (pMonsterSummonListZone->ZoneID != GetZoneID())
+			continue;
+
+		if (std::find(MonsterSpawned.begin(),MonsterSpawned.end(),nMonsterNum) != MonsterSpawned.end())
+			continue;
+
+		if (std::find(MonsterSpawnedFamily.begin(),MonsterSpawnedFamily.end(),pMonsterSummonListZone->byFamily) != MonsterSpawnedFamily.end())
+			continue;
+
+		g_pMain->SpawnEventNpc(pMonsterSummonListZone->sSid, true,GetZoneID(), GetX(), GetY(), GetZ(), 1, CHAOS_STONE_MONSTER_RESPAWN_RADIUS, CHAOS_STONE_MONSTER_LIVE_TIME);
+		MonsterSpawned.push_back(nMonsterNum);
+		MonsterSpawnedFamily.push_back(pMonsterSummonListZone->byFamily);
+		nSpawned++;
 	}
 }
 

@@ -65,8 +65,8 @@ public:
 	int						m_iNumStep;
 	float					m_fComboTime;
 		
-	//recast time...
-	float					m_fRecastTime;
+	//recast time, one entry per skill id...
+	std::map<uint32_t, float>	m_RecastTimes;
 	float					m_fDelay;
 		
 	//related region magic...
@@ -78,7 +78,6 @@ public:
 	float					m_fCastTimeNonAction;
 	uint32_t				m_dwNonActionMagicID;
 	int						m_iNonActionMagicTarget;
-	float					m_fRecastTimeNonAction;
 
 	int						m_iMyRegionTargetFXID;
 
@@ -92,6 +91,7 @@ protected:
 	void	StartSkillMagicAtPosPacket(_TB_TABLE_UPC_SKILL* pSkill, __Vector3 vPos);
 	
 	void	ProcessCasting();
+	void	SetRecast(_TB_TABLE_UPC_SKILL* pSkill);
 	void	ProcessCombo();
 
 	void	MobCasting(_TB_TABLE_UPC_SKILL* pSkill, int iSourceID);
@@ -117,6 +117,8 @@ public:
 
 	bool	IsPositiveMagic(uint32_t dwMagicID);
 	bool	IsCasting();
+	bool	IsOnCooldown(uint32_t dwSkillID) const;
+	bool	IsSkillReady(_TB_TABLE_UPC_SKILL* pSkill);
 	uint32_t	GetMagicID(int idx);
 		
 	bool	MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pSkill);

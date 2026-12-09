@@ -97,6 +97,7 @@ protected:
 	void				ItemDelete(__TABLE_ITEM_BASIC* pItem, __TABLE_ITEM_EXT* pItemExt, e_ItemSlot eSlot);
 
 	inline	bool		InvOpsSomething(__IconItemSkill* spItem);
+	bool					TryUseConsumable(__IconItemSkill* spItem);
 	int						GetArmDestinationIndex(__IconItemSkill* spItem);
 	int						GetInvDestinationIndex(__IconItemSkill* spItem);
 

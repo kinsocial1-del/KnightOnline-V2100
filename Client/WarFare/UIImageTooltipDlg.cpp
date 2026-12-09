@@ -267,7 +267,9 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 
 		e_Race eRace = (e_Race)spItem->pItemBasic->byNeedRace;
-		if (eRace != RACE_ALL)
+		// v2xxx Item_Org rows store a class index here (20, 120, 123, ...),
+		// not a race; do not print "Unconfirmed race" for those rows.
+		if (eRace != RACE_ALL && CGameProcedure::GetTextByRace(eRace, szString))
 		{
 			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNCENTER);
 			CGameProcedure::GetTextByRace(eRace, szString); // 아이템을 찰수 있는 종족에 따른 문자열 만들기.

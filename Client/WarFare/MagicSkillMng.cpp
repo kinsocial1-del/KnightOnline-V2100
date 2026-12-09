@@ -30,7 +30,6 @@ CMagicSkillMng::CMagicSkillMng()
 	m_fCastTimeNonAction = 0.0f;
 	m_dwNonActionMagicID = 0;
 	m_iNonActionMagicTarget = -1;
-	m_fRecastTimeNonAction = 0.0f;
 
 	m_iMyRegionTargetFXID = 0;
 
@@ -45,7 +44,6 @@ CMagicSkillMng::CMagicSkillMng(CGameProcMain* pGameProcMain)
 	m_fCastTimeNonAction = 0.0f;
 	m_dwNonActionMagicID = 0;
 	m_iNonActionMagicTarget = -1;
-	m_fRecastTimeNonAction = 0.0f;
 
 	m_iMyRegionTargetFXID = 0;
 
@@ -66,7 +64,7 @@ void CMagicSkillMng::Init()
 	m_pTbl_Type_4 = new CN3TableBase<struct __TABLE_UPC_SKILL_TYPE_4>;
 	m_pTbl_Type_4->LoadFromFile("Data\\Skill_Magic_4.tbl");
 
-	CLogWriter::Write("skill tables: type1=%d type2=%d type3=%d type4=%d rows (0 = that Skill_Magic table is not installed)",
+	CLogWriter::Write("skill tables: type1=%d type2=%d type3=%d type4=%d rows",
 		(int)m_pTbl_Type_1->GetSize(), (int)m_pTbl_Type_2->GetSize(),
 		(int)m_pTbl_Type_3->GetSize(), (int)m_pTbl_Type_4->GetSize());
 
@@ -97,7 +95,7 @@ void CMagicSkillMng::Init()
 	m_iCurrStep = 0;
 	m_iNumStep = 0;
 	
-	m_fRecastTime = 0.0f;
+	m_RecastTimes.clear();
 	m_fDelay = 0.0f;
 
 	m_dwRegionMagicState = 0;
@@ -201,6 +199,7 @@ bool CMagicSkillMng::IsCasting()
 
 bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 {
+	if (pSkill == NULL) return false;
 	__InfoPlayerBase* pInfoBase = &(s_pPlayer->m_InfoBase);
 	__InfoPlayerMySelf* pInfoExt = &(s_pPlayer->m_InfoExt);
 
@@ -209,6 +208,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 	{
 		if(Class==CLASS_REPRESENT_PRIEST || Class==CLASS_REPRESENT_WIZARD)
 		{
+			CLogWriter::Write("[SKILL] can-use %d %s refused: not enough MP", pSkill->SkllNum, pSkill->szEngName.c_str());
 			return false;
 		}
 	}
@@ -220,6 +220,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 			int ExhaustSP = pInfoExt->iAttack * pSkill->iExhaustMSP / 100;
 			if(pInfoExt->iMSP < ExhaustSP)
 			{
+				CLogWriter::Write("[SKILL] can-use %d %s refused: not enough SP (need %d, have %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), ExhaustSP, pInfoExt->iMSP);
 				return false;
 			}
 		}
@@ -240,6 +241,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 		if((LeftItem != ITEM_CLASS_SWORD && LeftItem != ITEM_CLASS_AXE && LeftItem != ITEM_CLASS_MACE ) ||
 			(RightItem != ITEM_CLASS_SWORD && RightItem != ITEM_CLASS_AXE && RightItem != ITEM_CLASS_MACE) )
 		{
+			CLogWriter::Write("[SKILL] can-use %d %s refused: needs sword, axe or mace in both hands", pSkill->SkllNum, pSkill->szEngName.c_str());
 			return false;
 		}
 	}
@@ -248,11 +250,16 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 		if(	RightItem != ITEM_CLASS_SWORD_2H && RightItem != ITEM_CLASS_AXE_2H &&
 			RightItem != ITEM_CLASS_MACE_2H && RightItem != ITEM_CLASS_POLEARM )
 		{
+			CLogWriter::Write("[SKILL] can-use %d %s refused: needs a 2-handed weapon", pSkill->SkllNum, pSkill->szEngName.c_str());
 			return false;
 		}
 	}
 
-	if(pInfoBase->iHP < pSkill->iExhaustHP) return false;
+	if(pInfoBase->iHP < pSkill->iExhaustHP)
+	{
+		CLogWriter::Write("[SKILL] can-use %d %s refused: not enough HP (need %d, have %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustHP, pInfoBase->iHP);
+		return false;
+	}
 
 	int LeftItem1 = LeftItem/10;
 	int RightItem1 = RightItem/10;
@@ -263,14 +270,18 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 	if (pSkill->dwNeedItem != 9) 
 	{
 
-		if (pSkill->dwNeedItem != 0 && pSkill->dwNeedItem != LeftItem1 && pSkill->dwNeedItem != RightItem1)
+		if (pSkill->dwNeedItem != 0 && pSkill->dwNeedItem != LeftItem1 && pSkill->dwNeedItem != RightItem1
+			// A long bow (item group 8) also counts as a bow (item group 7).
+			&& !(pSkill->dwNeedItem == 7 && (LeftItem1 == 8 || RightItem1 == 8)))
 		{
+			CLogWriter::Write("[SKILL] can-use %d %s refused: needs item group %d, left %d right %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->dwNeedItem, LeftItem1, RightItem1);
 			return false;
 		}
 		if (pSkill->dwNeedItem == 0 && (pSkill->dw1stTableType == 1 || pSkill->dw2ndTableType == 1))
 		{
 			if (LeftItem != 11 && (LeftItem1 < 1 || LeftItem1>5) && RightItem1 != 11 && (RightItem1 < 1 || RightItem1>5))
 			{
+				CLogWriter::Write("[SKILL] can-use %d %s refused: needs a weapon in hand", pSkill->SkllNum, pSkill->szEngName.c_str());
 				return false;
 			}
 		}
@@ -288,13 +299,17 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 
 			if(NumItem < pType2->iNumArrow)
 			{
+				CLogWriter::Write("[SKILL] can-use %d %s refused: needs %d arrows, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pType2->iNumArrow, NumItem);
 				return false;
 			}
 		}
 		else 
 		{
 			if(NumItem < 1)
+			{
+				CLogWriter::Write("[SKILL] can-use %d %s refused: needs item %d, has 0", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->dwExhaustItem);
 				return false;
+			}
 		}
 
 		__TABLE_ITEM_BASIC* pItem = NULL;														
@@ -305,7 +320,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 		if ( NULL == pItem || NULL == pItemExt )
 		{
 			__ASSERT(0, "NULL Item");
-			CLogWriter::Write("MyInfo - Inv - Unknown Item %d, IDNumber", pSkill->dwExhaustItem);
+			CLogWriter::Write("[SKILL] can-use %d %s refused: unknown item %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->dwExhaustItem);
 			return false;
 		}
 
@@ -318,7 +333,10 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 
 				default:
 					if (pItem->byNeedRace != CGameBase::s_pPlayer->m_InfoBase.eRace)
+					{
+						CLogWriter::Write("[SKILL] can-use %d %s refused: item race %d, player race %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pItem->byNeedRace, CGameBase::s_pPlayer->m_InfoBase.eRace);
 						return false;
+					}
 					break;
 			}
 
@@ -470,7 +488,10 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 			}
 
 			if ( CGameBase::s_pPlayer->m_InfoBase.iLevel < pItem->cNeedLevel+pItemExt->siNeedLevel )
+			{
+				CLogWriter::Write("[SKILL] can-use %d %s refused: item needs level %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pItem->cNeedLevel+pItemExt->siNeedLevel, CGameBase::s_pPlayer->m_InfoBase.iLevel);
 				return false;
+			}
 
 			int iNeedValue;
 			iNeedValue = pItem->byNeedStrength;
@@ -522,6 +543,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 
 	e_Class_Represent Class = CGameProcedure::GetRepresentClass(pInfoBase->eClass);
 
+	CLogWriter::Write("[SKILL] condition %d %s: class=%d needSkill=%d needLevel=%d msp=%d hp=%d needItem=%d exhaustItem=%d target=%d",
+		pSkill->SkllNum, pSkill->szEngName.c_str(), pInfoBase->eClass, pSkill->iNeedSkill, pSkill->iNeedLevel,
+		pSkill->iExhaustMSP, pSkill->iExhaustHP, pSkill->dwNeedItem, pSkill->dwExhaustItem, iTargetID);
+
 	if (pSkill->iNeedSkill != 0)
 	{
 		if (Class == CLASS_REPRESENT_WARRIOR)
@@ -529,6 +554,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			int NeedSkill = pSkill->iNeedSkill / 10;
 			if (NeedSkill != CLASS_KARUS_WARRIOR && NeedSkill != CLASS_KARUS_BERSERKER && NeedSkill != CLASS_KARUS_GUARDIAN && NeedSkill != CLASS_ELMORAD_WARRIOR && NeedSkill != CLASS_ELMORAD_BLADE && NeedSkill != CLASS_ELMORAD_PROTECTOR)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: skill is for class %d, player class %d", pSkill->SkllNum, pSkill->szEngName.c_str(), NeedSkill, pInfoBase->eClass);
 				std::string buff;
 				::_LoadStringFromResource(IDS_SKILL_FAIL_DIFFURENTCLASS, buff);
 				m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -540,6 +566,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			int NeedSkill = pSkill->iNeedSkill / 10;
 			if (NeedSkill != CLASS_KARUS_ROGUE && NeedSkill != CLASS_KARUS_HUNTER && NeedSkill != CLASS_KARUS_PENETRATOR && NeedSkill != CLASS_ELMORAD_ROGUE && NeedSkill != CLASS_ELMORAD_RANGER && NeedSkill != CLASS_ELMORAD_ASSASIN)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: skill is for class %d, player class %d", pSkill->SkllNum, pSkill->szEngName.c_str(), NeedSkill, pInfoBase->eClass);
 				std::string buff;
 				::_LoadStringFromResource(IDS_SKILL_FAIL_DIFFURENTCLASS, buff);
 				m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -551,6 +578,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			int NeedSkill = pSkill->iNeedSkill / 10;
 			if (NeedSkill != CLASS_KARUS_WIZARD && NeedSkill != CLASS_KARUS_SORCERER && NeedSkill != CLASS_KARUS_NECROMANCER && NeedSkill != CLASS_ELMORAD_WIZARD && NeedSkill != CLASS_ELMORAD_MAGE && NeedSkill != CLASS_ELMORAD_ENCHANTER)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: skill is for class %d, player class %d", pSkill->SkllNum, pSkill->szEngName.c_str(), NeedSkill, pInfoBase->eClass);
 				std::string buff;
 				::_LoadStringFromResource(IDS_SKILL_FAIL_DIFFURENTCLASS, buff);
 				m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -562,6 +590,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			int NeedSkill = pSkill->iNeedSkill / 10;
 			if (NeedSkill != CLASS_KARUS_PRIEST && NeedSkill != CLASS_KARUS_DARKPRIEST && NeedSkill != CLASS_KARUS_SHAMAN && NeedSkill != CLASS_ELMORAD_PRIEST && NeedSkill != CLASS_ELMORAD_CLERIC && NeedSkill != CLASS_ELMORAD_DRUID)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: skill is for class %d, player class %d", pSkill->SkllNum, pSkill->szEngName.c_str(), NeedSkill, pInfoBase->eClass);
 				std::string buff;
 				::_LoadStringFromResource(IDS_SKILL_FAIL_DIFFURENTCLASS, buff);
 				m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -574,6 +603,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	{
 		if (Class == CLASS_REPRESENT_PRIEST || Class == CLASS_REPRESENT_WIZARD)
 		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: needs %d MP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustMSP, pInfoExt->iMSP);
 			std::string buff;
 			::_LoadStringFromResource(IDS_MSG_CASTING_FAIL_LACK_MP, buff);
 			m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -588,6 +618,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			int ExhaustSP = pInfoExt->iAttack * pSkill->iExhaustMSP / 100;
 			if (pInfoExt->iMSP < ExhaustSP)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: needs %d SP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), ExhaustSP, pInfoExt->iMSP);
 				std::string buff;
 				::_LoadStringFromResource(IDS_SKILL_FAIL_LACK_SP, buff);
 				m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -599,6 +630,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	{
 		if (Class == CLASS_REPRESENT_WARRIOR || Class == CLASS_REPRESENT_ROGUE)
 		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: needs %d SP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustMSP, pInfoExt->iMSP);
 			std::string buff;
 			::_LoadStringFromResource(IDS_SKILL_FAIL_LACK_SP, buff);
 			m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -613,6 +645,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	{
 		if ((LeftItem != ITEM_CLASS_SWORD && LeftItem != ITEM_CLASS_AXE && LeftItem != ITEM_CLASS_MACE) || (RightItem != ITEM_CLASS_SWORD && RightItem != ITEM_CLASS_AXE && RightItem != ITEM_CLASS_MACE))
 		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: needs a sword, axe or mace in both hands (left %d, right %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), LeftItem, RightItem);
 			std::string buff;
 			::_LoadStringFromResource(IDS_SKILL_FAIL_INVALID_ITEM, buff);
 			m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -623,6 +656,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	{
 		if (RightItem != ITEM_CLASS_SWORD_2H && RightItem != ITEM_CLASS_AXE_2H && RightItem != ITEM_CLASS_MACE_2H && RightItem != ITEM_CLASS_POLEARM)
 		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: needs a two-handed weapon, right hand is %d", pSkill->SkllNum, pSkill->szEngName.c_str(), RightItem);
 			std::string buff;
 			::_LoadStringFromResource(IDS_SKILL_FAIL_INVALID_ITEM, buff);
 			m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -632,6 +666,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 
 	if (pInfoBase->iHP < pSkill->iExhaustHP)
 	{
+		CLogWriter::Write("[SKILL] condition %d %s refused: needs %d HP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustHP, pInfoBase->iHP);
 		std::string buff;
 		::_LoadStringFromResource(IDS_SKILL_FAIL_LACK_HP, buff);
 		m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -647,8 +682,11 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	if (pSkill->dwNeedItem != 9) 
 	{
 
-		if (pSkill->dwNeedItem != 0 && pSkill->dwNeedItem != LeftItem1 && pSkill->dwNeedItem != RightItem1)
+		if (pSkill->dwNeedItem != 0 && pSkill->dwNeedItem != LeftItem1 && pSkill->dwNeedItem != RightItem1
+			// A long bow (item group 8) also counts as a bow (item group 7).
+			&& !(pSkill->dwNeedItem == 7 && (LeftItem1 == 8 || RightItem1 == 8)))
 		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: needs item group %d, left %d right %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->dwNeedItem, LeftItem1, RightItem1);
 			std::string buff;
 			::_LoadStringFromResource(IDS_SKILL_FAIL_INVALID_ITEM, buff);
 			m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -658,6 +696,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 		{
 			if (LeftItem != 11 && (LeftItem1 < 1 || LeftItem1>5) && RightItem1 != 11 && (RightItem1 < 1 || RightItem1>5))
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: needs a weapon in hand, left %d right %d", pSkill->SkllNum, pSkill->szEngName.c_str(), LeftItem, RightItem);
 				std::string buff;
 				::_LoadStringFromResource(IDS_SKILL_FAIL_INVALID_ITEM, buff);
 				m_pGameProcMain->MsgOutput(buff, 0xffffff00);
@@ -677,6 +716,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			// arrow requirement to check, but a null pType2 must not crash.
 			if (pType2 != NULL && NumItem < pType2->iNumArrow)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: needs %d arrows (%d), has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pType2->iNumArrow, pSkill->dwExhaustItem, NumItem);
 				std::string szMsg; ::_LoadStringFromResource(IDS_SKILL_FAIL_LACK_ITEM, szMsg);
 				m_pGameProcMain->MsgOutput(szMsg, 0xffffff00);
 				return false;
@@ -686,6 +726,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 		{
 			if (NumItem < 1)
 			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: needs item %d, has 0", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->dwExhaustItem);
 				std::string szMsg; ::_LoadStringFromResource(IDS_SKILL_FAIL_LACK_ITEM, szMsg);
 				m_pGameProcMain->MsgOutput(szMsg, 0xffffff00);
 				return false;
@@ -700,7 +741,7 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 		if (NULL == pItem || NULL == pItemExt)
 		{
 			__ASSERT(0, "NULL Item");
-			CLogWriter::Write("MyInfo - Inv - Unknown Item %d, IDNumber", pSkill->dwExhaustItem);
+			CLogWriter::Write("[SKILL] condition %d %s refused: item %d is not in Item_Org", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->dwExhaustItem);
 			return false;
 		}
 
@@ -1115,13 +1156,22 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 	if(s_pPlayer->IsDead()) 
 		return false;
 
+	if(!pSkill) 
+		return false;
+
+	// One recast entry per skill, shared by animated and non-action skills.
+	// A single global timer blocked every other skill for the whole cooldown
+	// of the skill that was just cast.
+	std::map<uint32_t, float>::iterator itRecast = m_RecastTimes.find(pSkill->SkllNum);
+	bool bOnRecast = (itRecast != m_RecastTimes.end() && itRecast->second > 0.0f);
+
 	if(pSkill->iSelfAnimID1 >= 0)
 	{
-		if(IsCasting() || m_fRecastTime > 0.0f) return false;
+		if(IsCasting() || bOnRecast) return false;
 	}
 	else
 	{
-		if( m_dwCastingStateNonAction != 0 || m_fRecastTimeNonAction > 0.0f ) return false;
+		if( m_dwCastingStateNonAction != 0 || bOnRecast ) return false;
 
 		m_dwCastingStateNonAction = 0;
 		m_fCastTimeNonAction = 0.0f;
@@ -1129,11 +1179,13 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 		m_iNonActionMagicTarget = -1;
 	}
 	
-	if(!pSkill) 
-		return false;
+	CLogWriter::Write("[SKILL] send %d %s target=%d", pSkill->SkllNum, pSkill->szEngName.c_str(), iTargetID);
 
 	if(!CheckValidCondition(iTargetID, pSkill)) 
+	{
+		CLogWriter::Write("[SKILL] send %d %s refused by the local condition check", pSkill->SkllNum, pSkill->szEngName.c_str());
 		return false;
+	}
 
 	__InfoPlayerBase* pInfoBase = &(s_pPlayer->m_InfoBase);
 	__InfoPlayerMySelf* pInfoExt = &(s_pPlayer->m_InfoExt);
@@ -1333,7 +1385,6 @@ void CMagicSkillMng::StartSkillMagicAtPosPacket(_TB_TABLE_UPC_SKILL* pSkill, __V
 		m_fCastTimeNonAction = (float)pSkill->iCastTime / 10.0f;
 		m_dwNonActionMagicID = pSkill->SkllNum;
 		m_iNonActionMagicTarget = -1;
-		m_fRecastTimeNonAction = (pSkill->fReCastTime) / 10.0f;
 
 		int spart1 = pSkill->iSelfPart1 % 1000;
 		int spart2 = pSkill->iSelfPart1 / 1000;
@@ -1347,6 +1398,7 @@ void CMagicSkillMng::StartSkillMagicAtPosPacket(_TB_TABLE_UPC_SKILL* pSkill, __V
 
 	if(pSkill->iCastTime==0)
 	{
+		SetRecast(pSkill);
 		char szBuff[80];
 		std::string szFmt;
 		::_LoadStringFromResource(IDS_SKILL_USE, szFmt);
@@ -1436,7 +1488,6 @@ void CMagicSkillMng::StartSkillMagicAtTargetPacket(_TB_TABLE_UPC_SKILL* pSkill, 
 		m_fCastTimeNonAction = (float)(pSkill->iCastTime) / 10.0f;
 		m_dwNonActionMagicID = pSkill->SkllNum;
 		m_iNonActionMagicTarget = TargetID;
-		m_fRecastTimeNonAction = (pSkill->fReCastTime) / 10.0f;
 
 		int spart1 = pSkill->iSelfPart1 % 1000;
 		int spart2 = pSkill->iSelfPart1 / 1000;
@@ -1466,12 +1517,19 @@ void CMagicSkillMng::StartSkillMagicAtTargetPacket(_TB_TABLE_UPC_SKILL* pSkill, 
 		s_pPlayer->m_iSkillStep = 1;
 		m_iCurrStep = 1;
 
-		m_iNumStep = pType1->iNumCombo;
+		// The server table stores 0 in ComboCount for a single-hit skill. The
+		// old loop then queued no animation and ProcessCombo could never reach
+		// m_iCurrStep == m_iNumStep, so the player stayed in the skill state
+		// and basic attacks were blocked too. Treat 0 as one hit.
+		int iCombo = pType1->iNumCombo;
+		if(iCombo <= 0) iCombo = 1;
+		if(iCombo > 3) iCombo = 3; // iAct has three entries
+		m_iNumStep = iCombo;
 		m_fComboTime = 0.0f;
 		m_iTarget = TargetID;
 		m_iComboSkillID = pSkill->SkllNum;
 
-		for(int i=0;i<pType1->iNumCombo;i++)
+		for(int i=0;i<iCombo;i++)
 		{
 			bool bImmediately = ((0 == i) ? true : false);
 			s_pPlayer->AnimationAdd((e_Ani)pType1->iAct[i], bImmediately);
@@ -1505,6 +1563,7 @@ void CMagicSkillMng::StartSkillMagicAtTargetPacket(_TB_TABLE_UPC_SKILL* pSkill, 
 
 	if(pSkill->iCastTime==0)
 	{
+		SetRecast(pSkill);
 		char szBuff[80];
 		std::string szFmt;
 		::_LoadStringFromResource(IDS_SKILL_USE, szFmt);
@@ -1586,17 +1645,14 @@ void CMagicSkillMng::StartSkillMagicAtTargetPacket(_TB_TABLE_UPC_SKILL* pSkill, 
 
 void CMagicSkillMng::Tick()
 {
-	m_fRecastTime -= CN3Base::s_fSecPerFrm;
-	m_fRecastTimeNonAction -= CN3Base::s_fSecPerFrm;
 	m_fDelay -= CN3Base::s_fSecPerFrm;
 	if(m_fDelay < 0.0f) m_fDelay = 0.0f;
 
-	if(m_fRecastTimeNonAction < -30.0f) m_fRecastTimeNonAction = 0.0f;
-	if(m_fRecastTime < -30.0f)
+	for(std::map<uint32_t, float>::iterator it = m_RecastTimes.begin(); it != m_RecastTimes.end(); )
 	{
-		s_pPlayer->m_iSkillStep = 0;
-		m_iCurrStep = 0;
-		m_fRecastTime = 0.0f;
+		it->second -= CN3Base::s_fSecPerFrm;
+		if(it->second <= 0.0f) it = m_RecastTimes.erase(it);
+		else ++it;
 	}
 
 	if(	m_iCurrStep!=0 )
@@ -1655,7 +1711,7 @@ void CMagicSkillMng::Tick()
 			m_dwNonActionMagicID = 0;
 			m_iNonActionMagicTarget = -1;
 
-			m_fRecastTimeNonAction = (pSkill->fReCastTime) / 10.0f;
+			SetRecast(pSkill);
 
 			char szBuff[80];
 			std::string szFmt;
@@ -1702,9 +1758,17 @@ void CMagicSkillMng::SuccessCast(_TB_TABLE_UPC_SKILL* pSkill, CPlayerBase* pTarg
 		s_pPlayer->m_iSkillStep = 1;
 		m_iCurrStep = 1;
 
-		m_iNumStep = pType1->iNumCombo;
+		// Same clamp as the instant combo path: 0 means one hit and iAct
+		// has three entries. Without it a 0 never reaches iNumStep and the
+		// player stays in the skill state, which blocks every skill.
+		int iCombo = pType1->iNumCombo;
+		if(iCombo <= 0) iCombo = 1;
+		if(iCombo > 3) iCombo = 3;
+		m_iNumStep = iCombo;
+		m_fComboTime = 0.0f;
+		m_iComboSkillID = pSkill->SkllNum;
 
-		for(int i=0;i<pType1->iNumCombo;i++)
+		for(int i=0;i<iCombo;i++)
 		{
 			bool bImmediately = ((0 == i) ? true : false);
 			s_pPlayer->AnimationAdd((const e_Ani)pType1->iAct[i], bImmediately);				
@@ -1741,7 +1805,7 @@ void CMagicSkillMng::SuccessCast(_TB_TABLE_UPC_SKILL* pSkill, CPlayerBase* pTarg
 		::_LoadStringFromResource(IDS_SKILL_USE, szFmt);
 		sprintf(szBuff, szFmt.c_str(), pSkill->szName.c_str());
 		m_pGameProcMain->MsgOutput(szBuff, 0xffffff00);
-		m_fRecastTime = (pSkill->fReCastTime) / 10.0f;
+		SetRecast(pSkill);
 		m_fDelay = 0.3f;
 		s_pPlayer->m_iSkillStep = 0;
 
@@ -1820,6 +1884,7 @@ void CMagicSkillMng::SuccessCast(_TB_TABLE_UPC_SKILL* pSkill, CPlayerBase* pTarg
 
 void CMagicSkillMng::FailCast(_TB_TABLE_UPC_SKILL* pSkill)
 {
+	CLogWriter::Write("[SKILL] failcast %d %s", pSkill->SkllNum, pSkill->szEngName.c_str());
 	s_pPlayer->m_dwMagicID = 0xffffffff;
 	s_pPlayer->m_fCastingTime = 0.0f;
 	s_pPlayer->m_iSkillStep = 0;
@@ -1852,10 +1917,9 @@ void CMagicSkillMng::ProcessCasting()
 		CPlayerBase* pTarget = m_pGameProcMain->CharacterGetByID(m_iTarget, true);
 		if(pTarget) s_pPlayer->RotateTo(pTarget);
 
-		float fCastingTime = ((float)pSkill->iCastTime) / 10.0f * s_pPlayer->m_fAttackDelta;
-
 		if(pSkill)
 		{
+			float fCastingTime = ((float)pSkill->iCastTime) / 10.0f * s_pPlayer->m_fAttackDelta;
 			bool bSuccess = false;
 			if( s_pPlayer->m_fCastingTime >= fCastingTime && s_pPlayer->State() == PSA_SPELLMAGIC && s_pPlayer->StateMove() == PSM_STOP)
 			{
@@ -1872,6 +1936,28 @@ void CMagicSkillMng::ProcessCasting()
 	}	
 }
 
+void CMagicSkillMng::SetRecast(_TB_TABLE_UPC_SKILL* pSkill)
+{
+	if(!pSkill) return;
+	float fRecast = pSkill->fReCastTime / 10.0f;
+	if(fRecast > 0.0f) m_RecastTimes[pSkill->SkllNum] = fRecast;
+	else m_RecastTimes.erase(pSkill->SkllNum);
+}
+
+bool CMagicSkillMng::IsOnCooldown(uint32_t dwSkillID) const
+{
+	std::map<uint32_t, float>::const_iterator it = m_RecastTimes.find(dwSkillID);
+	return (it != m_RecastTimes.end() && it->second > 0.0f);
+}
+
+bool CMagicSkillMng::IsSkillReady(_TB_TABLE_UPC_SKILL* pSkill)
+{
+	if(!pSkill) return false;
+	if(IsOnCooldown(pSkill->SkllNum)) return false;
+	if(pSkill->iSelfAnimID1 >= 0) return !IsCasting();
+	return (m_dwCastingStateNonAction == 0);
+}
+
 void CMagicSkillMng::ProcessCombo()
 {
 	if(m_fComboTime > (s_pPlayer->m_fAttackDelta * 1.2f)) //s_pPlayer->IsAnimationChange())
@@ -1879,7 +1965,7 @@ void CMagicSkillMng::ProcessCombo()
 		if(m_iCurrStep==m_iNumStep)
 		{
 			_TB_TABLE_UPC_SKILL* pSkill = file_Tbl_Skill.Find(m_iComboSkillID);
-			if(pSkill) m_fRecastTime = (pSkill->fReCastTime) / 10.0f;
+			SetRecast(pSkill);
 			m_iCurrStep = -1;
 			s_pPlayer->m_iSkillStep = -1;
 			m_iNumStep = 0;			
@@ -2148,6 +2234,8 @@ void CMagicSkillMng::MsgRecv_Fail(Packet& pkt)
 
 	_TB_TABLE_UPC_SKILL* pSkill = file_Tbl_Skill.Find(dwMagicID);
 	if(!pSkill) return;
+
+	CLogWriter::Write("[SKILL] fail packet skill=%u %s code=%d source=%d target=%d", dwMagicID, pSkill->szName.c_str(), Data[3], iSourceID, iTargetID);
 
 	if(pPlayer && iSourceID != s_pPlayer->IDNumber() && pPlayer->State()==PSA_SPELLMAGIC) 
 	{

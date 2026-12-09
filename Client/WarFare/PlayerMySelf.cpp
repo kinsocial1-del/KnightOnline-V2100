@@ -1,4 +1,5 @@
 #include "PlayerMySelf.h"
+#include "LogWriter.h"
 
 #include "resource.h"
 #include "PacketDef.h"
@@ -558,9 +559,12 @@ CN3CPlugBase* CPlayerMySelf::PlugSet(e_PlugPosition ePos, const std::string& szF
 	else { __ASSERT(0, "Invalid Plug Item position"); }
 
 	CN3CPlugBase* pPlug = m_ChrInv.PlugSet(ePos, szFN);
-	if(NULL == pPlug) return NULL;
-
-	if(PLUG_POS_LEFTHAND == ePos || PLUG_POS_RIGHTHAND == ePos)
+	if(NULL == pPlug)
+	{
+		CLogWriter::Write("inventory preview plug failed: pos=%d file='%s'; the world model is still set",
+			(int)ePos, szFN.c_str());
+	}
+	else if(PLUG_POS_LEFTHAND == ePos || PLUG_POS_RIGHTHAND == ePos)
 	{
 		float fScale = m_Chr.Height() / 1.8f;
 		fScale *= pPlug->Scale().y / m_Chr.Scale().y;

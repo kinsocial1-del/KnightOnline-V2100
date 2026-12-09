@@ -40,6 +40,7 @@ protected:
 
 	int			m_iRBtnDownOffs;
 
+	CN3UIString*		m_pStr_tree_name;
 	CN3UIString*		m_pStr_info;
 	CN3UIString*		m_pStr_skill_mp;
 	CN3UIString*		m_pStr_skill_item0;
@@ -47,6 +48,7 @@ protected:
 
 public:
 	int					m_iCurKindOf;
+	int					m_iViewClass;
 	int					m_iCurSkillPage;
 
 	int					m_iSkillInfo[MAX_SKILL_FROM_SERVER];										// 서버로 받는 슬롯 정보..	
@@ -80,6 +82,7 @@ public:
 	int					GetSkilliOrder(__IconItemSkill* spSkill);
 
 	void				AddSkillToPage(_TB_TABLE_UPC_SKILL* pUSkill, int iOffset = 0, bool bHasLevelToUse = true);
+	void				SetViewClass(int iClass);
 
 	void				SetPageInIconRegion(int iKindOf, int iPageNum);		// 아이콘 역역에서 현재 페이지 설정..
 	void				SetPageInCharRegion();								// 문자 역역에서 현재 페이지 설정..
@@ -92,6 +95,8 @@ public:
 	void				PageRight();
 
 	void				PointPushUpButton(int iValue);
+	void				EnsureTreeNameLabel();
+	void				UpdateTreeNameLabel();
 
 	bool				HasIDSkill(int iID);
 	void				ButtonVisibleStateSet();

@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "../shared/signal_handler.h"
+#include "../shared/CrashHandler.h"
 
 LoginServer * g_pMain;
 static Condition s_hEvent;
@@ -15,6 +16,7 @@ int main()
 	SetConsoleCtrlHandler(_ConsoleHandler, TRUE);
 
 	HookSignals(&s_hEvent);
+	KoCrash::Install("LogInServer");
 
 	g_pMain = new LoginServer();
 

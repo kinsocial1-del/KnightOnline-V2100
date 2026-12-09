@@ -2,6 +2,7 @@
 #include "../shared/Condition.h"
 #include "ConsoleInputThread.h"
 #include "../shared/signal_handler.h"
+#include "../shared/CrashHandler.h"
 
 CGameServerDlg * g_pMain;
 static Condition s_hEvent;
@@ -18,6 +19,7 @@ int main()
 	SetConsoleCtrlHandler(_ConsoleHandler, TRUE);
 
 	HookSignals(&s_hEvent);
+	KoCrash::Install("GameServer");
 
 	// Start up the time updater thread
 	StartTimeThread();

@@ -1,5 +1,7 @@
 #pragma once
 
+#include <string>
+
 enum ResistanceTypes
 {
 	NONE_R		= 0,
@@ -87,6 +89,7 @@ public:
 	bool	bSkillSuccessful;
 
 	uint32_t	nConsumeItem;
+	std::string	m_szFailReason;	// Why the last skill request was refused (empty when it was accepted).
 
 	MagicInstance() : bOpcode(MAGIC_EFFECTING), nSkillID(0), pSkill(nullptr), 
 		sCasterID(-1), sTargetID(-1), pSkillCaster(nullptr), pSkillTarget(nullptr),

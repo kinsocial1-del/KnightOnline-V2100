@@ -1,5 +1,6 @@
 #include "stdafx.h"
 #include "../shared/signal_handler.h"
+#include "../shared/CrashHandler.h"
 
 CServerDlg * g_pMain;
 static Condition s_hEvent;
@@ -16,6 +17,7 @@ int main()
 	SetConsoleCtrlHandler(_ConsoleHandler, TRUE);
 
 	HookSignals(&s_hEvent);
+	KoCrash::Install("AIServer");
 
 	// Start up the time updater thread
 	StartTimeThread();

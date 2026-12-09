@@ -328,12 +328,25 @@ bool CN3SPart::Load(HANDLE hFile)
 	ReadFile(hFile, &m_vPivot, sizeof(__Vector3), &dwRWC, NULL);
 
 	ReadFile(hFile, &nL, 4, &dwRWC, NULL); // Mesh FileName
+	if(nL < 0 || nL >= (int)sizeof(szFN)) return false;
 	ReadFile(hFile, szFN, nL, &dwRWC, NULL); szFN[nL] = NULL; // 메시 파일 이름..
 #ifdef _N3GAME
 	if(s_iShapeTrace > 0)
 		CLogWriter::Write("    part mesh '%s'", szFN);
 #endif
-	this->MeshSet(szFN);
+	if(nL > 0)
+	{
+		if(::GetFileAttributesA((CN3Base::PathGet() + szFN).c_str()) == INVALID_FILE_ATTRIBUTES)
+		{
+#ifdef _N3GAME
+			CLogWriter::Write("    part mesh '%s' is absent, skipped", szFN);
+#endif
+		}
+		else
+		{
+			this->MeshSet(szFN);
+		}
+	}
 #ifdef _N3GAME
 	if(s_iShapeTrace > 0)
 		CLogWriter::Write("    part mesh ok");
@@ -351,6 +364,7 @@ bool CN3SPart::Load(HANDLE hFile)
 		ReadFile(hFile, &nL, 4, &dwRWC, NULL);
 		if(nL > 0)
 		{
+			if(nL < 0 || nL >= (int)sizeof(szFN)) return false;
 			ReadFile(hFile, szFN, nL, &dwRWC, NULL); szFN[nL] = NULL; // 텍스처 파일 이름..
 #ifdef _N3GAME
 			if(s_iShapeTrace > 0)

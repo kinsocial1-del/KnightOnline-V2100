@@ -4,6 +4,7 @@
 #include "KingSystem.h"
 #include "MagicInstance.h"
 #include "DBAgent.h"
+#include "ServerLog.h"
 #include <algorithm>
 #include "../shared/DateTime.h"
 
@@ -477,9 +478,21 @@ bool CUser::HandlePacket(Packet & pkt)
 		break;
 	case WIZ_LOGOSSHOUT:
 		LogosShout(pkt);
+		break;
 
 	default:
-		TRACE("[SID=%d] Unknown packet %X\n", GetSocketID(), command);
+		{
+			// Rate-limit: a broken or hostile client must not fill the log.
+			static volatile LONG s_lLastUnknownLog = 0;
+			DWORD dwNow = GetTickCount();
+			DWORD dwLast = (DWORD)InterlockedCompareExchange(&s_lLastUnknownLog, 0, 0);
+			if (dwNow - dwLast >= 1000 &&
+				(LONG)dwLast == InterlockedCompareExchange(&s_lLastUnknownLog, (LONG)dwNow, (LONG)dwLast))
+			{
+				ServerLog::Write(ServerLog::Warn, "[PACKET] unknown opcode 0x%02X from '%s' (SID %d)",
+					command, GetName().c_str(), GetSocketID());
+			}
+		}
 		return false;
 	}
 
@@ -1933,7 +1946,12 @@ void CUser::PointChange(Packet & pkt)
 	if (statType < STAT_STR || statType >= STAT_COUNT 
 		|| m_sPoints < 1
 		|| GetStat(statType) >= STAT_MAX) 
+	{
+		ServerLog::Write(ServerLog::Warn, "[STAT] %s refused point change type=%u points=%d stat=%d max=%d",
+			GetName().c_str(), type, m_sPoints,
+			(statType >= STAT_STR && statType < STAT_COUNT) ? GetStat(statType) : -1, STAT_MAX);
 		return;
+	}
 
 	Packet result(WIZ_POINT_CHANGE);
 
@@ -1943,6 +1961,9 @@ void CUser::PointChange(Packet & pkt)
 	result << m_iMaxHp << m_iMaxMp << m_sTotalHit << MaxWeight(m_sMaxWeight);
 	Send(&result);
 	SendItemMove(1);
+
+	ServerLog::Write(ServerLog::Info, "[STAT] %s added 1 to stat %d, now %d, points left %d",
+		GetName().c_str(), (int)statType, GetStat(statType), m_sPoints);
 }
 
 /**
@@ -2982,6 +3003,9 @@ void CUser::UserLookChange(int pos, int itemid, int durability)
 	if (pos >= SLOT_MAX) // let's leave it at this for the moment, the updated check needs considerable reworking
 		return;
 
+	ServerLog::Write(ServerLog::Info, "[LOOK] %s slot=%d item=%d dur=%d",
+		GetName().c_str(), pos, itemid, durability);
+
 	Packet result(WIZ_USERLOOK_CHANGE);
 	result << GetSocketID() << uint8_t(pos) << itemid << uint16_t(durability);
 	SendToRegion(&result, this, GetEventRoom());
@@ -3045,31 +3069,62 @@ void CUser::SkillPointChange(Packet & pkt)
 	uint8_t type = pkt.read<uint8_t>();
 	Packet result(WIZ_SKILLPT_CHANGE);
 	result << type;
-	// invalid type
-	if (type < SkillPointCat1 || type > SkillPointMaster 
-		// not enough free skill points to allocate
-			|| m_bstrSkill[0] < 1 
-			// restrict skill points per category to your level
-			|| m_bstrSkill[type] + 1 > GetLevel()
-			// we need our first job change to assign skill points
-			|| (GetClass() % 100) <= 4
-			// to set points in the mastery category, we need to be mastered.
-			|| (type == SkillPointMaster
-			&& ((GetClass() % 2) != 0 || (GetClass() % 100) < 6
-			// force a limit of MAX_LEVEL - 60 (the level you can do the mastery quest)
-			// on the master skill category, so the limit's 23 skill points with a level 83 cap.
-			|| m_bstrSkill[type] >= (MAX_LEVEL  - 60) 
-			// allow only 1 point in the master category for every level above 60.
-			|| m_bstrSkill[type] >= (GetLevel() - 60))))
 
+	uint8_t points = (type < (uint8_t)sizeof(m_bstrSkill)) ? m_bstrSkill[type] : 0;
+	const char *pszReason = NULL;
+	bool bMasterCap = false;
+
+	int iMasterCap = MAX_LEVEL - 60;
+	if (GetLevel() - 60 < iMasterCap)
+		iMasterCap = GetLevel() - 60;
+	if (iMasterCap < 0)
+		iMasterCap = 0;
+
+	if (type < SkillPointCat1 || type > SkillPointMaster)
+		pszReason = "the skill category is not valid";
+	else if (m_bstrSkill[0] < 1)
+		pszReason = "you have no free skill points";
+	else if (m_bstrSkill[type] + 1 > GetLevel())
+		pszReason = "this skill tree is at your level cap";
+	else if ((GetClass() % 100) <= 4)
+		pszReason = "you must complete your first class change";
+	else if (type == SkillPointCat3 && (GetClass() % 2) != 0)
+		pszReason = "you must complete your third class change";
+	else if (type == SkillPointMaster && ((GetClass() % 2) != 0 || (GetClass() % 100) < 6))
+		pszReason = "your class cannot use Master skills";
+	else if (type == SkillPointMaster && (points >= (MAX_LEVEL - 60) || points >= (GetLevel() - 60)))
 	{
-		result << m_bstrSkill[type]; // only send the packet on failure
+		pszReason = "Master skills are capped";
+		bMasterCap = true;
+	}
+
+	ServerLog::Write(ServerLog::Info, "[SKILL] %s type=%u free=%u points=%u level=%u class=%u%s%s",
+		GetName().c_str(), (uint32_t)type, (uint32_t)m_bstrSkill[0], (uint32_t)points,
+		(uint32_t)GetLevel(), (uint32_t)GetClass(),
+		pszReason != NULL ? " refused: " : " accepted", pszReason != NULL ? pszReason : "");
+
+	if (pszReason != NULL)
+	{
+		char szMsg[256];
+		if (bMasterCap)
+			snprintf(szMsg, sizeof(szMsg), "Skill point refused: Master is capped at %d points for level %u. You have %u. Use a skill reset to free the extra points.", iMasterCap, (uint32_t)GetLevel(), (uint32_t)points);
+		else
+			snprintf(szMsg, sizeof(szMsg), "Skill point refused: %s.", pszReason);
+
+		Packet chat;
+		ChatPacket::Construct(&chat, (uint8_t)GENERAL_CHAT, szMsg, "", GetNation(), -1);
+		Send(&chat);
+
+		result << points;
 		Send(&result);
 		return;
 	}
 
 	--m_bstrSkill[0];
 	++m_bstrSkill[type];
+
+	ServerLog::Write(ServerLog::Info, "[SKILL] %s accepted type=%u, now %u, free %u",
+		GetName().c_str(), (uint32_t)type, (uint32_t)m_bstrSkill[type], (uint32_t)m_bstrSkill[0]);
 }
 
 void CUser::UpdateGameWeather(Packet & pkt)

@@ -1,4 +1,5 @@
 #include "stdafx.h"
+#include "ServerLog.h"
 
 using std::vector;
 
@@ -629,32 +630,63 @@ void CUser::ItemMove(Packet & pkt)
 
 	pkt >> dir >> nItemID >> bSrcPos >> bDstPos;
 
-	if (isTrading() 
-		|| isMerchanting() 
-		|| isMining() 
-		|| GetZoneID() == ZONE_CHAOS_DUNGEON)
-		goto fail_return;
-
 	pTable = g_pMain->GetItemPtr(nItemID);
-	if (pTable == nullptr
-		//  || dir == ITEM_INVEN_SLOT && ((pTable->m_sWeight + m_sItemWeight) > m_sMaxWeight))
-			//  || dir > ITEM_MBAG_TO_MBAG || bSrcPos >= SLOT_MAX+HAVE_MAX+COSP_MAX+MBAG_MAX || bDstPos >= SLOT_MAX+HAVE_MAX+COSP_MAX+MBAG_MAX
-				|| ((dir == ITEM_INVEN_SLOT || dir == ITEM_SLOT_SLOT) && (bDstPos > SLOT_MAX || (bEquipBlocked = !ItemEquipAvailable(pTable))))
-				|| (dir == ITEM_SLOT_INVEN && bSrcPos > SLOT_MAX)
-				|| ((dir == ITEM_INVEN_SLOT || dir == ITEM_SLOT_SLOT) && bDstPos == RESERVED))
-				goto fail_return;
+
+	ServerLog::Write(ServerLog::Info,
+		"[ITEM] %s request dir=%u item=%u(%s) src=%u dst=%u stats str=%d sta=%d dex=%d int=%d cha=%d",
+		GetName().c_str(), dir, nItemID,
+		pTable != nullptr ? pTable->m_sName.c_str() : "not in item table",
+		bSrcPos, bDstPos,
+		GetStat(STAT_STR), GetStat(STAT_STA), GetStat(STAT_DEX),
+		GetStat(STAT_INT), GetStat(STAT_CHA));
+
+	auto Refuse = [&](const char *pszReason)
+	{
+		ServerLog::Write(ServerLog::Warn,
+			"[ITEM] %s refused dir=%u item=%u src=%u dst=%u: %s",
+			GetName().c_str(), dir, nItemID, bSrcPos, bDstPos, pszReason);
+
+		SendItemMove(0);
+		if (bEquipBlocked)
+		{
+			SendEquipBlocked(pTable);
+		}
+		else
+		{
+			char szMsg[512] = "";
+			snprintf(szMsg, sizeof(szMsg), "Item move refused: %s.", pszReason);
+			Packet result;
+			ChatPacket::Construct(&result, (uint8_t)GENERAL_CHAT, szMsg, "", GetNation(), -1);
+			Send(&result);
+		}
+	};
+
+	if (isTrading() || isMerchanting() || isMining() || GetZoneID() == ZONE_CHAOS_DUNGEON)
+		return Refuse("you cannot move items while trading, merchanting, mining or in a chaos dungeon");
+
+	if (pTable == nullptr)
+		return Refuse("the item is not in the server item table");
+
+	if ((dir == ITEM_INVEN_SLOT || dir == ITEM_SLOT_SLOT) && bDstPos >= SLOT_MAX)
+		return Refuse("the equipment slot is not valid");
+
+	if (dir == ITEM_SLOT_INVEN && bSrcPos >= SLOT_MAX)
+		return Refuse("the equipment slot is not valid");
+
+	if ((dir == ITEM_INVEN_SLOT || dir == ITEM_SLOT_SLOT) && !ItemEquipAvailable(pTable))
+	{
+		bEquipBlocked = true;
+		return Refuse("your stats do not meet the item requirements");
+	}
 
 	switch (dir)
 	{
 	case ITEM_MBAG_TO_MBAG:
 		if (bDstPos >= MBAG_TOTAL || bSrcPos >= MBAG_TOTAL
-			// We also need to make sure that if we're setting an item in a magic bag, we need to actually
-				// have a magic back to put the item in!
-					|| (INVENTORY_MBAG+bDstPos <  INVENTORY_MBAG2 && m_sItemArray[BAG1].nNum == 0)
-					|| (INVENTORY_MBAG+bDstPos >= INVENTORY_MBAG2 && m_sItemArray[BAG2].nNum == 0)
-					// Make sure that the item actually exists there.
-					|| nItemID != m_sItemArray[INVENTORY_MBAG + bSrcPos].nNum)
-					goto fail_return;
+			|| (INVENTORY_MBAG + bDstPos < INVENTORY_MBAG2 && m_sItemArray[BAG1].nNum == 0)
+			|| (INVENTORY_MBAG + bDstPos >= INVENTORY_MBAG2 && m_sItemArray[BAG2].nNum == 0)
+			|| nItemID != m_sItemArray[INVENTORY_MBAG + bSrcPos].nNum)
+			return Refuse("the magic bag slot is not valid");
 
 		pSrcItem = &m_sItemArray[INVENTORY_MBAG + bSrcPos];
 		pDstItem = &m_sItemArray[INVENTORY_MBAG + bDstPos];
@@ -662,13 +694,10 @@ void CUser::ItemMove(Packet & pkt)
 
 	case ITEM_MBAG_TO_INVEN:
 		if (bDstPos >= HAVE_MAX || bSrcPos >= MBAG_TOTAL
-			// We also need to make sure that if we're taking an item from a magic bag, we need to actually
-				// have a magic back to take it from!
-					|| (INVENTORY_MBAG+bSrcPos <  INVENTORY_MBAG2 && m_sItemArray[BAG1].nNum == 0)
-					|| (INVENTORY_MBAG+bSrcPos >= INVENTORY_MBAG2 && m_sItemArray[BAG2].nNum == 0)
-					// Make sure that the item actually exists there.
-					|| nItemID != m_sItemArray[INVENTORY_MBAG + bSrcPos].nNum)
-					goto fail_return;
+			|| (INVENTORY_MBAG + bSrcPos < INVENTORY_MBAG2 && m_sItemArray[BAG1].nNum == 0)
+			|| (INVENTORY_MBAG + bSrcPos >= INVENTORY_MBAG2 && m_sItemArray[BAG2].nNum == 0)
+			|| nItemID != m_sItemArray[INVENTORY_MBAG + bSrcPos].nNum)
+			return Refuse("the magic bag or inventory slot is not valid");
 
 		pSrcItem = &m_sItemArray[INVENTORY_MBAG + bSrcPos];
 		pDstItem = &m_sItemArray[INVENTORY_INVENT + bDstPos];
@@ -676,13 +705,10 @@ void CUser::ItemMove(Packet & pkt)
 
 	case ITEM_INVEN_TO_MBAG:
 		if (bDstPos >= MBAG_TOTAL || bSrcPos >= HAVE_MAX
-			// We also need to make sure that if we're adding an item to a magic bag, we need to actually
-				// have a magic back to put the item in!
-					|| (INVENTORY_MBAG + bDstPos < INVENTORY_MBAG2 && m_sItemArray[BAG1].nNum == 0)
-					|| (INVENTORY_MBAG + bDstPos >= INVENTORY_MBAG2 && m_sItemArray[BAG2].nNum == 0)
-					// Make sure that the item actually exists there.
-					|| nItemID != m_sItemArray[INVENTORY_INVENT + bSrcPos].nNum)
-					goto fail_return;
+			|| (INVENTORY_MBAG + bDstPos < INVENTORY_MBAG2 && m_sItemArray[BAG1].nNum == 0)
+			|| (INVENTORY_MBAG + bDstPos >= INVENTORY_MBAG2 && m_sItemArray[BAG2].nNum == 0)
+			|| nItemID != m_sItemArray[INVENTORY_INVENT + bSrcPos].nNum)
+			return Refuse("the magic bag or inventory slot is not valid");
 
 		pSrcItem = &m_sItemArray[INVENTORY_INVENT + bSrcPos];
 		pDstItem = &m_sItemArray[INVENTORY_MBAG + bDstPos];
@@ -690,44 +716,35 @@ void CUser::ItemMove(Packet & pkt)
 
 	case ITEM_COSP_TO_INVEN:
 		if (bDstPos >= HAVE_MAX || bSrcPos >= COSP_MAX
-			// Make sure that the item actually exists there.
-				|| nItemID != m_sItemArray[INVENTORY_COSP + bSrcPos].nNum)
-				goto fail_return;
+			|| nItemID != m_sItemArray[INVENTORY_COSP + bSrcPos].nNum)
+			return Refuse("the cospre or inventory slot is not valid");
 
 		pSrcItem = &m_sItemArray[INVENTORY_COSP + bSrcPos];
 		pDstItem = &m_sItemArray[SLOT_MAX + bDstPos];
 		break;
 
 	case ITEM_INVEN_TO_COSP:
-		if (bDstPos >= COSP_MAX+MBAG_COUNT || bSrcPos >= HAVE_MAX
-			// Make sure that the item actually exists there.
-				|| nItemID != m_sItemArray[SLOT_MAX + bSrcPos].nNum
-				|| !IsValidSlotPos(pTable, bDstPos))
-				goto fail_return;
+		if (bDstPos >= COSP_MAX + MBAG_COUNT || bSrcPos >= HAVE_MAX
+			|| nItemID != m_sItemArray[SLOT_MAX + bSrcPos].nNum
+			|| !IsValidSlotPos(pTable, bDstPos))
+			return Refuse("the cospre slot is not valid for this item");
 
 		pSrcItem = &m_sItemArray[SLOT_MAX + bSrcPos];
 		pDstItem = &m_sItemArray[INVENTORY_COSP + bDstPos];
 
-		// If we're setting a magic bag...
 		if (bDstPos == COSP_BAG1 || bDstPos == COSP_BAG2)
 		{
-			// Can't replace existing magic bag.
-			if (pDstItem->nNum != 0
-				// Can't set any old item in the bag slot, it must be a bag.
-					|| pTable->m_bSlot != ItemSlotBag)
-					goto fail_return;
+			if (pDstItem->nNum != 0 || pTable->m_bSlot != ItemSlotBag)
+				return Refuse("that cospre bag slot is not empty or the item is not a bag");
 		}
 		break;
 
 	case ITEM_INVEN_SLOT:
 		if (bDstPos >= SLOT_MAX || bSrcPos >= HAVE_MAX
-			// Make sure that the item actually exists there.
-				|| nItemID != m_sItemArray[INVENTORY_INVENT + bSrcPos].nNum
-				// Disable duplicate item moving to slot.
-				|| m_sItemArray[INVENTORY_INVENT + bSrcPos].isDuplicate()
-				// Ensure the item is able to be equipped in that slot
-				|| !IsValidSlotPos(pTable, bDstPos))
-				goto fail_return;
+			|| nItemID != m_sItemArray[INVENTORY_INVENT + bSrcPos].nNum
+			|| m_sItemArray[INVENTORY_INVENT + bSrcPos].isDuplicate()
+			|| !IsValidSlotPos(pTable, bDstPos))
+			return Refuse("the item cannot go in that equipment slot");
 
 		pSrcItem = &m_sItemArray[INVENTORY_INVENT + bSrcPos];
 		pDstItem = &m_sItemArray[bDstPos];
@@ -735,10 +752,14 @@ void CUser::ItemMove(Packet & pkt)
 
 	case ITEM_SLOT_INVEN:
 		if (bDstPos >= HAVE_MAX || bSrcPos >= SLOT_MAX
-			// Make sure that the item actually exists there.
-				|| m_sItemArray[SLOT_MAX+bDstPos].nNum != 0
-				|| nItemID != m_sItemArray[bSrcPos].nNum)
-				goto fail_return;
+			|| m_sItemArray[INVENTORY_INVENT + bDstPos].nNum != 0
+			|| nItemID != m_sItemArray[bSrcPos].nNum)
+		{
+			if (bSrcPos < SLOT_MAX && bDstPos < HAVE_MAX
+				&& m_sItemArray[INVENTORY_INVENT + bDstPos].nNum != 0)
+				return Refuse("the inventory slot is already occupied");
+			return Refuse("the item is not in that equipment slot");
+		}
 
 		pSrcItem = &m_sItemArray[bSrcPos];
 		pDstItem = &m_sItemArray[INVENTORY_INVENT + bDstPos];
@@ -746,9 +767,8 @@ void CUser::ItemMove(Packet & pkt)
 
 	case ITEM_INVEN_INVEN:
 		if (bDstPos >= HAVE_MAX || bSrcPos >= HAVE_MAX
-			// Make sure that the item actually exists there.
-				|| nItemID != m_sItemArray[INVENTORY_INVENT + bSrcPos].nNum)
-				goto fail_return;
+			|| nItemID != m_sItemArray[INVENTORY_INVENT + bSrcPos].nNum)
+			return Refuse("the inventory slot is not valid for this item");
 
 		pSrcItem = &m_sItemArray[INVENTORY_INVENT + bSrcPos];
 		pDstItem = &m_sItemArray[INVENTORY_INVENT + bDstPos];
@@ -756,53 +776,48 @@ void CUser::ItemMove(Packet & pkt)
 
 	case ITEM_SLOT_SLOT:
 		if (bDstPos >= SLOT_MAX || bSrcPos >= SLOT_MAX
-			// Make sure that the item actually exists there.
-				|| nItemID != m_sItemArray[bSrcPos].nNum
-				// Ensure the item is able to be equipped in that slot
-				|| !IsValidSlotPos(pTable, bDstPos))
-				goto fail_return;
+			|| nItemID != m_sItemArray[bSrcPos].nNum
+			|| !IsValidSlotPos(pTable, bDstPos))
+			return Refuse("the item cannot go in that equipment slot");
 
 		pSrcItem = &m_sItemArray[bSrcPos];
 		pDstItem = &m_sItemArray[bDstPos];
 		break;
 
 	default:
-		return;
+		return Refuse("unknown item move direction");
 	}
 
-	// If there's an item already in the target slot already, we need to just swap the items
 	if (pDstItem->nNum != 0)
 	{
-		memcpy(&tmpItem, pDstItem, sizeof(_ITEM_DATA)); // Temporarily store the target item
-		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA)); // Replace the target item with the source
-		memcpy(pSrcItem, &tmpItem, sizeof(_ITEM_DATA)); // Now replace the source with the old target (swapping them)
+		memcpy(&tmpItem, pDstItem, sizeof(_ITEM_DATA));
+		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA));
+		memcpy(pSrcItem, &tmpItem, sizeof(_ITEM_DATA));
 	}
-	// Since there's no way to move a partial stack using this handler, just overwrite the destination.
 	else
 	{
-		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA)); // Shift the item over
-		memset(pSrcItem, 0, sizeof(_ITEM_DATA)); // Clear out the source item's data
+		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA));
+		memset(pSrcItem, 0, sizeof(_ITEM_DATA));
 	}
 
-	// If equipping/de-equipping an item
 	if (dir == ITEM_INVEN_SLOT || dir == ITEM_SLOT_INVEN
-		// or moving an item to/from our cospre item slots
-			|| dir == ITEM_INVEN_TO_COSP || dir == ITEM_COSP_TO_INVEN
-			|| dir == ITEM_SLOT_SLOT)
+		|| dir == ITEM_INVEN_TO_COSP || dir == ITEM_COSP_TO_INVEN
+		|| dir == ITEM_SLOT_SLOT)
 	{
-		// Re-update item stats
 		SetUserAbility(false);
 	}
 
-	SendItemMove(1);	
+	SendItemMove(1);
 	SendItemWeight();
 
-	// Update everyone else, so that they can see your shiny new items (you didn't take them off did you!? DID YOU!?)
+	ServerLog::Write(ServerLog::Info, "[ITEM] %s moved dir=%u item=%u src=%u dst=%u",
+		GetName().c_str(), dir, nItemID, bSrcPos, bDstPos);
+
 	switch (dir)
 	{
 	case ITEM_INVEN_SLOT:
 	case ITEM_INVEN_TO_COSP:
-		UserLookChange(bDstPos, nItemID, pDstItem->sDuration);	
+		UserLookChange(bDstPos, nItemID, pDstItem->sDuration);
 		break;
 
 	case ITEM_SLOT_INVEN:
@@ -817,12 +832,6 @@ void CUser::ItemMove(Packet & pkt)
 	}
 
 	Send2AI_UserUpdateInfo();
-	return;
-
-fail_return:
-	SendItemMove(0);
-	if (bEquipBlocked)
-		SendEquipBlocked(pTable);
 }
 
 bool CUser::CheckExchange(int nExchangeID)
@@ -1150,46 +1159,29 @@ bool CUser::IsValidSlotPos(_ITEM_TABLE* pTable, int destpos)
 	case ItemSlot1HEitherHand:
 		if (destpos != RIGHTHAND && destpos != LEFTHAND)
 			return false;
-
 		bOneHandedItem = true;
 		break;
 
 	case ItemSlot1HRightHand:
 		if (destpos != RIGHTHAND)
 			return false;
-
 		bOneHandedItem = true;
 		break;
 
-		// If we're equipping a 2H item in our right hand, there must
-		// be no item in our left hand.
-	case ItemSlot2HRightHand: //
+	case ItemSlot2HRightHand:
 		if (destpos != RIGHTHAND || GetItem(LEFTHAND)->nNum != 0)
-	{
-	_ITEM_DATA *pSrcItem = GetItem(LEFTHAND), *pDstItem = GetItem(RIGHTHAND), tmpItem ;
-		memcpy(&tmpItem, pDstItem, sizeof(_ITEM_DATA)); // Temporarily store the target item
-		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA)); // Replace the target item with the source
-		memcpy(pSrcItem, &tmpItem, sizeof(_ITEM_DATA)); // Now replace the source with the old target (swapping them)
-	}
+			return false;
 		break;
 
 	case ItemSlot1HLeftHand:
 		if (destpos != LEFTHAND)
 			return false;
-
 		bOneHandedItem = true;
 		break;
 
-		// If we're equipping a 2H item in our left hand, there must
-		// be no item in our right hand.
-	case ItemSlot2HLeftHand://
-		if (destpos != LEFTHAND || GetItem(RIGHTHAND)->nNum != 0)	
-	{
-	_ITEM_DATA *pSrcItem = GetItem(RIGHTHAND), *pDstItem = GetItem(LEFTHAND), tmpItem ;
-		memcpy(&tmpItem, pDstItem, sizeof(_ITEM_DATA)); // Temporarily store the target item
-		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA)); // Replace the target item with the source
-		memcpy(pSrcItem, &tmpItem, sizeof(_ITEM_DATA)); // Now replace the source with the old target (swapping them)
-	}
+	case ItemSlot2HLeftHand:
+		if (destpos != LEFTHAND || GetItem(RIGHTHAND)->nNum != 0)
+			return false;
 		break;
 
 	case ItemSlotPauldron:
@@ -1271,18 +1263,13 @@ bool CUser::IsValidSlotPos(_ITEM_TABLE* pTable, int destpos)
 		return false;
 	}
 
-	// 1H items can only be equipped when a 2H item isn't equipped.
+	// 1H items can only be equipped when a 2H item is not in the other hand.
 	if (bOneHandedItem)
 	{
-		_ITEM_DATA * pItem;
-		_ITEM_TABLE * pTable2 = GetItemPrototype(destpos == LEFTHAND ? RIGHTHAND : LEFTHAND, pItem);
+		_ITEM_DATA *pItem = nullptr;
+		_ITEM_TABLE *pTable2 = GetItemPrototype(destpos == LEFTHAND ? RIGHTHAND : LEFTHAND, pItem);
 		if (pTable2 != nullptr && pTable2->is2Handed())
-	{
-	_ITEM_DATA *pSrcItem = GetItem(RIGHTHAND), *pDstItem = GetItem(LEFTHAND), tmpItem ;
-		memcpy(&tmpItem, pDstItem, sizeof(_ITEM_DATA)); // Temporarily store the target item
-		memcpy(pDstItem, pSrcItem, sizeof(_ITEM_DATA)); // Replace the target item with the source
-		memcpy(pSrcItem, &tmpItem, sizeof(_ITEM_DATA)); // Now replace the source with the old target (swapping them)
-	}
+			return false;
 	}
 
 	return true;

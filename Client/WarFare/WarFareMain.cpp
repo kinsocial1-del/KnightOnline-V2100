@@ -1,8 +1,10 @@
 #include "stdafx.h"
 #include "../Server/shared/Ini.h"
+#include "../Server/shared/CrashHandler.h"
 
 int SDL_main(int argc, char** argv)
 {	
+	KoCrash::Install("KnightOnLine");
 	// NOTE: get the current directory and make it known to CN3Base
 	char szPath[_MAX_PATH] = "";
 	GetCurrentDirectory(_MAX_PATH, szPath);

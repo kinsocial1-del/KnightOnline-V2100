@@ -3,6 +3,8 @@
 #include "../shared/KOSocketMgr.h"
 #include "MagicProcess.h"
 #include "MagicInstance.h"
+#include "ChatHandler.h"
+#include "ServerLog.h"
 
 using std::string;
 using std::vector;
@@ -10,6 +12,7 @@ using std::vector;
 void MagicInstance::Run()
 {
 	SkillUseResult result;
+	m_szFailReason.clear();
 	if (pSkill == nullptr)
 		pSkill = g_pMain->m_MagictableArray.GetData(nSkillID);
 
@@ -19,11 +22,29 @@ void MagicInstance::Run()
 	if (sTargetID != -1 && pSkillTarget == nullptr)
 		pSkillTarget = g_pMain->GetUnitPtr(sTargetID);
 
+	if (pSkillCaster != nullptr && pSkillCaster->isPlayer())
+		ServerLog::Write(ServerLog::Info, "[SKILL] %s request skill=%u opcode=%u class=%u level=%u",
+			pSkillCaster->GetName().c_str(), nSkillID, (uint32_t)bOpcode,
+			(uint32_t)TO_USER(pSkillCaster)->GetClass(), (uint32_t)pSkillCaster->GetLevel());
+
 	if (pSkill == nullptr
 		|| pSkillCaster == nullptr
 		|| CheckSkillPrerequisites() == SkillUseFail
 		|| (result = UserCanCast()) == SkillUseFail)
 	{
+		if (pSkillCaster != nullptr && pSkillCaster->isPlayer())
+		{
+			const char* pszReason = m_szFailReason.empty() ? "skill check failed" : m_szFailReason.c_str();
+			ServerLog::Write(ServerLog::Warn, "[SKILL] %s refused skill=%u opcode=%u class=%u level=%u: %s",
+				pSkillCaster->GetName().c_str(), nSkillID, (uint32_t)bOpcode,
+				(uint32_t)TO_USER(pSkillCaster)->GetClass(), (uint32_t)pSkillCaster->GetLevel(), pszReason);
+
+			char szMsg[512];
+			snprintf(szMsg, sizeof(szMsg), "Skill refused: %s.", pszReason);
+			Packet chat;
+			ChatPacket::Construct(&chat, (uint8_t)GENERAL_CHAT, szMsg, "", TO_USER(pSkillCaster)->GetNation(), -1);
+			TO_USER(pSkillCaster)->Send(&chat);
+		}
 		SendSkillFailed();
 		return;
 	}
@@ -117,11 +138,14 @@ void MagicInstance::Run()
 				{
 					pCaster->m_CoolDownList.insert(std::make_pair(nSkillID, UNIXTIME));
 
+					// Milliseconds: the old UNIXTIME value only changes once a second,
+					// so a 0.7 s interval could not be enforced across a tick.
+					uint64_t nowMs = GetTickCount64();
 					if (pSkill->bType[0] != 0)
-						pCaster->m_MagicTypeCooldownList.insert(std::make_pair(pSkill->bType[0], UNIXTIME));
+						pCaster->m_MagicTypeCooldownList.insert(std::make_pair(pSkill->bType[0], nowMs));
 
 					if (pSkill->bType[1] != 0)
-						pCaster->m_MagicTypeCooldownList.insert(std::make_pair(pSkill->bType[1], UNIXTIME));
+						pCaster->m_MagicTypeCooldownList.insert(std::make_pair(pSkill->bType[1], nowMs));
 				}
 			}
 
@@ -149,7 +173,10 @@ void MagicInstance::Run()
 SkillUseResult MagicInstance::UserCanCast()
 {
 	if (pSkill == nullptr)
+	{
+		m_szFailReason = string_format("skill %u is not in the magic table", nSkillID);
 		return SkillUseFail;
+	}
 
 	// We don't need to check anything as we're just canceling our buffs.
 	if (bOpcode == MAGIC_CANCEL || bOpcode == MAGIC_CANCEL2
@@ -163,7 +190,10 @@ SkillUseResult MagicInstance::UserCanCast()
 	// Additionally, unless it's resurrection-related, dead players cannot use skills.
 	if (!pSkillCaster->canUseSkills()
 		|| (pSkillCaster->isDead() && pSkill->bType[0] != 5)) 
+	{
+		m_szFailReason = pSkillCaster->isDead() ? "caster is dead" : "caster cannot use skills (stunned, transformed or blocked)";
 		return SkillUseFail;
+	}
 
 	// If we're using an AOE, and the target is specified... something's not right.
 	if ((pSkill->bMoral >= MORAL_AREA_ENEMY
@@ -173,7 +203,10 @@ SkillUseResult MagicInstance::UserCanCast()
 		// Items that proc skills require the target ID to be fixed up.
 		// There's no other means of detecting who to target.
 		if (!bIsItemProc)
+		{
+			m_szFailReason = "area skill was sent with one target";
 			return SkillUseFail;
+		}
 
 		sTargetID = -1;
 	}
@@ -191,7 +224,10 @@ SkillUseResult MagicInstance::UserCanCast()
 		bool chk4 = pSkillCaster->GetZoneID() != ZONE_CHAOS_DUNGEON;
 
 		if ((chk1 && (/*chk2 ||*/ chk3)) && chk4)
+		{
+			m_szFailReason = string_format("skill %u needs level %u, caster is level %u", pSkill->iNum, (uint32_t)pSkill->sSkillLevel, (uint32_t)pSkillCaster->GetLevel());
 			return SkillUseFail;
+		}
 
 		/*
 		if ((pSkill->sSkill != 0
@@ -205,7 +241,10 @@ SkillUseResult MagicInstance::UserCanCast()
 			return SkillUseFail;
 
 		if ((pSkillCaster->GetMana() - pSkill->sMsp) < 0)
+		{
+			m_szFailReason = string_format("skill %u needs %u MP, caster has %u", pSkill->iNum, (uint32_t)pSkill->sMsp, (uint32_t)pSkillCaster->GetMana());
 			return SkillUseFail;
+		}
 
 		// If we're in a snow war, we're only ever allowed to use the snowball skill.
 		if (pSkillCaster->GetZoneID() == ZONE_SNOW_BATTLE && g_pMain->m_byBattleOpen == SNOW_BATTLE 
@@ -258,7 +297,10 @@ SkillUseResult MagicInstance::UserCanCast()
 		if ((pSkill->bType[0] != 2 && pSkill->bType[0] != 6) 
 			// The user does not meet the item's requirements or does not have any of said item.
 				&& (pSkill->iUseItem != 0 && !TO_USER(bType == RESURRECTION ? pSkillTarget : pSkillCaster)->CanUseItem(pSkill->iUseItem, (bType == RESURRECTION ? sNeedStone : 1))))
-				return SkillUseFail;
+		{
+			m_szFailReason = string_format("skill %u needs item %u (missing, or its use requirements are not met)", pSkill->iNum, pSkill->iUseItem);
+			return SkillUseFail;
+		}
 
 		// Some skills also require class-specific stones which are taken instead of UseItem.
 		// In this case, UseItem is considered a required item and not consumed on skill use.
@@ -270,7 +312,10 @@ SkillUseResult MagicInstance::UserCanCast()
 		if ((pSkill->bType[0] != 2 && pSkill->bType[0] != 6) 
 			// The user does not meet the item's requirements or does not have any of said item.
 				&& (pSkill->iUseItem != 0 && !TO_USER(pSkillCaster)->CanUseItem(nConsumeItem)) && bType != RESURRECTION)
-				return SkillUseFail;
+		{
+			m_szFailReason = string_format("skill %u needs item %u (missing, or its use requirements are not met)", pSkill->iNum, pSkill->iUseItem);
+			return SkillUseFail;
+		}
 
 		// We cannot use CSW transformations outside of Delos (or when CSW is not enabled.)
 		if (pSkill->bType[0] == 6
@@ -426,7 +471,7 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 			{
 				itr = pCaster->m_MagicTypeCooldownList.find(pSkill->bType[0]);
 
-				if ((float(UNIXTIME - itr->second) < PLAYER_SKILL_REQUEST_INTERVAL))
+				if ((GetTickCount64() - itr->second) < PLAYER_SKILL_REQUEST_INTERVAL_MS)
 					return SkillUseFail;
 				else
 					pCaster->m_MagicTypeCooldownList.erase(pSkill->bType[0]);
@@ -444,7 +489,7 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 			{
 				itr = pCaster->m_MagicTypeCooldownList.find(pSkill->bType[1]);
 
-				if ((float(UNIXTIME - itr->second) < PLAYER_SKILL_REQUEST_INTERVAL))
+				if ((GetTickCount64() - itr->second) < PLAYER_SKILL_REQUEST_INTERVAL_MS)
 					return SkillUseFail;
 				else
 					pCaster->m_MagicTypeCooldownList.erase(pSkill->bType[1]);
@@ -983,11 +1028,22 @@ bool MagicInstance::IsAvailable()
 		modulator = pSkill->sSkill % 10;     // Hacking prevention!
 		if( modulator != 0 ) {	
 			Class = pSkill->sSkill / 10;
-			if(Class != TO_USER(pSkillCaster)->GetClass()) goto fail_return;
-			if((pSkill->sSkillLevel > TO_USER(pSkillCaster)->m_bstrSkill[modulator]) && TO_USER(pSkillCaster)->GetFame() != COMMAND_CAPTAIN) goto fail_return;
+			if(Class != TO_USER(pSkillCaster)->GetClass())
+			{
+				m_szFailReason = string_format("skill %u belongs to class %u, caster class is %u", pSkill->iNum, (uint32_t)Class, (uint32_t)TO_USER(pSkillCaster)->GetClass());
+				goto fail_return;
+			}
+			if((pSkill->sSkillLevel > TO_USER(pSkillCaster)->m_bstrSkill[modulator]) && TO_USER(pSkillCaster)->GetFame() != COMMAND_CAPTAIN)
+			{
+				m_szFailReason = string_format("skill %u needs %u points in tree %u, caster has %u", pSkill->iNum, (uint32_t)pSkill->sSkillLevel, (uint32_t)modulator, (uint32_t)TO_USER(pSkillCaster)->m_bstrSkill[modulator]);
+				goto fail_return;
+			}
 		}
 		else if (pSkill->sSkillLevel > pSkillCaster->GetLevel()) 
+		{
+			m_szFailReason = string_format("skill %u needs level %u, caster is level %u", pSkill->iNum, (uint32_t)pSkill->sSkillLevel, (uint32_t)pSkillCaster->GetLevel());
 			goto fail_return;
+		}
 
 		if (pSkill->bType[0] == 1) 
 		{
@@ -1080,6 +1136,8 @@ bool MagicInstance::IsAvailable()
 	return true;
 
 fail_return: 
+	if (m_szFailReason.empty())
+		m_szFailReason = string_format("skill %u failed a requirement (target, moral, weapon, item, range or cooldown)", nSkillID);
 	SendSkillFailed();
 
 	return false;

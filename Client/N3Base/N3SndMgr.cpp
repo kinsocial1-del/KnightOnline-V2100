@@ -5,6 +5,7 @@
 #include "N3SndObj.h"
 #include "N3SndObjStream.h"
 #include "N3Base.h"
+#include "LogWriter.h"
 
 #ifdef _DEBUG
 #undef THIS_FILE
@@ -33,8 +34,15 @@ void CN3SndMgr::Init(HWND hWnd)
 {
 	Release();
 	m_bSndEnable = CN3SndObj::StaticInit(hWnd);
+	if (::GetFileAttributesA("Data\\sound.tbl") == INVALID_FILE_ATTRIBUTES)
+	{
+		CLogWriter::Write("sound table: absent, sound effects disabled");
+		m_bSndEnable = false;
+		return;
+	}
 	m_Tbl_Source.LoadFromFile("Data\\sound.tbl");
 }
+
 
 CN3SndObj* CN3SndMgr::CreateObj(int iID, e_SndType eType)
 {

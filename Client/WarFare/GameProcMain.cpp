@@ -63,6 +63,7 @@
 #include <exception>
 #include <dbghelp.h>
 #pragma comment(lib, "dbghelp.lib")
+#include "../Server/shared/CrashHandler.h"
 
 #include "N3WorldManager.h"
 
@@ -398,6 +399,7 @@ namespace
 			CLogWriter::Write("!!! terminate without an active exception");
 		}
 		LogCallStack("terminate");
+		KoCrash::WriteDump(NULL, "std::terminate");
 		::TerminateProcess(::GetCurrentProcess(), 3);
 	}
 
@@ -409,6 +411,7 @@ namespace
 			pszFunction ? pszFunction : L"(null)",
 			pszFile ? pszFile : L"(null)", uLine);
 		LogCallStack("invalid parameter");
+		KoCrash::WriteDump(NULL, "invalid CRT parameter");
 		::TerminateProcess(::GetCurrentProcess(), 4);
 	}
 
@@ -498,7 +501,9 @@ namespace
 			CLogWriter::Write("  --- access violation, touched %p",
 				(void*)pInfo->ExceptionRecord->ExceptionInformation[1]);
 		LogFaultStack(pInfo);
-		return EXCEPTION_CONTINUE_SEARCH;
+		// One dump per crash: WER is the fallback only if this write failed.
+		return KoCrash::WriteDump(pInfo, "unhandled exception")
+			? EXCEPTION_EXECUTE_HANDLER : EXCEPTION_CONTINUE_SEARCH;
 	}
 }
 
@@ -3011,11 +3016,14 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 		pNPC->InitChr(pLooks);	// 관절 세팅..
 		pNPC->ScaleSet(iScale / 100.0f);
 
-		std::string szPartFN;
-		e_PartPosition eParts[6] = { PART_POS_UPPER, PART_POS_LOWER, PART_POS_FACE, PART_POS_HANDS, PART_POS_FEET, PART_POS_HAIR_HELMET };
-		for(int i = 0; i < 6; i++)
+		if(!pNPC->IsChrFileLoaded())
 		{
-			pNPC->PartSet(eParts[i], pLooks->szPartFNs[eParts[i]], NULL, NULL);
+			std::string szPartFN;
+			e_PartPosition eParts[6] = { PART_POS_UPPER, PART_POS_LOWER, PART_POS_FACE, PART_POS_HANDS, PART_POS_FEET, PART_POS_HAIR_HELMET };
+			for(int i = 0; i < 6; i++)
+			{
+				pNPC->PartSet(eParts[i], pLooks->szPartFNs[eParts[i]], NULL, NULL);
+			}
 		}
 
 		if(iItemID0)
@@ -3472,7 +3480,7 @@ bool CGameProcMain::MsgRecv_ItemMove(Packet& pkt)
 	}
 
 	m_pUIInventory->ReceiveResultFromServer(bResult);
-	printf("Init Inv Move Res %d \n", (int)bResult);
+	CLogWriter::Write("item move result: %d", (int)bResult);
 
 	return true;
 }
@@ -5581,9 +5589,22 @@ void CGameProcMain::MsgRecv_SkillChange(Packet& pkt)
 	int iType	= pkt.read<uint8_t>();
 	int iValue	= pkt.read<uint8_t>();
 
+	if (m_pUISkillTreeDlg == NULL)
+	{
+		CLogWriter::Write("[SKILL] server refused type=%d value=%d but the skill tree is not ready", iType, iValue);
+		return;
+	}
+
+	if (iType < 0 || iType >= MAX_SKILL_FROM_SERVER)
+	{
+		CLogWriter::Write("[SKILL] server refused invalid type=%d value=%d", iType, iValue);
+		return;
+	}
+
 	m_pUISkillTreeDlg->m_iSkillInfo[iType] = iValue;
 	m_pUISkillTreeDlg->m_iSkillInfo[0]++;
-	m_pUISkillTreeDlg->InitIconUpdate();		
+	CLogWriter::Write("[SKILL] server refused type=%d value=%d free=%d", iType, iValue, m_pUISkillTreeDlg->m_iSkillInfo[0]);
+	m_pUISkillTreeDlg->InitIconUpdate();
 }
 
 void CGameProcMain::MsgRecv_MagicProcess(Packet& pkt)
@@ -5733,7 +5754,9 @@ void CGameProcMain::MsgRecv_ObjectEvent(Packet& pkt)
 	}
 	else
 	{
-		__ASSERT(0, "Unknown Object Event");
+		// Newer server events (anvil, artifact, NPC effect, warp gate) have
+		// no client handler in this build. The server already applied them.
+		CLogWriter::Write("object event: ignored type %d", iType);
 	}
 }
 

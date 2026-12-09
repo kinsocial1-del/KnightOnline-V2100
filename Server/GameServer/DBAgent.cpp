@@ -78,14 +78,7 @@ void CDBAgent::ReportSQLError(OdbcError *pError)
 		time.GetDay(),time.GetMonth(),time.GetYear(),time.GetHour(),time.GetMinute(),time.GetSecond(),
 		pError->Source.c_str(), (m_GameDB != nullptr ? m_GameDB->GetLastSQL() : tstring()).c_str(), pError->ExtendedErrorMessage.c_str(), pError->ErrorMessage.c_str());
 
-	Guard lock(m_lock);
-	FILE *fp = fopen("./Logs/GameServer.log", "a");
-	if (fp != nullptr)
-	{
-		fwrite(errorMessage.c_str(), errorMessage.length(), 1, fp);
-		fclose(fp);
-	}
-
+	ServerLog::Write(ServerLog::Error, "[DB] %s", errorMessage.c_str());
 	TRACE("Database error: %s\n", errorMessage.c_str());
 	delete pError;
 }
@@ -102,14 +95,7 @@ namespace
 		_vsnprintf(szBuffer, sizeof(szBuffer), pszFormat, args);
 		va_end(args);
 
-		printf("[DB] %s\n", szBuffer);
-
-		FILE * pFile = fopen("./Logs/GameServer.log", "a");
-		if (pFile != nullptr)
-		{
-			fprintf(pFile, "[ DB ] %s\n", szBuffer);
-			fclose(pFile);
-		}
+		ServerLog::Write(ServerLog::Info, "[DB] %s", szBuffer);
 	}
 
 	// Runs one statement for the character load/save path and, on failure, logs the

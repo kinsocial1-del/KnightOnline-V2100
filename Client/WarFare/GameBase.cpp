@@ -51,7 +51,7 @@ void CGameBase::StaticMemberInit()
 	szFN = "Data\\Texts" + szLangTail;		file_Tbl_Texts.LoadFromFile(szFN.c_str());
 	szFN = "Data\\Zones.tbl";				file_Tbl_Zones.LoadFromFile(szFN.c_str());
 	szFN = "Data\\UIs" + szLangTail;		file_Tbl_UI.LoadFromFile(szFN.c_str());
-	szFN = "Data\\UPC_DefaultLooks.tbl";	s_pTbl_UPC_Looks.LoadFromFile(szFN.c_str());	
+	szFN = "Data\\UPC_DefaultLooks_us.tbl";	s_pTbl_UPC_Looks.LoadFromFile(szFN.c_str());	
 	szFN = "Data\\Item_Org" + szLangTail;	s_pTbl_Items_Basic.LoadFromFile(szFN.c_str());
 
 	szFN = "Data\\Quest_Menu" + szLangTail;	s_pTbl_QuestMenu.LoadFromFile(szFN.c_str());	
@@ -345,8 +345,11 @@ bool CGameBase::GetTextByItemClass(e_ItemClass eItemClass, std::string& szText)
 		case ITEM_CLASS_ARMOR_PRIEST:
 			::_LoadStringFromResource(IDS_ITEM_CLASS_ARMOR_PRIEST, szText); 
 			break; 
+		case ITEM_CLASS_ETC:
+			::_LoadStringFromResource(IDS_ITEM_CLASS_ETC, szText);
+			break;
 		default:
-			__ASSERT(0, "Invalid Item Class"); szText = "Unknonw Item Class";
+			szText = "Unknown Item Class";
 			return false;
 	}
 
@@ -559,7 +562,10 @@ e_ItemType CGameBase::MakeResrcFileNameForUPC(__TABLE_ITEM_BASIC* pItem, std::st
 	}
 	else
 	{
-		__ASSERT(0, "Invalid Item Position");
+		// Items from newer data sets use positions this client does not render
+		// (costumes, pets, wings). Keep the icon and skip the 3D resource.
+		eType = ITEM_TYPE_ICONONLY;
+		szExt = ".dxt";
 	}
 
 	std::vector<char> buffer(256, NULL);
