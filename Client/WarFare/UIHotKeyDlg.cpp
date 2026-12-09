@@ -895,23 +895,45 @@ void CUIHotKeyDlg::DisplayCountStr(__IconItemSkill* spSkill)
 	char pszDesc[256];
 
 	int iIndex = GetCountCurPageIndex(spSkill);
-	if (iIndex != -1 && m_pCountStr[iIndex] != NULL)
+	if (iIndex == -1 || m_pCountStr[iIndex] == NULL)
 	{
-		if (!m_pCountStr[iIndex]->IsVisible())	
-			m_pCountStr[iIndex]->SetVisible(true);
-		sprintf(pszDesc, "%d", CGameProcedure::s_pProcMain->m_pUIInventory->GetCountInInvByID(spSkill->pSkill->dwExhaustItem));
-		m_pCountStr[iIndex]->SetString(pszDesc);
-		m_pCountStr[iIndex]->Render();
-	}
-	else if (iIndex != -1)
-	{
-		static bool bLogged = false;
-		if (!bLogged)
+		if (iIndex != -1)
 		{
-			CLogWriter::Write("ERROR-> CUIHotKeyDlg::DisplayCountStr: count control for slot %d is missing", iIndex);
-			bLogged = true;
+			static bool bLogged = false;
+			if (!bLogged)
+			{
+				CLogWriter::Write("ERROR-> CUIHotKeyDlg::DisplayCountStr: count control for slot %d is missing", iIndex);
+				bLogged = true;
+			}
 		}
+		return;
 	}
+
+	CMagicSkillMng* pMng = NULL;
+	if (CGameProcedure::s_pProcMain)
+		pMng = CGameProcedure::s_pProcMain->m_pMagicSkillMng;
+
+	float fRecast = pMng ? pMng->GetRecastRemaining(spSkill->pSkill->SkllNum) : 0.0f;
+	if (fRecast > 0.0f)
+	{
+		// Round up: the icon must not show 0 while the skill is still blocked.
+		sprintf(pszDesc, "%d", (int)(fRecast + 0.999f));
+	}
+	else if (spSkill->pSkill->dwExhaustItem > 0
+		&& CGameProcedure::s_pProcMain
+		&& CGameProcedure::s_pProcMain->m_pUIInventory)
+	{
+		sprintf(pszDesc, "%d", CGameProcedure::s_pProcMain->m_pUIInventory->GetCountInInvByID(spSkill->pSkill->dwExhaustItem));
+	}
+	else
+	{
+		return;	// nothing to show; DisableCountStrDisplay already hid it
+	}
+
+	if (!m_pCountStr[iIndex]->IsVisible())	
+		m_pCountStr[iIndex]->SetVisible(true);
+	m_pCountStr[iIndex]->SetString(pszDesc);
+	m_pCountStr[iIndex]->Render();
 }
 
 void CUIHotKeyDlg::DisableCountStrDisplay()
@@ -936,9 +958,10 @@ int CUIHotKeyDlg::GetTooltipCurPageIndex(__IconItemSkill* pSkill)
 
 int CUIHotKeyDlg::GetCountCurPageIndex(__IconItemSkill* spSkill)
 {
-	if(spSkill->pSkill->dwExhaustItem <= 0)
+	if(spSkill == NULL || spSkill->pSkill == NULL)
 		return -1;
 
+	// Every slot can show a string now: item count or cooldown seconds.
 	return GetTooltipCurPageIndex(spSkill);
 }
 

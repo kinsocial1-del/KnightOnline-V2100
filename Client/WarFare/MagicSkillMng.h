@@ -68,6 +68,11 @@ public:
 	//recast time, one entry per skill id...
 	std::map<uint32_t, float>	m_RecastTimes;
 	float					m_fDelay;
+
+	// One press that arrives during a combo is kept and sent when it ends.
+	uint32_t				m_dwQueuedSkillID;
+	int						m_iQueuedTarget;
+	float					m_fQueuedTime;
 		
 	//related region magic...
 	uint32_t				m_dwRegionMagicState;	
@@ -118,6 +123,7 @@ public:
 	bool	IsPositiveMagic(uint32_t dwMagicID);
 	bool	IsCasting();
 	bool	IsOnCooldown(uint32_t dwSkillID) const;
+	float	GetRecastRemaining(uint32_t dwSkillID) const;
 	bool	IsSkillReady(_TB_TABLE_UPC_SKILL* pSkill);
 	uint32_t	GetMagicID(int idx);
 		

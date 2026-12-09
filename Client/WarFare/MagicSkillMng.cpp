@@ -98,6 +98,10 @@ void CMagicSkillMng::Init()
 	m_RecastTimes.clear();
 	m_fDelay = 0.0f;
 
+	m_dwQueuedSkillID = 0;
+	m_iQueuedTarget = -1;
+	m_fQueuedTime = 0.0f;
+
 	m_dwRegionMagicState = 0;
 
 	InitType4();
@@ -1168,7 +1172,20 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 
 	if(pSkill->iSelfAnimID1 >= 0)
 	{
-		if(IsCasting() || bOnRecast) return false;
+		if(bOnRecast) return false;
+		if(IsCasting())
+		{
+			// The icon is grey only for its own recast, so a press during the
+			// ~1.2 s combo must not be lost. Keep one press and send it when
+			// the animation ends.
+			if(m_iCurrStep > 0 && (int)pSkill->SkllNum != m_iComboSkillID && m_dwQueuedSkillID == 0)
+			{
+				m_dwQueuedSkillID = pSkill->SkllNum;
+				m_iQueuedTarget = iTargetID;
+				m_fQueuedTime = 0.0f;
+			}
+			return false;
+		}
 	}
 	else
 	{
@@ -1659,6 +1676,23 @@ void CMagicSkillMng::Tick()
 		ProcessCombo();
 	}
 	ProcessCasting();
+
+	if(m_dwQueuedSkillID != 0)
+	{
+		m_fQueuedTime += CN3Base::s_fSecPerFrm;
+		if(m_fQueuedTime > 1.5f)
+		{
+			m_dwQueuedSkillID = 0;	// stale press, drop it
+		}
+		else if(!IsCasting())
+		{
+			_TB_TABLE_UPC_SKILL* pQueued = file_Tbl_Skill.Find(m_dwQueuedSkillID);
+			int iTarget = m_iQueuedTarget;
+			m_dwQueuedSkillID = 0;
+			if(pQueued) MsgSend_MagicProcess(iTarget, pQueued);
+		}
+	}
+
 	//TRACE("skillmagic tick state : %d time %.2f\n", s_pPlayer->State(), CN3Base::TimeGet());
 
 	if(m_dwRegionMagicState==2)
@@ -1951,12 +1985,24 @@ bool CMagicSkillMng::IsOnCooldown(uint32_t dwSkillID) const
 	return (it != m_RecastTimes.end() && it->second > 0.0f);
 }
 
+float CMagicSkillMng::GetRecastRemaining(uint32_t dwSkillID) const
+{
+	std::map<uint32_t, float>::const_iterator it = m_RecastTimes.find(dwSkillID);
+	if(it == m_RecastTimes.end() || it->second <= 0.0f) return 0.0f;
+	return it->second;
+}
+
 bool CMagicSkillMng::IsSkillReady(_TB_TABLE_UPC_SKILL* pSkill)
 {
 	if(!pSkill) return false;
 	if(IsOnCooldown(pSkill->SkllNum)) return false;
-	if(pSkill->iSelfAnimID1 >= 0) return !IsCasting();
-	return (m_dwCastingStateNonAction == 0);
+
+	// Only the skill that is being cast is grey. A cast or combo must not
+	// darken every other hotkey: each icon shows its own recast.
+	if(m_iCurrStep > 0 && m_iComboSkillID == (int)pSkill->SkllNum) return false;
+	if(s_pPlayer && s_pPlayer->m_dwMagicID == pSkill->SkllNum) return false;
+	if(m_dwCastingStateNonAction != 0 && m_dwNonActionMagicID == pSkill->SkllNum) return false;
+	return true;
 }
 
 void CMagicSkillMng::ProcessCombo()
