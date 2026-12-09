@@ -1,0 +1,6 @@
+
+CREATE PROCEDURE [dbo].[LOAD_PREMIUM_SERVICE_USER]
+@strAccountID char(20)
+AS
+
+SELECT bInUse, strPremium FROM ACCOUNT_PREMIUM WHERE strAccountID = @strAccountID

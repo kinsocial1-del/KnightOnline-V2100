@@ -1,0 +1,23 @@
+# Build output
+bin/
+Debug/
+Release/
+*.obj
+*.pch
+*.pdb
+*.ilk
+*.exp
+*.lib
+*.tlog
+*.idb
+*.ipch
+*.sdf
+*.suo
+*.user
+.vs/
+
+# Runtime logs and temp
+*.log
+Logs/
+KnightOnlineLog.txt
+.tmpfix/
