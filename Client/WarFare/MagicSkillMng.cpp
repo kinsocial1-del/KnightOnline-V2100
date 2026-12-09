@@ -294,10 +294,11 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 		if(pSkill->dw1stTableType==2 || pSkill->dw2ndTableType==2)
 		{
 			__TABLE_UPC_SKILL_TYPE_2* pType2 = m_pTbl_Type_2->Find(pSkill->SkllNum);
-			if (!pType2)
-				return false;
-
-			if(NumItem < pType2->iNumArrow)
+			// Skill_Magic_2.tbl may not be installed; without it there is no
+			// arrow requirement to check, but a null pType2 must not crash.
+			// Keep this rule equal to CheckValidCondition, or the hotbar greys
+			// a skill that the cast path allows.
+			if(pType2 && NumItem < pType2->iNumArrow)
 			{
 				CLogWriter::Write("[SKILL] can-use %d %s refused: needs %d arrows, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pType2->iNumArrow, NumItem);
 				return false;
@@ -1781,10 +1782,9 @@ void CMagicSkillMng::SuccessCast(_TB_TABLE_UPC_SKILL* pSkill, CPlayerBase* pTarg
 		sprintf(szBuff, szFmt.c_str(), pSkill->szName.c_str());
 		m_pGameProcMain->MsgOutput(szBuff, 0xffffff00);
 		
-		uint8_t byBuff[32];
-		int iOffset=0;
-		//CAPISocket::MP_AddByte(byBuff, iOffset, (uint8_t)WIZ_MAGIC_PROCESS);
-		//CAPISocket::MP_AddByte(byBuff, iOffset, (uint8_t)N3_SP_MAGIC_EFFECTING);
+		// Reuse the buffer that already holds WIZ_MAGIC_PROCESS and
+		// N3_SP_MAGIC_EFFECTING. A second local buffer without the header
+		// produced a packet the server cannot parse.
 		CAPISocket::MP_AddDword(byBuff, iOffset, (int)pSkill->SkllNum);
 		CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)s_pPlayer->IDNumber());
 		CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)m_iTarget);
