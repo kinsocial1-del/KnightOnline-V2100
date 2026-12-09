@@ -1172,11 +1172,6 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 	else
 	{
 		if( m_dwCastingStateNonAction != 0 || bOnRecast ) return false;
-
-		m_dwCastingStateNonAction = 0;
-		m_fCastTimeNonAction = 0.0f;
-		m_dwNonActionMagicID = 0;
-		m_iNonActionMagicTarget = -1;
 	}
 	
 	CLogWriter::Write("[SKILL] send %d %s target=%d", pSkill->SkllNum, pSkill->szEngName.c_str(), iTargetID);
@@ -1528,6 +1523,8 @@ void CMagicSkillMng::StartSkillMagicAtTargetPacket(_TB_TABLE_UPC_SKILL* pSkill, 
 		m_fComboTime = 0.0f;
 		m_iTarget = TargetID;
 		m_iComboSkillID = pSkill->SkllNum;
+		// Start the cooldown now: this is where the server starts its own.
+		SetRecast(pSkill);
 
 		for(int i=0;i<iCombo;i++)
 		{
@@ -1754,6 +1751,10 @@ void CMagicSkillMng::SuccessCast(_TB_TABLE_UPC_SKILL* pSkill, CPlayerBase* pTarg
 		__TABLE_UPC_SKILL_TYPE_1* pType1 = m_pTbl_Type_1->Find(pSkill->SkllNum);
 		if(!pType1) return;
 
+		// The cast is complete and the effecting packet goes out below, so the
+		// cooldown starts here, like the server's m_CoolDownList insert.
+		SetRecast(pSkill);
+
 		s_pPlayer->RotateTo(pTarget);
 		s_pPlayer->m_iSkillStep = 1;
 		m_iCurrStep = 1;
@@ -1964,8 +1965,6 @@ void CMagicSkillMng::ProcessCombo()
 	{
 		if(m_iCurrStep==m_iNumStep)
 		{
-			_TB_TABLE_UPC_SKILL* pSkill = file_Tbl_Skill.Find(m_iComboSkillID);
-			SetRecast(pSkill);
 			m_iCurrStep = -1;
 			s_pPlayer->m_iSkillStep = -1;
 			m_iNumStep = 0;			
@@ -2033,25 +2032,12 @@ void CMagicSkillMng::MsgRecv_Casting(Packet& pkt)
 	//if(iSourceID<0) return;
 	if(iSourceID<0 || iSourceID==s_pPlayer->IDNumber()) return;
 	
-	__Vector3	vTargetPos;
-	if(iTargetID == -1) vTargetPos.Set((float)Data[0], (float)Data[1], (float)Data[2]);
-	
 	CPlayerBase* pPlayer = m_pGameProcMain->CharacterGetByID(iSourceID, true);
 	if(!pPlayer) return;
 
 	_TB_TABLE_UPC_SKILL* pSkill = file_Tbl_Skill.Find(dwMagicID);
 	if(!pSkill) return;
 
-	if(iSourceID==s_pPlayer->IDNumber())
-	{
-		m_pGameProcMain->CommandSitDown(false, false);
-		
-		s_pPlayer->m_dwMagicID = dwMagicID;
-		s_pPlayer->m_fCastingTime = 0.0f;
-		m_iTarget = iTargetID;
-		m_vTargetPos = vTargetPos;
-	}
-	
 	if( s_pOPMgr->NPCGetByID(iSourceID, true) )
 	{
 		pPlayer->RotateTo((CPlayerBase*)s_pPlayer);

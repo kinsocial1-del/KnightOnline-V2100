@@ -617,7 +617,7 @@ void CGameProcedure::StaticMemberRelease()
 	delete s_pProcOption; s_pProcOption = NULL; 					
 
 	if(s_pUILoading) delete s_pUILoading; s_pUILoading = NULL;		
-	delete s_pMsgBoxMgr;
+	if(s_pMsgBoxMgr) delete s_pMsgBoxMgr; s_pMsgBoxMgr = NULL;
 	delete s_pUIMgr; s_pUIMgr = NULL;				
 
 	/*delete s_pIME; s_pIME = NULL;*/
@@ -640,12 +640,12 @@ void CGameProcedure::Tick()
 	POINT ptPrev = s_pLocalInput->MouseGetPosOld();
 	POINT ptCur = s_pLocalInput->MouseGetPos();
 
-	e_Nation eNation = s_pPlayer->m_InfoBase.eNation;
+	e_Nation eNation = (s_pPlayer ? s_pPlayer->m_InfoBase.eNation : NATION_ELMORAD);
 	if(dwMouseFlags & MOUSE_LBCLICK) SDL_SetCursor(((NATION_ELMORAD == eNation) ? s_hCursorClick1 : s_hCursorClick));
 	else if(dwMouseFlags & MOUSE_LBCLICKED) SDL_SetCursor(((NATION_ELMORAD == eNation) ? s_hCursorNormal1 : s_hCursorNormal));
 	if(dwMouseFlags & MOUSE_RBCLICKED)
 	{
-		if(s_pPlayer->m_bAttackContinous && s_pProcActive == s_pProcMain)
+		if(s_pPlayer && s_pPlayer->m_bAttackContinous && s_pProcActive == s_pProcMain)
 			SDL_SetCursor(s_hCursorAttack);
 		else
 			SDL_SetCursor(((NATION_ELMORAD == eNation) ? s_hCursorNormal1 : s_hCursorNormal));
@@ -674,12 +674,11 @@ void CGameProcedure::Tick()
 		SYSTEMTIME st;
 		::GetLocalTime(&st);
 		char szFN[128] = "";
-		sprintf(szFN, "%d_%d_%d_%d.%d.%d.jpg", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
 		sprintf(szFN, "%d_%d_%d_%d.%d.%d.ksc", st.wYear, st.wMonth, st.wDay, st.wHour, st.wMinute, st.wSecond);
 		this->CaptureScreenAndSaveToFile(szFN);
 	}
 
-	while (!s_pSocket->m_qRecvPkt.empty())
+	while (s_pSocket && !s_pSocket->m_qRecvPkt.empty())
 	{
 		auto pkt = s_pSocket->m_qRecvPkt.front();
 
@@ -690,7 +689,7 @@ void CGameProcedure::Tick()
 		s_pSocket->m_qRecvPkt.pop();
 	}
 
-	while (!s_pSocketSub->m_qRecvPkt.empty())
+	while (s_pSocketSub && !s_pSocketSub->m_qRecvPkt.empty())
 	{
 		auto pkt = s_pSocketSub->m_qRecvPkt.front();
 		if (!ProcessPacket(*pkt))
@@ -1210,6 +1209,13 @@ void CGameProcedure::MsgRecv_CompressedPacket(Packet& pkt)
 	uint16_t originalLength = pkt.read<uint16_t>();
 	uint32_t crc = pkt.read<uint32_t>();
 
+	if(pkt.rpos() > pkt.size() || (pkt.size() - pkt.rpos()) < compressedLength)
+	{
+		CLogWriter::Write("MsgRecv_CompressedPacket - short packet: need %d compressed bytes, have %d",
+			(int)compressedLength, (int)(pkt.rpos() > pkt.size() ? 0 : pkt.size() - pkt.rpos()));
+		return;
+	}
+
 	uint8_t * decompressedBuffer = Compression::DecompressWithCRC32(pkt.contents() + pkt.rpos(), compressedLength, originalLength, crc);
 	if (decompressedBuffer == NULL)
 		return;
@@ -1276,15 +1282,16 @@ bool CGameProcedure::MsgRecv_CharacterSelect(Packet& pkt) // virtual
 		// Zones.tbl is keyed by the plain id, so scaling it made InitZone look up
 		// zone 210 and fail with "can't find zone data". Only scale it when the
 		// table does not know the plain id.
-		int iZonePrev = s_pPlayer->m_InfoExt.iZoneCur = iZoneCur;
+		int iZoneWire = iZoneCur;
 		if(CGameBase::file_Tbl_Zones.Find(iZoneCur) == NULL
 			&& CGameBase::file_Tbl_Zones.Find(10*iZoneCur) != NULL)
 		{
-			iZonePrev = s_pPlayer->m_InfoExt.iZoneCur = 10*iZoneCur;
+			iZoneCur = 10*iZoneCur;
 		}
+		s_pPlayer->m_InfoExt.iZoneCur = iZoneCur;
 		s_pPlayer->PositionSet(__Vector3(fX, fY, fZ), true);
 
-		CLogWriter::Write("MsgRecv_CharacterSelect - name(%s) zone(%d -> %d)", s_pPlayer->m_InfoBase.szID.c_str(), iZonePrev, iZoneCur);
+		CLogWriter::Write("MsgRecv_CharacterSelect - name(%s) zone(%d -> %d)", s_pPlayer->m_InfoBase.szID.c_str(), iZoneWire, iZoneCur);
 		return true;
 	}
 	else 
@@ -1292,9 +1299,6 @@ bool CGameProcedure::MsgRecv_CharacterSelect(Packet& pkt) // virtual
 		CLogWriter::Write("MsgRecv_CharacterSelect - failed(%d)", iResult);
 		return false;
 	}
-
-	if(iResult) return true;
-	else return false;
 }
 
 void CGameProcedure::ProcessUIKeyInput(bool bEnable)
