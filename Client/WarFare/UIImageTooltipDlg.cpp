@@ -198,13 +198,13 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 			if ( spItem->pItemBasic->szName == szStr )
 			{
 				sprintf(szBuff, "%d  %s", spItem->iCount, spItem->pItemBasic->szName.c_str());
-				// µ·ÀÌ¸é Èò»ö..
+				// ï¿½ï¿½ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½..
 				m_pStr[iIndex]->SetColor(m_CWhite);
 				m_pstdstr[iIndex] = szBuff;
 				iIndex++;			
 
 				for( int i = iIndex; i < MAX_TOOLTIP_COUNT; i++ )
-					m_pstdstr[iIndex] = "";
+					m_pstdstr[i] = "";
 
 				return iIndex;	
 			}
@@ -256,11 +256,44 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 		iIndex++;
 
+		// The panel holds 30 lines and the bonus lists can push the requirement
+		// lines at the end out of view. Put a short requirement line under the
+		// name so the player always sees what the item needs.
+		{
+			struct __REQ_LINE { int iNeed; int iHave; const char* pszName; };
+			__REQ_LINE reqs[6] =
+			{
+				{ spItem->pItemBasic->cNeedLevel + spItem->pItemExt->siNeedLevel, CGameBase::s_pPlayer->m_InfoBase.iLevel, "Lv" },
+				{ spItem->pItemBasic->byNeedStrength + spItem->pItemExt->siNeedStrength, pInfoExt->iStrength, "Str" },
+				{ spItem->pItemBasic->byNeedStamina + spItem->pItemExt->siNeedStamina, pInfoExt->iStamina, "Health" },
+				{ spItem->pItemBasic->byNeedDexterity + spItem->pItemExt->siNeedDexterity, pInfoExt->iDexterity, "Dex" },
+				{ spItem->pItemBasic->byNeedInteli + spItem->pItemExt->siNeedInteli, pInfoExt->iIntelligence, "Int" },
+				{ spItem->pItemBasic->byNeedMagicAttack + spItem->pItemExt->siNeedMagicAttack, pInfoExt->iMagicAttak, "Magic Power" },
+			};
+
+			char szReq[192] = "";
+			bool bReqMet = true;
+			for(int i = 0; i < 6; i++)
+			{
+				if(reqs[i].iNeed < (i == 0 ? 2 : 1)) continue;
+				sprintf(szReq + strlen(szReq), "%s%s %d", szReq[0] ? "  " : "", reqs[i].pszName, reqs[i].iNeed);
+				if(reqs[i].iHave < reqs[i].iNeed) bReqMet = false;
+			}
+
+			if(szReq[0])
+			{
+				m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
+				m_pStr[iIndex]->SetColor(bReqMet ? m_CWhite : m_CRed);
+				m_pstdstr[iIndex] = "Required: " + std::string(szReq);
+				iIndex++;
+			}
+		}
+
 		if ( (spItem->pItemBasic->byContable != UIITEM_TYPE_COUNTABLE) && (spItem->pItemBasic->byContable != UIITEM_TYPE_COUNTABLE_SMALL) )
 		{
 			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNCENTER);
 			e_ItemClass eIC = (e_ItemClass)(spItem->pItemBasic->byClass);
-			CGameProcedure::GetTextByItemClass(eIC, szString); // ¾ÆÀÌÅÛ Á¾·ù¿¡ µû¶ó ¹®ÀÚ¿­ ¸¸µé±â..
+			CGameProcedure::GetTextByItemClass(eIC, szString); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ú¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
 			m_pStr[iIndex]->SetColor(m_CWhite);
 			m_pstdstr[iIndex] = szString;
 			iIndex++;
@@ -272,7 +305,7 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		if (eRace != RACE_ALL && CGameProcedure::GetTextByRace(eRace, szString))
 		{
 			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNCENTER);
-			CGameProcedure::GetTextByRace(eRace, szString); // ¾ÆÀÌÅÛÀ» Âû¼ö ÀÖ´Â Á¾Á·¿¡ µû¸¥ ¹®ÀÚ¿­ ¸¸µé±â.
+			CGameProcedure::GetTextByRace(eRace, szString); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ú¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.
 			if (SetTooltipTextColor(CGameBase::s_pPlayer->m_InfoBase.eRace, eRace))
 				m_pStr[iIndex]->SetColor(m_CWhite);
 			else
@@ -286,7 +319,7 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		{
 			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNCENTER);
 			e_Class eClass = (e_Class)spItem->pItemBasic->byNeedClass;
-			CGameProcedure::GetTextByClass(eClass, szString); // ¾ÆÀÌÅÛÀ» Âû¼ö ÀÖ´Â Á¾Á·¿¡ µû¸¥ ¹®ÀÚ¿­ ¸¸µé±â.
+			CGameProcedure::GetTextByClass(eClass, szString); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ú¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.
 
 			switch (eClass)
 			{
@@ -507,7 +540,7 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 		ERROR_EXCEPTION
 
-		// °ø°Ý½Ã°£ °¨¼Ò ¾ø¾îÁü..
+		// ï¿½ï¿½ï¿½Ý½Ã°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 
 		if (spItem->pItemBasic->siAttackRange != 0)
 		{
@@ -648,7 +681,7 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 		ERROR_EXCEPTION
 
-		if( spItem->pItemExt->byDamageFire != 0)	// È­¿°¼Ó¼º
+		if( spItem->pItemExt->byDamageFire != 0)	// È­ï¿½ï¿½ï¿½Ó¼ï¿½
 		{
 			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
 			::_LoadStringFromResource(IDS_TOOLTIP_ATTRMAGIC1, szStr);
@@ -1085,7 +1118,7 @@ exceptions:;
 			m_pstdstr[iIndex] = "";
 	}
 
-	return iIndex;	// ÀÓ½Ã..	¹Ýµå½Ã 1º¸´Ù Å©´Ù..
+	return iIndex;	// ï¿½Ó½ï¿½..	ï¿½Ýµï¿½ï¿½ 1ï¿½ï¿½ï¿½ï¿½ Å©ï¿½ï¿½..
 }
 
 void CUIImageTooltipDlg::DisplayTooltipsEnable(int xpos, int ypos, __IconItemSkill* spItem, bool bPrice, bool bBuy)
