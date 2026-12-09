@@ -175,6 +175,7 @@ uint32_t CN3UIWndBase::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POI
 	{
 		// 인벤토리 윈도우이고 상거래 중이면..
 		if ( (UIType() == UI_TYPE_ICON_MANAGER) && (m_eUIWnd == UIWND_INVENTORY) 
+			&& CGameProcedure::s_pProcMain && CGameProcedure::s_pProcMain->m_pUITransactionDlg
 			&& (CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible()) )
 			return dwRet;
 		SetState(UI_STATE_COMMON_MOVE);

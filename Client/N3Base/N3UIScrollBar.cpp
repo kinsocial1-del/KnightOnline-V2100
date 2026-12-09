@@ -75,7 +75,7 @@ bool CN3UIScrollBar::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 	}
 	else if (UIMSG_BUTTON_CLICK == dwMsg)
 	{
-		if (m_pTrackBarRef)
+		if (m_pTrackBarRef && pSender)
 		{
 			if (BTN_LEFTUP == pSender->GetReserved()) m_pTrackBarRef->SetCurrentPos(m_pTrackBarRef->GetPos()-m_iLineSize);
 			else if (BTN_RIGHTDOWN == pSender->GetReserved()) m_pTrackBarRef->SetCurrentPos(m_pTrackBarRef->GetPos()+m_iLineSize);
@@ -89,7 +89,7 @@ bool CN3UIScrollBar::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 void CN3UIScrollBar::SetStyle(uint32_t dwStyle)
 {
 	CN3UIBase::SetStyle(dwStyle);
-	if (UISTYLE_SCROLLBAR_HORIZONTAL == dwStyle)
+	if (UISTYLE_SCROLLBAR_HORIZONTAL & dwStyle)
 	{
 		if (m_pTrackBarRef) m_pTrackBarRef->SetStyle(UISTYLE_TRACKBAR_HORIZONTAL);
 	}

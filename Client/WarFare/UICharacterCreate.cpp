@@ -67,7 +67,8 @@ void CUICharacterCreate::Release()
 
 bool CUICharacterCreate::Load(HANDLE hFile)
 {
-	CN3UIBase::Load(hFile);
+	if (!CN3UIBase::Load(hFile)) return false;
+	if (CGameBase::s_pPlayer == NULL) return false;
 
 	__InfoPlayerBase* pInfoBase = &(CGameBase::s_pPlayer->m_InfoBase);
 	__InfoPlayerMySelf* pInfoExt = &(CGameBase::s_pPlayer->m_InfoExt);
@@ -162,7 +163,7 @@ bool CUICharacterCreate::Load(HANDLE hFile)
 
 	std::string szBtns[MAX_CLASS_SELECT] = { "btn_class_warrior", "btn_class_rogue", "btn_class_mage", "btn_class_priest" };
 	std::string szImgs2[MAX_CLASS_SELECT] = { "img_warrior", "img_rogue", "img_mage", "img_priest" };
-	uint32_t dwResrcID_Classes[MAX_CLASS_SELECT];
+	uint32_t dwResrcID_Classes[MAX_CLASS_SELECT] = { 0, 0, 0, 0 };
 	if(eNation == NATION_ELMORAD)
 	{
 		dwResrcID_Classes[0] = IDS_NEWCHR_EL_WARRIOR;
@@ -186,7 +187,8 @@ bool CUICharacterCreate::Load(HANDLE hFile)
 		m_pImg_Disable_Classes[i] = (CN3UIImage*)(this->GetChildByID(szImgs2[i]));	
 		__ASSERT(m_pImg_Disable_Classes[i], "m_pImg_Disable_Classes NULL UI Component!!");
 
-		::_LoadStringFromResource(dwResrcID_Classes[i], m_pBtn_Classes[i]->m_szToolTip);
+		if (m_pBtn_Classes[i])
+			::_LoadStringFromResource(dwResrcID_Classes[i], m_pBtn_Classes[i]->m_szToolTip);
 	}
 
 	RECT rc = this->GetRegion();
@@ -564,7 +566,8 @@ uint32_t CUICharacterCreate::MouseProc(uint32_t dwFlags, const POINT& ptCur, con
 		}
 	}
 
-	CN3UIBase::s_pTooltipCtrl->SetVisible(false);
+	if (CN3UIBase::s_pTooltipCtrl)
+		CN3UIBase::s_pTooltipCtrl->SetVisible(false);
 
 	return CN3UIBase::MouseProc(dwFlags, ptCur, ptOld);
 }

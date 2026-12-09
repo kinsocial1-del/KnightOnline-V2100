@@ -317,6 +317,8 @@ bool CUICmdList::UpdateCommandList(uint8_t cmdCat )
 
 bool CUICmdList::ExecuteCommand(uint8_t cmdSel) 
 {
+	if (NULL == m_pList_Cmds) return false;
+
 	std::string command;
 	m_pList_Cmds->GetString(cmdSel, command);
 

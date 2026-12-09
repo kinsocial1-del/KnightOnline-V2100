@@ -50,18 +50,20 @@ void CUITradeEditDlg::Release()
 	CN3UIBase::Release();
 }
 
-int	CUITradeEditDlg::GetQuantity() // "edit_trade" Edit Control ¿¡¼­ Á¤¼ö°ªÀ» ¾ò¿À¿Â´Ù..
+int	CUITradeEditDlg::GetQuantity() // "edit_trade" Edit Control ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Â´ï¿½..
 {
 	CN3UIEdit* pEdit = (CN3UIEdit*)this->GetChildByID("edit_trade");
 	__ASSERT(pEdit, "NULL UI Component!!");
+	if (pEdit == NULL) return 0;
 
 	return atoi(pEdit->GetString().c_str());
 }
 
-void CUITradeEditDlg::SetQuantity(int iQuantity) // "edit_trade" Edit Control ¿¡¼­ Á¤¼ö°ªÀ» ¹®ÀÚ¿­·Î ¼¼ÆÃÇÑ´Ù..
+void CUITradeEditDlg::SetQuantity(int iQuantity) // "edit_trade" Edit Control ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ú¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
 {
 	CN3UIEdit* pEdit = (CN3UIEdit*)this->GetChildByID("edit_trade");
 	__ASSERT(pEdit, "NULL UI Component!!");
+	if (pEdit == NULL) return;
 
 	char szBuff[64] = "";
 	sprintf(szBuff, "%d", iQuantity);
@@ -74,6 +76,9 @@ bool CUITradeEditDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
+		if (m_pSubProcPerTrade == NULL)
+			return false;
+
 		if(pSender->m_szID == "btn_ok")
 			m_pSubProcPerTrade->ItemCountEditOK();
 
@@ -110,6 +115,11 @@ void CUITradeEditDlg::Open(bool bCountGold)
 	int iCX, iCY;
 
 	this->SetQuantity(0);
+
+	if (CGameProcedure::s_pProcMain == NULL
+		|| CGameProcedure::s_pProcMain->m_pSubProcPerTrade == NULL
+		|| CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_pUIPerTradeDlg == NULL)
+		return;
 
 	rc = CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_pUIPerTradeDlg->GetRegion();
 	iCX = (rc.right+rc.left)/2;

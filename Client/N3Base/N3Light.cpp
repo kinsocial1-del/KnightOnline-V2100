@@ -34,9 +34,9 @@ bool CN3Light::Load(HANDLE hFile)
 	CN3Transform::Load(hFile);
 
 	DWORD dwRWC;
-	ReadFile(hFile, &m_Data, sizeof(m_Data), &dwRWC, NULL); // ¶óÀÌÆ® ¼¼ÆÃ.
+	ReadFile(hFile, &m_Data, sizeof(m_Data), &dwRWC, NULL); // ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½.
 
-	__ASSERT(m_Data.nNumber >= 0 && m_Data.nNumber < 8, "Light Loading Warning - Light ¹øÈ£°¡ ¹üÀ§¸¦ ¹þ¾î³µ½À´Ï´Ù.");
+	__ASSERT(m_Data.nNumber >= 0 && m_Data.nNumber < 8, "Light Loading Warning - Light ï¿½ï¿½È£ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½î³µï¿½ï¿½ï¿½Ï´ï¿½.");
 	
 	return true;
 }
@@ -47,7 +47,7 @@ bool CN3Light::Save(HANDLE hFile)
 	CN3Transform::Save(hFile);
 
 	DWORD dwRWC;
-	WriteFile(hFile, &m_Data, sizeof(m_Data), &dwRWC, NULL); // ¶óÀÌÆ® ¼¼ÆÃ.
+	WriteFile(hFile, &m_Data, sizeof(m_Data), &dwRWC, NULL); // ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½.
 
 	return true;
 }
@@ -63,6 +63,7 @@ void CN3Light::Tick(float fFrm)
 void CN3Light::Apply()
 {
 	__ASSERT(m_Data.nNumber >= 0 && m_Data.nNumber < 8, "Invalid Light Number");
+	if(m_Data.nNumber < 0 || m_Data.nNumber >= 8) return;
 	s_lpD3DDev->LightEnable(m_Data.nNumber, m_Data.bOn);
 	if(m_Data.bOn)
 	{

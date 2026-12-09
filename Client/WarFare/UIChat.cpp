@@ -30,6 +30,7 @@ CUIChat::CUIChat()
 	m_pBtn_PartyOrForce = NULL;
 	m_pBtn_KnightsOrGuild = NULL;
 	m_pBtn_Shout = NULL;
+	m_pBtn_Check = NULL;
 	m_pNoticeTitle = NULL;
 	m_pBtn_Fold = NULL;
 	m_pEdit = NULL;
@@ -154,6 +155,7 @@ bool CUIChat::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 	}
 	else if (dwMsg == UIMSG_SCROLLBAR_POS)
 	{
+		if (NULL == m_pScrollbar) return false;
 		int iCurLinePos = m_pScrollbar->GetCurrentPos();
 		SetTopLine(iCurLinePos);
 		return true;
@@ -162,6 +164,7 @@ bool CUIChat::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 	else if (dwMsg == UIMSG_EDIT_RETURN)
 	{													
 		CN3UIEdit* pEdit = (CN3UIEdit*)pSender;
+		if (NULL == m_pEdit) return false;
 		m_szString = m_pEdit->GetString();
 		int iStrLen = m_szString.size();
 		if (iStrLen > 0)
@@ -237,7 +240,7 @@ void CUIChat::CreateLines()
 		delete [] m_ppUILines; m_ppUILines = NULL;
 	}
 	SIZE size;
-	if (m_pChatOut && m_pChatOut->GetTextExtent("°¡", lstrlen("°¡"), &size) && size.cy>0)
+	if (m_pChatOut && m_pChatOut->GetTextExtent("ï¿½ï¿½", lstrlen("ï¿½ï¿½"), &size) && size.cy>0)
 	{
 		m_iChatLineCount = (m_rcChatOutRegion.bottom - m_rcChatOutRegion.top)/size.cy;
 	}
@@ -274,15 +277,15 @@ bool CUIChat::Load(HANDLE hFile)
 	m_pNoticeTitle	= (CN3UIString*)GetChildByID("text_notice_title");	
 	__ASSERT(m_pNoticeTitle, "NULL UI Component!!");
 
-	m_rcChatOutRegion = m_pChatOut->GetRegion();
+	if (m_pChatOut) m_rcChatOutRegion = m_pChatOut->GetRegion();
 	CreateLines();
 
-	__ASSERT(0<m_iChatLineCount,"Ã¤ÆÃÃ¢ÀÌ ³Ê¹« ÀÛ¾Æ¿ä");
+	__ASSERT(0<m_iChatLineCount,"Ã¤ï¿½ï¿½Ã¢ï¿½ï¿½ ï¿½Ê¹ï¿½ ï¿½Û¾Æ¿ï¿½");
 
 	m_pEdit = (CN3UIEdit*)GetChildByID("edit0");				
 	__ASSERT(m_pEdit, "NULL UI Component!!");
 
-	m_pEdit->SetMaxString(256);
+	if (m_pEdit) m_pEdit->SetMaxString(256);
 
 	m_pBtn_Normal			= GetChildByID("btn_normal");			__ASSERT(m_pBtn_Normal, "NULL UI Component!!");
 	m_pBtn_Private			= GetChildByID("btn_private");			__ASSERT(m_pBtn_Private, "NULL UI Component!!");
@@ -343,14 +346,14 @@ void CUIChat::AddChatMsg(e_ChatMode eCM, const std::string& szString, D3DCOLOR c
 //		break;
 //	}
 
-	// ÀÏ¹Ý ChatBuffer¿¡ ³Ö±â
+	// ï¿½Ï¹ï¿½ ChatBufferï¿½ï¿½ ï¿½Ö±ï¿½
 //	if(CHAT_BUFFER_NORMAL != eCB)
 //	{
 		__ChatInfo* pChatInfo = new __ChatInfo(szString, color);
 //		m_ChatBuffers[CHAT_BUFFER_NORMAL].push_back(pChatInfo);
 		m_ChatBuffer.push_back(pChatInfo);
-//		if (m_ChatBuffers[CHAT_BUFFER_NORMAL].size() > 255)	// 255°³°¡ ³ÑÀ¸¸é ¾Õ¿¡¼­ºÎÅÍ Áö¿ì±â
-		if (m_ChatBuffer.size() > 255)	// 255°³°¡ ³ÑÀ¸¸é ¾Õ¿¡¼­ºÎÅÍ Áö¿ì±â
+//		if (m_ChatBuffers[CHAT_BUFFER_NORMAL].size() > 255)	// 255ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Õ¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½
+		if (m_ChatBuffer.size() > 255)	// 255ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Õ¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½
 		{
 //			__ChatInfo* pTemp = m_ChatBuffers[CHAT_BUFFER_NORMAL].front();
 			__ChatInfo* pTemp = m_ChatBuffer.front();
@@ -359,29 +362,31 @@ void CUIChat::AddChatMsg(e_ChatMode eCM, const std::string& szString, D3DCOLOR c
 //			m_ChatBuffers[CHAT_BUFFER_NORMAL].pop_front();
 			m_ChatBuffer.pop_front();
 		}
-//		this->AddLineBuffer(CHAT_BUFFER_NORMAL, szString, color); // line buffer ¿¡ ³Ö±â
-		this->AddLineBuffer(szString, color); // line buffer ¿¡ ³Ö±â
+//		this->AddLineBuffer(CHAT_BUFFER_NORMAL, szString, color); // line buffer ï¿½ï¿½ ï¿½Ö±ï¿½
+		this->AddLineBuffer(szString, color); // line buffer ï¿½ï¿½ ï¿½Ö±ï¿½
 //	}
 
-	// ChatBuffer¿¡ ³Ö±â
+	// ChatBufferï¿½ï¿½ ï¿½Ö±ï¿½
 //	__ChatInfo* pChatInfo = new __ChatInfo(szString, color);
 //	m_ChatBuffers[eCB].push_back(pChatInfo);
-//	if (m_ChatBuffers[eCB].size() > 255)	// 255°³°¡ ³ÑÀ¸¸é ¾Õ¿¡¼­ºÎÅÍ Áö¿ì±â
+//	if (m_ChatBuffers[eCB].size() > 255)	// 255ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Õ¿ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½
 //	{
 //		__ChatInfo* pTemp = m_ChatBuffers[eCB].front();
 //		if (pTemp) delete pTemp;
 //
 //		m_ChatBuffers[eCB].pop_front();
 //	}
-//	this->AddLineBuffer(eCB, szString, color); // line buffer ¿¡ ³Ö±â
+//	this->AddLineBuffer(eCB, szString, color); // line buffer ï¿½ï¿½ ï¿½Ö±ï¿½
 
 	this->AdjustScroll();
 }
 
 void CUIChat::AdjustScroll()
 {
-	// Line buffer °¹¼ö Á¶Àý
-	int iCurLinePos = m_pScrollbar->GetCurrentPos();	// ÇöÀç scroll bar°¡ °¡¸®Å°°í ÀÖ´Â line
+	if (NULL == m_pScrollbar) return;
+
+	// Line buffer ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+	int iCurLinePos = m_pScrollbar->GetCurrentPos();	// ï¿½ï¿½ï¿½ï¿½ scroll barï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Å°ï¿½ï¿½ ï¿½Ö´ï¿½ line
 	BOOL bAutoScroll = (m_pScrollbar->GetMaxPos() == iCurLinePos) ? TRUE : FALSE;
 
 	while (m_LineBuffer.size() > MAX_CHAT_LINES && 0 < iCurLinePos)	
@@ -412,7 +417,7 @@ void CUIChat::AddLineBuffer(const std::string& szString, D3DCOLOR color)
 {
 	if(szString.empty()) return;
 
-	__ASSERT(m_pChatOut, "");
+	if (NULL == m_pChatOut) return;
 	const int iStrLen = szString.size();
 
 	SIZE size;
@@ -471,7 +476,7 @@ void CUIChat::AddLineBuffer(const std::string& szString, D3DCOLOR color)
 				}
 				else
 				{
-					__ASSERT(iRegionWidth>15, "³Ê¹« Á¼¾Æ¼­ ÇÑ±ÛÀÚµµ ÂïÀ» ¼ö°¡ ¾ø´Ù");
+					__ASSERT(iRegionWidth>15, "ï¿½Ê¹ï¿½ ï¿½ï¿½ï¿½Æ¼ï¿½ ï¿½Ñ±ï¿½ï¿½Úµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 					break;
 				}
 				iLineStart = iCount;
@@ -517,7 +522,12 @@ void CUIChat::SetTopLine(int iTopLine)
 		ppLineInfos[i] = m_LineBuffer[iCurLine];
 	}
 
-	__ASSERT(m_ppUILines, "null pointer");
+	if (NULL == m_ppUILines)
+	{
+		delete [] ppLineInfos;
+		return;
+	}
+
 	int iRealLine = i;	
 	int iRealLineCount = 0;
 	for (i=0; i<iRealLine; ++i)
@@ -526,6 +536,7 @@ void CUIChat::SetTopLine(int iTopLine)
 		if (NULL == m_ppUILines[i]) 
 			continue;
 
+		if (NULL == ppLineInfos[i]) continue;
 		m_ppUILines[i]->SetColor(ppLineInfos[i]->color);
 		m_ppUILines[i]->SetString(ppLineInfos[i]->szChat);
 	}
@@ -568,7 +579,7 @@ void CUIChat::RecalcLineBuffers()
 //		while (m_LineBuffers[i].size() > MAX_CHAT_LINES)	
 		while (m_LineBuffer.size() > MAX_CHAT_LINES)	
 		{
-			// ÇÑÁÙ Áö¿ì±â
+			// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½
 //			__ChatInfo* pLineBuff = m_LineBuffers[i].front();
 			__ChatInfo* pLineBuff = m_LineBuffer.front();
 			if (pLineBuff) delete pLineBuff;
@@ -585,8 +596,11 @@ void CUIChat::RecalcLineBuffers()
 //	}
 
 	if (iMaxScrollPos<0) iMaxScrollPos = 0;
-	m_pScrollbar->SetRange(0, iMaxScrollPos);
-	m_pScrollbar->SetCurrentPos(iMaxScrollPos);
+	if (m_pScrollbar)
+	{
+		m_pScrollbar->SetRange(0, iMaxScrollPos);
+		m_pScrollbar->SetCurrentPos(iMaxScrollPos);
+	}
 	SetTopLine(iMaxScrollPos);
 }
 
@@ -660,8 +674,11 @@ BOOL CUIChat::MoveOffset(int iOffsetX, int iOffsetY)
 	//NOTE: (madpew) Don't stick them together, so chat and info can move freely, but sync with the folded version instead
 	POINT pt = this->GetPos();
 	RECT rc = this->GetRegion();
-	RECT rc2 = CGameProcedure::s_pProcMain->m_pUIChatDlg2->GetRegion();
-	CGameProcedure::s_pProcMain->m_pUIChatDlg2->SetPos(pt.x, rc.bottom + (rc2.top - rc2.bottom));
+	if (CGameProcedure::s_pProcMain && CGameProcedure::s_pProcMain->m_pUIChatDlg2)
+	{
+		RECT rc2 = CGameProcedure::s_pProcMain->m_pUIChatDlg2->GetRegion();
+		CGameProcedure::s_pProcMain->m_pUIChatDlg2->SetPos(pt.x, rc.bottom + (rc2.top - rc2.bottom));
+	}
 
 	return true;
 }
@@ -726,7 +743,7 @@ void CUIChat::ChangeChattingMode(e_ChatMode eCM)
 		else pBtns[i]->SetState(UI_STATE_BUTTON_NORMAL);
 	}
 
-//	if(eCBPrev != m_eChatBuffer) this->AdjustScroll(); // Ã¤ÆÃ ¸ðµå°¡ ´Þ¶óÁö¸é..
+//	if(eCBPrev != m_eChatBuffer) this->AdjustScroll(); // Ã¤ï¿½ï¿½ ï¿½ï¿½å°¡ ï¿½Þ¶ï¿½ï¿½ï¿½ï¿½ï¿½..
 }
 
 void CUIChat::ChatListenEnable()

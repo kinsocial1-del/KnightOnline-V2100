@@ -89,6 +89,8 @@ bool CUITradeSellBBS::Load(HANDLE hFile)
 
 	_TBL_TABLE_UI*	pTblUI	= NULL;
 	pTblUI = CGameBase::file_Tbl_UI.Find(NATION_ELMORAD);
+	if (pTblUI == NULL)
+		return true;
 
 	m_MsgBox.LoadFromFile(pTblUI->Co_MessageBox_us);
 

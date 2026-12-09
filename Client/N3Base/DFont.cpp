@@ -14,7 +14,7 @@ CDFont::CDFont(const std::string& szFontName, uint32_t dwHeight, uint32_t dwFlag
 	if(0 == s_iInstanceCount)
 	{
 		s_hDC = CreateCompatibleDC(NULL);
-		HFONT hFont	= CreateFont( 0, 0, 0, 0, 0, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, "±¼¸²");
+		HFONT hFont	= CreateFont( 0, 0, 0, 0, 0, FALSE, FALSE, FALSE, DEFAULT_CHARSET, OUT_DEFAULT_PRECIS, CLIP_DEFAULT_PRECIS, ANTIALIASED_QUALITY, VARIABLE_PITCH, "ï¿½ï¿½ï¿½ï¿½");
 		if(hFont)
 		{
 			s_hFontOld = (HFONT)(SelectObject( s_hDC, hFont ));
@@ -225,10 +225,11 @@ HRESULT CDFont::SetText(const std::string& szText, uint32_t dwFlags)
 	int	iExtent = size.cx*size.cy;
 
 	SIZE size2;	
-	GetTextExtentPoint32( s_hDC, "Áø", lstrlen("Áø"), &size2 );
+	GetTextExtentPoint32( s_hDC, "ï¿½ï¿½", lstrlen("ï¿½ï¿½"), &size2 );
 	size2.cx = ((size2.cx/2) + (size2.cx%2));
 
 	int iTexSizes[7] = {32, 64, 128, 256, 512, 1024, 2048};
+	m_dwTexWidth = m_dwTexHeight = iTexSizes[6]; // fallback for very long text
 	for (int i=0; i<7; ++i)
 	{
 		if (iExtent <= (iTexSizes[i] - size2.cx-size2.cy-1)*iTexSizes[i])
@@ -291,7 +292,7 @@ HRESULT CDFont::SetText(const std::string& szText, uint32_t dwFlags)
 
 	if (NULL == hbmBitmap)
 	{
-		__ASSERT(0, "CreateDIBSection ½ÇÆÐ");
+		__ASSERT(0, "CreateDIBSection ï¿½ï¿½ï¿½ï¿½");
 		if (m_pTexture) {m_pTexture->Release(); m_pTexture = NULL;}
 		return E_FAIL;
 	}
@@ -413,7 +414,7 @@ void CDFont::Make2DVertex(const int iFontHeight, const std::string& szText)
 				FLOAT w = (tx2-tx1) *  m_dwTexWidth / m_fTextScale;
 				FLOAT h = (ty2-ty1) * m_dwTexHeight / m_fTextScale;
 
-				__ASSERT(dwNumTriangles+2 < MAX_NUM_VERTICES, "??");		// Vertex buffer°
+				__ASSERT(dwNumTriangles+2 < MAX_NUM_VERTICES, "??");		// Vertex bufferï¿½
 				if (dwNumTriangles+2 >= MAX_NUM_VERTICES) break;
 
 				FLOAT fLeft = vtx_sx+0-0.5f;	FLOAT fRight  = vtx_sx+w-0.5f;
@@ -437,6 +438,9 @@ void CDFont::Make2DVertex(const int iFontHeight, const std::string& szText)
 		}
 		else if (0x80 & szText[iCount])
 		{
+			// A two-byte character at the very end of the string has no second
+			// byte; reading it would run past the buffer.
+			if ((iCount + 2) > iStrLen) break;
 			memcpy(szTempChar, &(szText[iCount]), 2);
 			iCount += 2;
 			szTempChar[2] = 0x00;
@@ -601,6 +605,9 @@ void CDFont::Make3DVertex(const int iFontHeight, const std::string& szText, uint
 		}
 		else if (0x80 & szText[iCount])	// 2BYTE
 		{
+			// A two-byte character at the very end of the string has no second
+			// byte; reading it would run past the buffer.
+			if ((iCount + 2) > iStrLen) break;
 			memcpy(szTempChar, &(szText[iCount]), 2);
 			iCount += 2;
 			szTempChar[2] = 0x00;
@@ -843,7 +850,7 @@ HRESULT CDFont::DrawText( FLOAT sx, FLOAT sy, uint32_t dwColor, uint32_t dwFlags
 //	{
 		if ( D3DZB_FALSE != dwZEnable) m_pd3dDevice->SetRenderState( D3DRS_ZENABLE, D3DZB_FALSE );
 //	}
-//	else if ( D3DZB_TRUE != dwZEnable) m_pd3dDevice->SetRenderState( D3DRS_ZENABLE, D3DZB_TRUE );	// fZ°¡ 1.0ÀÌ ¾Æ´Ï¸é z ¹öÆÛ ÄÑ°í ±×¸°´Ù.
+//	else if ( D3DZB_TRUE != dwZEnable) m_pd3dDevice->SetRenderState( D3DRS_ZENABLE, D3DZB_TRUE );	// fZï¿½ï¿½ 1.0ï¿½ï¿½ ï¿½Æ´Ï¸ï¿½ z ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ°ï¿½ ï¿½×¸ï¿½ï¿½ï¿½.
 	if ( FALSE != dwFog) m_pd3dDevice->SetRenderState( D3DRS_FOGENABLE, FALSE );
 	if (D3DTOP_MODULATE != dwColorOp) m_pd3dDevice->SetTextureStageState( 0, D3DTSS_COLOROP,   D3DTOP_MODULATE );
 	if (D3DTA_TEXTURE != dwColorArg1) m_pd3dDevice->SetTextureStageState( 0, D3DTSS_COLORARG1, D3DTA_TEXTURE );
@@ -1076,7 +1083,7 @@ void CDFont::AddToAlphaManager(uint32_t dwColor, float fDist, __Matrix44& mtxWor
 		dwFVF = FVF_TRANSFORMED;
 		dwFVFSize = sizeof(__VertexTransformed);
 
-		// À§Ä¡ »ö Á¶Á¤
+		// ï¿½ï¿½Ä¡ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		D3DXVECTOR2 vDiff = D3DXVECTOR2(mtxWorld._41, mtxWorld._42) - m_PrevLeftTop;
 		if ( fabs(vDiff.x)>0.5f || fabs(vDiff.y)>0.5f || dwColor != m_dwFontColor)
 		{
@@ -1114,7 +1121,7 @@ void CDFont::AddToAlphaManager(uint32_t dwColor, float fDist, __Matrix44& mtxWor
 				}
 			}
 
-//			if (fZ != 1.0f) // Z°ªÀÌ 1.0f °¡ µé¾î¿ÀÁö ¾ÊÀ¸¸é ¹Ù²Ù¾îÁØ´Ù.
+//			if (fZ != 1.0f) // Zï¿½ï¿½ï¿½ï¿½ 1.0f ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù²Ù¾ï¿½ï¿½Ø´ï¿½.
 //			{
 //				for (i=0; i<iVC; ++i)
 //				{
@@ -1142,5 +1149,5 @@ void CDFont::AddToAlphaManager(uint32_t dwColor, float fDist, __Matrix44& mtxWor
 	pAP->pwIndices			= NULL;
 	pAP->MtxWorld			= mtxWorld;
 
-	if(!(dwFlags & D3DFONT_FILTERED)) pAP->nRenderFlags |= RF_POINTSAMPLING; // ÇÊÅÍ¸µ ÅØ½ºÆ®¸¦ ¾²Áö ¾Ê´Â´Ù.
+	if(!(dwFlags & D3DFONT_FILTERED)) pAP->nRenderFlags |= RF_POINTSAMPLING; // ï¿½ï¿½ï¿½Í¸ï¿½ ï¿½Ø½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ê´Â´ï¿½.
 }

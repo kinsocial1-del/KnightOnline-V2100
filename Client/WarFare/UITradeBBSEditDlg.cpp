@@ -70,9 +70,9 @@ bool CUITradeBBSEditDlg::Load(HANDLE hFile)
 	m_pBtn_Ok			= (CN3UIButton*)(this->GetChildByID("btn_Ok"));		__ASSERT(m_pBtn_Ok, "NULL UI Component!!!");
 	m_pBtn_Cancel		= (CN3UIButton*)(this->GetChildByID("btn_Cancel"));	__ASSERT(m_pBtn_Cancel, "NULL UI Component!!!");
 
-	m_pEditTitle->SetMaxString(18);
-	m_pEditPrice->SetMaxString(8);
-	m_pEditExplanation->SetMaxString(40);
+	if (m_pEditTitle) m_pEditTitle->SetMaxString(18);
+	if (m_pEditPrice) m_pEditPrice->SetMaxString(8);
+	if (m_pEditExplanation) m_pEditExplanation->SetMaxString(40);
 
 	return true;
 }
@@ -134,11 +134,11 @@ bool CUITradeBBSEditDlg::OnKeyPress(int iKey)
 		return true;
 	case SDL_SCANCODE_TAB://DIK_TAB:
 		{
-			if(m_pEditTitle->HaveFocus())
+			if(m_pEditTitle && m_pEditTitle->HaveFocus() && m_pEditPrice)
 				m_pEditPrice->SetFocus();
-			else if(m_pEditPrice->HaveFocus())
+			else if(m_pEditPrice && m_pEditPrice->HaveFocus() && m_pEditExplanation)
 				m_pEditExplanation->SetFocus();
-			else if(m_pEditExplanation->HaveFocus())
+			else if(m_pEditExplanation && m_pEditExplanation->HaveFocus() && m_pEditTitle)
 				m_pEditTitle->SetFocus();
 		}
 		return true;

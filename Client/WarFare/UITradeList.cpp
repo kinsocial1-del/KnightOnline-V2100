@@ -52,11 +52,11 @@ bool CUITradeList::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
-		if(pSender->m_szID == "btn_close")
+		if(pSender && pSender->m_szID == "btn_close")
 			Close();
 	}
 
-	else if (dwMsg == UIMSG_SCROLLBAR_POS)
+	else if (dwMsg == UIMSG_SCROLLBAR_POS && m_pScrollbar)
 	{
 		int iCurLinePos = m_pScrollbar->GetCurrentPos();
 		SetTopLine(iCurLinePos);
@@ -110,18 +110,18 @@ void CUITradeList::Open(int iIDTarget)
 		{
 			iDivide						= pQuest->QuestIndex / 1000;
 			pPlayer						= CGameBase::s_pTbl_NPC_Looks.Find(iDivide);
-			m_sStr[i-iIDIndexFirst]		= pPlayer->szName;
-			m_sStr[i-iIDIndexFirst]		+= "¿¡°Ô ";
+			m_sStr[i-iIDIndexFirst]		= pPlayer ? pPlayer->szName : "";
+			m_sStr[i-iIDIndexFirst]		+= "ï¿½ï¿½ï¿½ï¿½ ";
 			
 			pItem						= CGameBase::s_pTbl_Items_Basic.Find(pQuest->iCondition0);
 			if(pItem) m_sStr[i-iIDIndexFirst] += pItem->szName;
 			else m_sStr[i-iIDIndexFirst] += "NULL Item";
-			m_sStr[i-iIDIndexFirst]		+= "°ú ";	
+			m_sStr[i-iIDIndexFirst]		+= "ï¿½ï¿½ ";	
 			
 			pItem						= CGameBase::s_pTbl_Items_Basic.Find(pQuest->iCondition1);
 			if(pItem) m_sStr[i-iIDIndexFirst] += pItem->szName;
 			else m_sStr[i-iIDIndexFirst] += "NULL Item";
-			m_sStr[i-iIDIndexFirst]		+= "¸¦ ";	
+			m_sStr[i-iIDIndexFirst]		+= "ï¿½ï¿½ ";	
 			sprintf(pszID, "%d",i);
 			m_sStr[i-iIDIndexFirst]		+= pszID;
 			m_sStr[i-iIDIndexFirst]		+= "\n";
@@ -130,7 +130,8 @@ void CUITradeList::Open(int iIDTarget)
 			m_sStr[i-iIDIndexFirst]		= "";
 	}
 
-	SetTopLine(m_pScrollbar->GetCurrentPos());
+	if (m_pScrollbar)
+		SetTopLine(m_pScrollbar->GetCurrentPos());
 }
 
 void CUITradeList::Close()

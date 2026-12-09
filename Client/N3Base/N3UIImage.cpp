@@ -129,7 +129,8 @@ void CN3UIImage::Render()
 	{
 		__ASSERT(m_fCurAnimFrame>=0.0f && m_fCurAnimFrame < (float)m_iAnimCount, "animate image 가 이상작동");
 		__ASSERT(m_pAnimImagesRef, "초기화 이상");
-		m_pAnimImagesRef[(int)m_fCurAnimFrame]->Render();
+		if (m_pAnimImagesRef && m_iAnimCount > 0)
+			m_pAnimImagesRef[(int)m_fCurAnimFrame]->Render();
 	}
 	else
 	{
@@ -196,6 +197,11 @@ bool CN3UIImage::Load(HANDLE hFile)
 	int	iStrLen = 0;
 	ReadFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);		
 	char szFName[MAX_PATH] = "";
+	if (iStrLen >= MAX_PATH)
+	{
+		CLogWriter::Write("UI: bad image name length %d in %s", iStrLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iStrLen>0)
 	{
 		ReadFile(hFile, szFName, iStrLen, &dwNum, NULL);		

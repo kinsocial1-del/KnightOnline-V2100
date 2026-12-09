@@ -53,36 +53,42 @@ bool CUINPCEvent::Load(HANDLE hFile)
 
 bool CUINPCEvent::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+	if (NULL == CGameProcedure::s_pProcMain) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
 		if(pSender->m_szID == "Btn_Sale")
 		{
-			if (CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_ePerTradeState != PER_TRADE_STATE_NONE)
+			if (CGameProcedure::s_pProcMain->m_pSubProcPerTrade
+				&& CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_ePerTradeState != PER_TRADE_STATE_NONE)
 				return true;
 
 			Close();
-			if (CGameProcedure::s_pProcMain->m_pUIInventory->IsVisible())
+			if (CGameProcedure::s_pProcMain->m_pUIInventory && CGameProcedure::s_pProcMain->m_pUIInventory->IsVisible())
 				return true;
-			if (CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible())
+			if (CGameProcedure::s_pProcMain->m_pUITransactionDlg && CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible())
 				return true;
-			if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->IsVisible())
+			if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg && CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->IsVisible())
 				CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->Close();
 			CGameProcedure::s_pProcMain->DoCommercialTransaction(m_iTradeID);
 		}
 
 		if(pSender->m_szID == "Btn_Repair")
 		{
-			if (CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_ePerTradeState != PER_TRADE_STATE_NONE) 
+			if (CGameProcedure::s_pProcMain->m_pSubProcPerTrade
+				&& CGameProcedure::s_pProcMain->m_pSubProcPerTrade->m_ePerTradeState != PER_TRADE_STATE_NONE) 
 				return true;
 
 			Close();
-			if (CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible())
+			if (CGameProcedure::s_pProcMain->m_pUITransactionDlg && CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible())
 				return true;
-			if (CGameProcedure::s_pProcMain->m_pUIInventory->IsVisible())
+			if (CGameProcedure::s_pProcMain->m_pUIInventory && CGameProcedure::s_pProcMain->m_pUIInventory->IsVisible())
 				return true;
-			if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->IsVisible())
+			if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg && CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->IsVisible())
 				CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->Close();
-			CGameProcedure::s_pProcMain->m_pUIInventory->Open(INV_STATE_REPAIR);
+			if (CGameProcedure::s_pProcMain->m_pUIInventory)
+				CGameProcedure::s_pProcMain->m_pUIInventory->Open(INV_STATE_REPAIR);
 
 		}
 		
@@ -104,26 +110,26 @@ void CUINPCEvent::Open(e_NpcEvent eNpcEvent, int iTradeId, int iIDTarget)
 	{
 		case NPC_EVENT_ITEM_TRADE:
 			::_LoadStringFromResource(IDS_NPC_EVENT_TITLE_TRADE, szStr);
-			m_pText_Title->SetString(szStr);
+			if (m_pText_Title) m_pText_Title->SetString(szStr);
 			if (m_pBtn_Repair)
 			{
 				if (m_pBtn_Repair->IsVisible())
 				{
 					m_pBtn_Repair->SetVisible(false);
-					m_pText_Repair->SetVisible(false);
+					if (m_pText_Repair) m_pText_Repair->SetVisible(false);
 				}
 			}
 			break;
 
 		case NPC_EVENT_TRADE_REPAIR:
 			::_LoadStringFromResource(IDS_NPCEVENT_TITLE_REPAIR, szStr);
-			m_pText_Title->SetString(szStr);
+			if (m_pText_Title) m_pText_Title->SetString(szStr);
 			if (m_pBtn_Repair)
 			{
 				if (!m_pBtn_Repair->IsVisible())
 				{
 					m_pBtn_Repair->SetVisible(true);
-					m_pText_Repair->SetVisible(true);
+					if (m_pText_Repair) m_pText_Repair->SetVisible(true);
 				}
 			}
 			break;

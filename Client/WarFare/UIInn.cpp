@@ -10,6 +10,8 @@ CUIInn::~CUIInn()
 
 bool CUIInn::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
 		if(pSender->m_szID == "btn_warehouse")	
@@ -21,6 +23,7 @@ bool CUIInn::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 		if(pSender->m_szID == "btn_makeclan")	
 		{
+			if (NULL == CGameProcedure::s_pPlayer) return true;
 			__InfoPlayerBase* pInfo = &(CGameProcedure::s_pPlayer->m_InfoBase);
 			__InfoPlayerMySelf* pInfoExt = &(CGameProcedure::s_pPlayer->m_InfoExt);
 
@@ -43,13 +46,15 @@ bool CUIInn::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 				return true;
 			}
 
-			CGameProcedure::s_pProcMain->m_pUICreateClanName->Open(/*IDS_CLAN_INPUT_NAME*/6507);
+			if (CGameProcedure::s_pProcMain->m_pUICreateClanName)
+				CGameProcedure::s_pProcMain->m_pUICreateClanName->Open(/*IDS_CLAN_INPUT_NAME*/6507);
 			SetVisible(false);
 			return true;
 		}
 		else if(pSender->m_szID == "btn_sale")
 		{
-			CGameProcedure::s_pProcMain->m_pUITradeBBSSelector->MsgSend_OpenTradeSellBBS();
+			if (CGameProcedure::s_pProcMain->m_pUITradeBBSSelector)
+				CGameProcedure::s_pProcMain->m_pUITradeBBSSelector->MsgSend_OpenTradeSellBBS();
 			SetVisible(false);
 			return true;
 		}
@@ -66,7 +71,7 @@ void CUIInn::Message(int iMessageID)
 	if(iMessageID == /*IDS_CLAN_DENY_LOWGOLD*/6501)
 	{
 		char szTmp[256];
-		sprintf(szTmp, szMsg.c_str(), CLAN_COST);
+		snprintf(szTmp, sizeof(szTmp), szMsg.c_str(), CLAN_COST);
 		szMsg = szTmp;
 	}
 

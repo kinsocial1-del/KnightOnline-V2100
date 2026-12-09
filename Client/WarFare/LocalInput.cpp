@@ -65,17 +65,21 @@ void CLocalInput::MouseSetLimits(int x1, int y1, int x2, int y2)
 
 void CLocalInput::MouseSetPos(int x, int y) 
 {
-	// clamp non-free mouse values to limits
-	if ((m_ptCurMouse.x = x) >= m_rcMLimit.right)
+	// Clamp non-free mouse values to the limits. Assign once: the old code
+	// reassigned x and y in the second pair of checks, which undid the first clamp.
+	m_ptCurMouse.x = x;
+	m_ptCurMouse.y = y;
+
+	if (m_ptCurMouse.x >= m_rcMLimit.right)
 		m_ptCurMouse.x = m_rcMLimit.right-1;
 
-	if ((m_ptCurMouse.y = y) >= m_rcMLimit.bottom)
+	if (m_ptCurMouse.y >= m_rcMLimit.bottom)
 		m_ptCurMouse.y = m_rcMLimit.bottom-1;
 
-	if ((m_ptCurMouse.x = x) <= m_rcMLimit.left)
+	if (m_ptCurMouse.x <= m_rcMLimit.left)
 		m_ptCurMouse.x = m_rcMLimit.left+1;
 
-	if ((m_ptCurMouse.y = y) <= m_rcMLimit.top)
+	if (m_ptCurMouse.y <= m_rcMLimit.top)
 		m_ptCurMouse.y = m_rcMLimit.top+1;
 }
 
@@ -123,7 +127,7 @@ LRESULT CALLBACK WndProcMain(HWND hWnd, UINT message, WPARAM wParam, LPARAM lPar
 		case WM_KEYDOWN: 
 		{
 			int iLangID = ::GetUserDefaultLangID();
-			if(iLangID == 0x0404) 
+			if(iLangID == 0x0404 && CGameProcedure::s_pProcMain) 
 			{ // Taiwan Language
 				CUIChat* pUIChat = CGameProcedure::s_pProcMain->m_pUIChatDlg;
 				int iVK = (int)wParam;

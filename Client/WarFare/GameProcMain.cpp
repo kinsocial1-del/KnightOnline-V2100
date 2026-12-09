@@ -1141,6 +1141,15 @@ bool CGameProcMain::ProcessPacket(Packet& pkt)
 		case WIZ_SKILLPT_CHANGE:
 			this->MsgRecv_SkillChange(pkt);
 			return true;
+		case WIZ_STEALTH:
+		{
+			// The server sends a type byte and a radius when a stealth skill is used
+			// (and type 0 on login). This client has no stealth effect, so consume it.
+			uint8_t bType = pkt.read<uint8_t>();
+			pkt.read<int16_t>();
+			CLogWriter::Write("stealth packet: type %u (no client effect)", bType);
+			return true;
+		}
 		case WIZ_MAGIC_PROCESS:
 			this->MsgRecv_MagicProcess(pkt);
 			return true;
@@ -1401,15 +1410,15 @@ void CGameProcMain::ProcessLocalInput(uint32_t dwMouseFlags)
 		if(s_pLocalInput->IsKeyPress(KM_TARGET_NEARST_PARTY))
 			this->CommandTargetSelect_NearstOurForce();
 
-		float fRotKeyDelta = D3DXToRadian(60); // ÃÊ´ç 60 µµ µ¹±â..
+		float fRotKeyDelta = D3DXToRadian(60); // ï¿½Ê´ï¿½ 60 ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		if(s_pLocalInput->IsKeyDown(KM_ROTATE_LEFT) || s_pLocalInput->IsKeyDown(SDL_SCANCODE_LEFT))	
 		{
-			if(s_pPlayer->IsAlive()) s_pPlayer->RotAdd(-fRotKeyDelta); // ÃÊ´ç 180 µµ ¿ÞÂÊÀ¸·Î µ¹±â.
+			if(s_pPlayer->IsAlive()) s_pPlayer->RotAdd(-fRotKeyDelta); // ï¿½Ê´ï¿½ 180 ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.
 			if(m_pUIDroppedItemDlg->IsVisible()) m_pUIDroppedItemDlg->LeaveDroppedState();	
 		}
 		if(s_pLocalInput->IsKeyDown(KM_ROTATE_RIGHT) || s_pLocalInput->IsKeyDown(SDL_SCANCODE_RIGHT))	
 		{
-			if(s_pPlayer->IsAlive()) s_pPlayer->RotAdd(fRotKeyDelta); // ÃÊ´ç 180 µµ ¿À¸¥ÂÊÀ¸·Î µ¹±â.
+			if(s_pPlayer->IsAlive()) s_pPlayer->RotAdd(fRotKeyDelta); // ï¿½Ê´ï¿½ 180 ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.
 			if(m_pUIDroppedItemDlg->IsVisible()) m_pUIDroppedItemDlg->LeaveDroppedState();	
 		}
 		
@@ -1426,9 +1435,9 @@ void CGameProcMain::ProcessLocalInput(uint32_t dwMouseFlags)
 						CommandToggleAttackContinous();
 				}
 				else
-					bStart = true;// ´©¸£´Â ¼ø°£ÀÌ¸é
+					bStart = true;// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½
 			}
-			this->CommandMove(MD_FOWARD, bStart); // ¾ÕÀ¸·Î ÀÌµ¿..
+			this->CommandMove(MD_FOWARD, bStart); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ìµï¿½..
 		}
 		else if(s_pLocalInput->IsKeyDown(KM_MOVE_BACKWARD) || s_pLocalInput->IsKeyDown(SDL_SCANCODE_DOWN))
 		{
@@ -1443,9 +1452,9 @@ void CGameProcMain::ProcessLocalInput(uint32_t dwMouseFlags)
 						CommandToggleAttackContinous();
 				}
 				else
-					bStart = true;// ´©¸£´Â ¼ø°£ÀÌ¸é
+					bStart = true;// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½
 			}
-			this->CommandMove(MD_BACKWARD, bStart); // µÚ·Î ÀÌµ¿..
+			this->CommandMove(MD_BACKWARD, bStart); // ï¿½Ú·ï¿½ ï¿½Ìµï¿½..
 		}
 		else if(s_pLocalInput->IsKeyPress(KM_TOGGLE_MOVE_CONTINOUS))
 		{
@@ -1525,44 +1534,44 @@ void CGameProcMain::ProcessPlayerInclination()
 	}*/
 }
 
-void CGameProcMain::MsgSend_Continous()						// Æ¯Á¤ Á¶°Ç(?)ÇÏ¿¡¼­ ¼­¹ö¿¡°Ô Á¤±âÀûÀ¸·Î ¸Þ½ÃÁö¸¦ º¸³¿..
+void CGameProcMain::MsgSend_Continous()						// Æ¯ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(?)ï¿½Ï¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 {
 	float fTime = s_pEng->TimeGet();
 
-	if ( fTime >= m_fMsgSendTimeMove + PACKET_INTERVAL_MOVE )					// 1ÃÊ°¡ Áö³µÀ¸¸é..	
+	if ( fTime >= m_fMsgSendTimeMove + PACKET_INTERVAL_MOVE )					// 1ï¿½Ê°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..	
 	{
 		__Vector3 vPos = s_pPlayer->Position();
-		if(m_vPlayerPosSended != vPos) this->MsgSend_Move(true, true); // Á¶±ÝÀÌ¶óµµ ¿òÁ÷¿´À¸¸é ¿òÁ÷ÀÓ ÆÐÅ¶ º¸³¿..
+		if(m_vPlayerPosSended != vPos) this->MsgSend_Move(true, true); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¶ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½..
 	}
 
-	if( false == s_pPlayer->m_bMoveContinous && fTime >= m_fMsgSendTimeRot + PACKET_INTERVAL_ROTATE ) // ÇÃ·¹ÀÌ¾î°¡ Á¤ÁöÇØ ÀÖ°í.. 2ÃÊ°¡ Áö³µÀ¸¸é..
+	if( false == s_pPlayer->m_bMoveContinous && fTime >= m_fMsgSendTimeRot + PACKET_INTERVAL_ROTATE ) // ï¿½Ã·ï¿½ï¿½Ì¾î°¡ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö°ï¿½.. 2ï¿½Ê°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		float fYaw = s_pPlayer->Yaw();
-		if( fYaw != m_fPlayerYawSended ) MsgSend_Rotation(); // Á¶±ÝÀÌ¶óµµ È¸ÀüÇßÀ¸¸é È¸Àü ÆÐÅ¶ º¸³¿
+		if( fYaw != m_fPlayerYawSended ) MsgSend_Rotation(); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¶ï¿½ È¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ È¸ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½
 	}
 }
 
 
-void CGameProcMain::MsgSend_Attack(int iTargetID, float fInterval, float fDistance) // °ø°Ý ÆÐÅ¶ ³¯¸®±â - Å×ÀÌºíÀÇ °ø°Ý ÁÖ±â¸¦ °°ÀÌ Áà¼­ ÇØÅ·À» ¸·´Â´Ù.
+void CGameProcMain::MsgSend_Attack(int iTargetID, float fInterval, float fDistance) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ - ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö±â¸¦ ï¿½ï¿½ï¿½ï¿½ ï¿½à¼­ ï¿½ï¿½Å·ï¿½ï¿½ ï¿½ï¿½ï¿½Â´ï¿½.
 {
-	if(s_pPlayer->m_fTimeAfterDeath > 0 || s_pPlayer->IsDead())	return; // Á×Àº ³ÑÀÌ´Ù..
+	if(s_pPlayer->m_fTimeAfterDeath > 0 || s_pPlayer->IsDead())	return; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì´ï¿½..
 
-	uint8_t byBuff[32];												// ¹öÆÛ.. 
-	int iOffset=0;													// ¿É¼Â..
+	uint8_t byBuff[32];												// ï¿½ï¿½ï¿½ï¿½.. 
+	int iOffset=0;													// ï¿½É¼ï¿½..
 
 	uint8_t bySuccess = true;
 
-	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_ATTACK);						// °ø°Ý Ä¿¸àµå..
-	CAPISocket::MP_AddByte(byBuff, iOffset, 0x01);							// ??? µ¥¹ÌÁö??
-	CAPISocket::MP_AddByte(byBuff, iOffset, bySuccess);						// ¼º°ø ¿©ºÎ.. - ÀÏ´Ü ¼º°øÀ¸·Î º¸³½´Ù.
+	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_ATTACK);						// ï¿½ï¿½ï¿½ï¿½ Ä¿ï¿½ï¿½ï¿½..
+	CAPISocket::MP_AddByte(byBuff, iOffset, 0x01);							// ??? ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½??
+	CAPISocket::MP_AddByte(byBuff, iOffset, bySuccess);						// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.. - ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 
 	fInterval += 0.1f;
 
-	CAPISocket::MP_AddShort(byBuff, iOffset, iTargetID );					// »ó´ë¹æ ¾ÆÀÌµð..
-	CAPISocket::MP_AddShort(byBuff, iOffset, (int)(fInterval * 100));	// °ø°ÝÇÑ ½Ã°£
-	CAPISocket::MP_AddShort(byBuff, iOffset, (int)(fDistance * 10));	// °ø°ÝÇÑ °Å¸®
+	CAPISocket::MP_AddShort(byBuff, iOffset, iTargetID );					// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½..
+	CAPISocket::MP_AddShort(byBuff, iOffset, (int)(fInterval * 100));	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã°ï¿½
+	CAPISocket::MP_AddShort(byBuff, iOffset, (int)(fDistance * 10));	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Å¸ï¿½
 
-	s_pSocket->Send(byBuff, iOffset);										// º¸³¿..
+	s_pSocket->Send(byBuff, iOffset);										// ï¿½ï¿½ï¿½ï¿½..
 }
 
 void CGameProcMain::MsgSend_Move(bool bMove, bool bContinous)
@@ -1572,14 +1581,14 @@ void CGameProcMain::MsgSend_Move(bool bMove, bool bContinous)
 	
 	uint8_t byMoveFlag = 0;
 
-	if(true == bMove) // ¿òÁ÷ÀÌ±â ½ÃÀÛÇÒ¶§³ª ¿òÁ÷ÀÏ¶§´Â
+	if(true == bMove) // ï¿½ï¿½ï¿½ï¿½ï¿½Ì±ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ò¶ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï¶ï¿½ï¿½ï¿½
 	{
-		if(s_pPlayer->m_fTimeAfterDeath > 0 || s_pPlayer->IsDead())	return; // Á×Àº ³ÑÀÌ´Ù..
+		if(s_pPlayer->m_fTimeAfterDeath > 0 || s_pPlayer->IsDead())	return; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì´ï¿½..
 
-		vPos = s_pPlayer->NextPos(PACKET_INTERVAL_MOVE); // ´ÙÀ½ 1ÃÊÈÄÀÇ À§Ä¡¸¦ °è»êÇØ¼­.
+		vPos = s_pPlayer->NextPos(PACKET_INTERVAL_MOVE); // ï¿½ï¿½ï¿½ï¿½ 1ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ø¼ï¿½.
 		byMoveFlag |= 0x01;
 	}
-	else // Á¤Áö½Ã¿¡´Â 
+	else // ï¿½ï¿½ï¿½ï¿½ï¿½Ã¿ï¿½ï¿½ï¿½ 
 	{
 		s_pPlayer->m_bTargetOrPosMove	= false;
 		s_pPlayer->m_iMoveTarget		= -1;
@@ -1587,43 +1596,43 @@ void CGameProcMain::MsgSend_Move(bool bMove, bool bContinous)
 		fSpeed = 0;
 	}
 
-	if(true == bContinous) // Á¤±âÀûÀ¸·Î ¿òÁ÷ÀÌ´Â °Å¶ó¸é..
+	if(true == bContinous) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½Å¶ï¿½ï¿½..
 	{
 		byMoveFlag |= 0x02;
 	}
 
-	uint8_t byBuff[64];											// ¹öÆÛ ¼³Á¤..
-	int iOffset=0;											// ¿É¼Â..
+	uint8_t byBuff[64];											// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
+	int iOffset=0;											// ï¿½É¼ï¿½..
 
-	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_MOVE);			// Ä¿¸àµå..
-	CAPISocket::MP_AddWord(byBuff, iOffset, (uint16_t)(vPos.x*10));			// ´ÙÀ½ À§Ä¡
+	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_MOVE);			// Ä¿ï¿½ï¿½ï¿½..
+	CAPISocket::MP_AddWord(byBuff, iOffset, (uint16_t)(vPos.x*10));			// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡
 	CAPISocket::MP_AddWord(byBuff, iOffset, (uint16_t)(vPos.z*10));
 	CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)(vPos.y*10));
-	CAPISocket::MP_AddWord(byBuff, iOffset, (uint16_t)(fSpeed*10));			// ¼Óµµ 
-	CAPISocket::MP_AddByte(byBuff, iOffset, byMoveFlag );		// ¿òÁ÷ÀÓ ÇÃ·¡±×..
-	s_pSocket->Send(byBuff, iOffset);							// ÆÐÅ¶À» º¸³¿..
+	CAPISocket::MP_AddWord(byBuff, iOffset, (uint16_t)(fSpeed*10));			// ï¿½Óµï¿½ 
+	CAPISocket::MP_AddByte(byBuff, iOffset, byMoveFlag );		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½..
+	s_pSocket->Send(byBuff, iOffset);							// ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 
-	m_vPlayerPosSended = s_pPlayer->Position(); // ÃÖ±Ù¿¡ º¸³½ À§Ä¡ ¼¼ÆÃ..
+	m_vPlayerPosSended = s_pPlayer->Position(); // ï¿½Ö±Ù¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½..
 	
-	if(true == bMove) m_fMsgSendTimeMove = CN3Base::TimeGet(); // ½Ã°£À» ±â·ÏÇÑ´Ù..
+	if(true == bMove) m_fMsgSendTimeMove = CN3Base::TimeGet(); // ï¿½Ã°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
 }
 
 void CGameProcMain::MsgSend_Rotation()
 {
-	if(s_pPlayer->IsDead()) return; // Á×Àº ³ÑÀÌ ¾îµô °¨È÷!!
+	if(s_pPlayer->IsDead()) return; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!
 
 	uint8_t byBuff[8];
 	int iOffset=0;
 
-	float fYaw = s_pPlayer->Yaw(); // ¹æÇâ..
+	float fYaw = s_pPlayer->Yaw(); // ï¿½ï¿½ï¿½ï¿½..
 	
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_ROTATE);
 	CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)(fYaw*100));
 
 	s_pSocket->Send(byBuff, iOffset);
 
-	m_fPlayerYawSended = fYaw; // È¸Àü°ªÀ» ±â·Ï
-	m_fMsgSendTimeRot = CN3Base::TimeGet(); // ½Ã°£À» ±â·ÏÇÑ´Ù..
+	m_fPlayerYawSended = fYaw; // È¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
+	m_fMsgSendTimeRot = CN3Base::TimeGet(); // ï¿½Ã°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
 }
 
 
@@ -1641,7 +1650,7 @@ void CGameProcMain::MsgSend_Chat(e_ChatMode eMode, const std::string& szChat)
 	CAPISocket::MP_AddString(byBuff, iOffset, szChat);
 
 	__ASSERT(iOffset<512, "Send Buffer OverFlow");
-	s_pSocket->Send(byBuff, iOffset); // º¸³½´Ù..
+	s_pSocket->Send(byBuff, iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 }
 
 void CGameProcMain::MsgSend_ChatSelectTarget(const std::string& szTargetID)
@@ -1664,20 +1673,20 @@ void CGameProcMain::MsgSend_ChatSelectTarget(const std::string& szTargetID)
 
 void CGameProcMain::MsgSend_Regen()
 {
-	if(s_pPlayer->m_iSendRegeneration >= 2) return; // ÇÑ¹ø º¸³»¸é ´Ù½Ã Á×À»¶§±îÁö ¾Èº¸³»´Â ÇÃ·¡±×
+	if(s_pPlayer->m_iSendRegeneration >= 2) return; // ï¿½Ñ¹ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½
 
 	uint8_t byBuff[4];
 	int iOffset=0;
 
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_REGENE);
-	CAPISocket::MP_AddByte(byBuff, iOffset, 1); //1: ¸¶À»·Î »ì¾Æ³ª±â..
+	CAPISocket::MP_AddByte(byBuff, iOffset, 1); //1: ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ³ï¿½ï¿½ï¿½..
 	
 	CLogWriter::Write("Send Regeneration");
 
-	s_pSocket->Send(byBuff, iOffset); // º¸³½´Ù..
+	s_pSocket->Send(byBuff, iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 
-	s_pPlayer->m_iSendRegeneration = 2; // ÇÑ¹ø º¸³»¸é ´Ù½Ã Á×À»¶§±îÁö ¾Èº¸³»´Â ÇÃ·¡±×
-	//TRACE("º¸³¿ - ´Ù½Ã »ì¾Æ³ª±â\n");
+	s_pPlayer->m_iSendRegeneration = 2; // ï¿½Ñ¹ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½
+	//TRACE("ï¿½ï¿½ï¿½ï¿½ - ï¿½Ù½ï¿½ ï¿½ï¿½Æ³ï¿½ï¿½ï¿½\n");
 }
 
 bool CGameProcMain::MsgSend_RequestItemBundleOpen(CPlayerNPC* pCorpse)
@@ -1690,7 +1699,7 @@ bool CGameProcMain::MsgSend_RequestItemBundleOpen(CPlayerNPC* pCorpse)
 	int iItemBundleID = pCorpse->m_iDroppedItemID;
 	m_pUIDroppedItemDlg->m_iItemBundleID = pCorpse->m_iDroppedItemID;
 		
-	s_pOPMgr->CorpseRemove(pCorpse, false); // Á¡Á¡ Åõ¸íÇÏ°Ô ¾ø¾Ø´Ù..
+	s_pOPMgr->CorpseRemove(pCorpse, false); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½ï¿½ï¿½Ø´ï¿½..
 	
 	uint8_t byBuff[8];
 	int iOffset=0;
@@ -1698,7 +1707,7 @@ bool CGameProcMain::MsgSend_RequestItemBundleOpen(CPlayerNPC* pCorpse)
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_BUNDLE_OPEN_REQ);
 	CAPISocket::MP_AddDword(byBuff, iOffset, iItemBundleID);
 
-	s_pSocket->Send(byBuff, iOffset); // º¸³½´Ù..
+	s_pSocket->Send(byBuff, iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 
 	return true;
 }
@@ -1713,7 +1722,7 @@ void CGameProcMain::MsgSend_PartyOrForcePermit(int iPartyOrForce, bool bYesNo)
 	CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_PARTY_OR_FORCE_PERMIT);
 	CAPISocket::MP_AddByte(byBuff, iOffset, bYesNo);
 
-	s_pSocket->Send(byBuff, iOffset); // º¸³½´Ù..
+	s_pSocket->Send(byBuff, iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 }
 
 bool CGameProcMain::MsgSend_PartyOrForceCreate(int iPartyOrForce, const std::string& szID)
@@ -1724,7 +1733,7 @@ bool CGameProcMain::MsgSend_PartyOrForceCreate(int iPartyOrForce, const std::str
 	int iMemberIndex = -1;
 	CPlayerBase* pTarget = NULL;
 	this->PartyOrForceConditionGet(bIAmLeader, bIAmMember, iMemberIndex, pTarget);
-	if(true == bIAmMember && false == bIAmLeader) return false; // ³»°¡ ÆÄÆ¼¿¡ µé¾î ÀÖ°í ¸®´õ°¡ ¾Æ´Ï¸é ½ÇÆÐ..
+	if(true == bIAmMember && false == bIAmLeader) return false; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ¼ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½Ö°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´Ï¸ï¿½ ï¿½ï¿½ï¿½ï¿½..
 
 	uint8_t byBuff[32];
 	int iOffset=0;
@@ -1743,9 +1752,9 @@ bool CGameProcMain::MsgSend_PartyOrForceCreate(int iPartyOrForce, const std::str
 	CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)szID.size());
 	CAPISocket::MP_AddString(byBuff, iOffset, szID);
 
-	s_pSocket->Send(byBuff, iOffset); // º¸³½´Ù..
+	s_pSocket->Send(byBuff, iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	
-	if(m_pUIPartyOrForce->MemberCount() <= 0) // Ã³À½ »ý¼ºÇÏ´Â °æ¿ì...
+	if(m_pUIPartyOrForce->MemberCount() <= 0) // Ã³ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½...
 	{
 		m_pUIPartyOrForce->MemberAdd(
 			s_pPlayer->IDNumber(),
@@ -1753,17 +1762,17 @@ bool CGameProcMain::MsgSend_PartyOrForceCreate(int iPartyOrForce, const std::str
 			s_pPlayer->m_InfoBase.iLevel, 
 			s_pPlayer->m_InfoBase.eClass, 
 			s_pPlayer->m_InfoBase.iHP, 
-			s_pPlayer->m_InfoBase.iHPMax);  // ³»°Ç ¹Ì¸® ³Ö¾î ³õ´Â´Ù..
+			s_pPlayer->m_InfoBase.iHPMax);  // ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½ ï¿½Ö¾ï¿½ ï¿½ï¿½ï¿½Â´ï¿½..
 	}
 
-	//TRACE ("Party or Force »ý¼º ½ÅÃ» - Target ID(%s)\n", szID.c_str());
+	//TRACE ("Party or Force ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã» - Target ID(%s)\n", szID.c_str());
 
 	return true;
 }
 
 void CGameProcMain::MsgSend_PartyOrForceLeave(int iPartyOrForce)
 {
-	if(m_pUIPartyOrForce->MemberCount() <= 0) return; // ÆÄÆ¼¿øÀÌ ¾ø´Ù..
+	if(m_pUIPartyOrForce->MemberCount() <= 0) return; // ï¿½ï¿½Æ¼ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 
 	CPlayerBase* pTarget = NULL;
 	bool bIAmLeader, bIAmMember;
@@ -1777,7 +1786,7 @@ void CGameProcMain::MsgSend_PartyOrForceLeave(int iPartyOrForce)
 //	CAPISocket::MP_AddByte(byBuff, iOffset, iPartyOrForce);
 	if(bIAmLeader) 
 	{
-		if(iMemberIndex > 0 && pTarget) // ÆÄÆ¼¿øÀÌ´Ù.. ÂÑ¾Æ³»ÀÚ..
+		if(iMemberIndex > 0 && pTarget) // ï¿½ï¿½Æ¼ï¿½ï¿½ï¿½Ì´ï¿½.. ï¿½Ñ¾Æ³ï¿½ï¿½ï¿½..
 		{
 			CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_PARTY_OR_FORCE_REMOVE);
 			CAPISocket::MP_AddShort(byBuff, iOffset, pTarget->IDNumber());
@@ -2177,7 +2186,7 @@ bool CGameProcMain::MsgRecv_MyInfo_All(Packet& pkt)
 		__IconItemSkill* spItem = new __IconItemSkill;
 		spItem->pItemBasic	= pItem;
 		spItem->pItemExt	= pItemExt;
-		spItem->szIconFN	= szIconFN; // ¾ÆÀÌÄÜ ÆÄÀÏ ÀÌ¸§ º¹»ç..
+		spItem->szIconFN	= szIconFN; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		spItem->iCount		= iItemCountInSlots[i];
 		spItem->iDurability = iItemDurabilityInSlots[i];
 
@@ -2206,7 +2215,7 @@ bool CGameProcMain::MsgRecv_MyInfo_All(Packet& pkt)
 
 		e_PartPosition ePart;
 		e_PlugPosition ePlug;
-		e_ItemType eType = CGameProcedure::MakeResrcFileNameForUPC(pItem, NULL, &szIconFN, ePart, ePlug, s_pPlayer->m_InfoBase.eRace); // ¾ÆÀÌÅÛ¿¡ µû¸¥ ÆÄÀÏ ÀÌ¸§À» ¸¸µé¾î¼­
+		e_ItemType eType = CGameProcedure::MakeResrcFileNameForUPC(pItem, NULL, &szIconFN, ePart, ePlug, s_pPlayer->m_InfoBase.eRace); // ï¿½ï¿½ï¿½ï¿½ï¿½Û¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½î¼­
 		if(ITEM_TYPE_UNKNOWN == eType) CLogWriter::Write("MyInfo - slot - Unknown Item");
 		__ASSERT(ITEM_TYPE_UNKNOWN != eType, "Unknown Item");
 		
@@ -2246,18 +2255,18 @@ bool CGameProcMain::MsgRecv_MyInfo_All(Packet& pkt)
 //	s_pPlayer->SettingCollisionCheckPoint();
 
 	int iRun = 1;
-//	if(false == CGameProcedure::RegGetSetting("UserRun", &iRun, 4)) iRun = 1; // °È°í ¶Ù´Â »óÅÂ¸¦ ·¹Áö½ºÆ®¸®¿¡¼­ ÀÐ°í.. ±âº»°ªÀº ¶Ù´Â »óÅÂÀÌ´Ù..
+//	if(false == CGameProcedure::RegGetSetting("UserRun", &iRun, 4)) iRun = 1; // ï¿½È°ï¿½ ï¿½Ù´ï¿½ ï¿½ï¿½ï¿½Â¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ð°ï¿½.. ï¿½âº»ï¿½ï¿½ï¿½ï¿½ ï¿½Ù´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½..
 //	if(1 == iRun)
 	this->CommandToggleWalkRun();
 
 	e_ViewPoint eVP = VP_THIRD_PERSON;
-	if(false == CGameProcedure::RegGetSetting("CameraMode", &eVP, 4)) eVP = VP_THIRD_PERSON; // Ä«¸Þ¶ó »óÅÂ ±â·Ï
+	if(false == CGameProcedure::RegGetSetting("CameraMode", &eVP, 4)) eVP = VP_THIRD_PERSON; // Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
 	s_pEng->ViewPointChange(eVP);
 
 	this->InitPlayerPosition(__Vector3(fX, fY, fZ)); 
 
 	// berserk temp
-	//s_pPlayer->PlugSet(PLUG_POS_BACK, "item/babacloak.n3cplug_cloak", NULL);	// ÆÄÆ®¸¦ ¼ÂÆÃ..
+	//s_pPlayer->PlugSet(PLUG_POS_BACK, "item/babacloak.n3cplug_cloak", NULL);	// ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	// end berserk temp
 
 	// berserk
@@ -2271,10 +2280,10 @@ bool CGameProcMain::MsgRecv_MyInfo_All(Packet& pkt)
 
 bool CGameProcMain::MsgRecv_Chat(Packet& pkt)
 {
-	std::string szChat;				// ¹öÆÛ..
-	e_ChatMode eCM	=	(e_ChatMode)pkt.read<uint8_t>();	// Ã¤ÆÃ Å¸ÀÔ
-	e_Nation eNation =	(e_Nation)pkt.read<uint8_t>();	// º¸³½»ç¶÷ ±¹°¡
-	int iID =			pkt.read<int16_t>();			// º¸³½»ç¶÷
+	std::string szChat;				// ï¿½ï¿½ï¿½ï¿½..
+	e_ChatMode eCM	=	(e_ChatMode)pkt.read<uint8_t>();	// Ã¤ï¿½ï¿½ Å¸ï¿½ï¿½
+	e_Nation eNation =	(e_Nation)pkt.read<uint8_t>();	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+	int iID =			pkt.read<int16_t>();			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 	std::string szName;
 	int iNameLen = pkt.read<uint8_t>();
@@ -2292,12 +2301,12 @@ bool CGameProcMain::MsgRecv_Chat(Packet& pkt)
 	int iChatLen = szChat.size();
 	
 	if(eCM == N3_CHAT_CONTINUE_DELETE)
-	{//Áö¼Ó °øÁö »èÁ¦...
+	{//ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...
 		m_pUIChatDlg->DeleteContinueMsg();
 		return true;
 	}
 	else if(eCM == N3_CHAT_TITLE_DELETE)
-	{//Å¸ÀÌÆ² °øÁö »èÁ¦...
+	{//Å¸ï¿½ï¿½Æ² ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...
 		m_pUIChatDlg->SetNoticeTitle("", 0xffffffff);
 		return true;
 	}
@@ -2335,7 +2344,7 @@ bool CGameProcMain::MsgRecv_Chat(Packet& pkt)
 	}
 
 
-	// Åë¿ª ¼­ºñ½º...           ¤Ñ,.¤Ñ a
+	// ï¿½ë¿ª ï¿½ï¿½ï¿½ï¿½...           ï¿½ï¿½,.ï¿½ï¿½ a
 	if( N3_CHAT_NORMAL == eCM || 
 		N3_CHAT_PRIVATE == eCM || 
 		N3_CHAT_SHOUT == eCM )
@@ -2348,14 +2357,14 @@ bool CGameProcMain::MsgRecv_Chat(Packet& pkt)
 			bool bIamManager = (0 == s_pPlayer->m_InfoBase.iAuthority) ? true : false;
 			bool bTalkerIsManager = (pTalker && 0 == pTalker->m_InfoBase.iAuthority)  ? true : false;
 				
-			if(!(bIamManager || bTalkerIsManager)) // ³»°¡ ¿î¿µÀÚ°¡ ¾Æ´Ï°í »ó´ë¹æµµ ¿î¿µÀÚ°¡ ¾Æ´Ï¸é
+			if(!(bIamManager || bTalkerIsManager)) // ï¿½ï¿½ï¿½ï¿½ ï¿½î¿µï¿½Ú°ï¿½ ï¿½Æ´Ï°ï¿½ ï¿½ï¿½ï¿½æµµ ï¿½î¿µï¿½Ú°ï¿½ ï¿½Æ´Ï¸ï¿½
 			{
 				int i = szChat.find(':');
 				if(i >= 0)
 				{
 					for(; i < iChatLen; i++)
 					{
-						szChat[i] = '!' + rand()%10; // ÀÌ»óÇÑ ¸»·Î ¹Ù²Û´Ù..
+						szChat[i] = '!' + rand()%10; // ï¿½Ì»ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù²Û´ï¿½..
 					}
 				}
 			}
@@ -2363,15 +2372,15 @@ bool CGameProcMain::MsgRecv_Chat(Packet& pkt)
 		*/
 	}
 	
-	// Ç³¼±¸» ³Ö±â..
+	// Ç³ï¿½ï¿½ï¿½ï¿½ ï¿½Ö±ï¿½..
 	CPlayerBase* pBPC = NULL;
 	if(iID == s_pPlayer->IDNumber()) pBPC = s_pPlayer;
 	else pBPC = s_pOPMgr->CharacterGetByID(iID, false);
 	if(pBPC && s_pPlayer->Distance(pBPC->Position()) < 4.0f &&
-		(N3_CHAT_NORMAL == eCM || N3_CHAT_SHOUT == eCM) ) // º¸Åë Ã¤ÆÃ È¤Àº ¿ÜÄ¡±âÀÏ¶§¸¸..
+		(N3_CHAT_NORMAL == eCM || N3_CHAT_SHOUT == eCM) ) // ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½ È¤ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ï¿½Ï¶ï¿½ï¿½ï¿½..
 		pBPC->BalloonStringSet(szChat, crChat);
 
-	// Ã¤ÆÃÃ¢¿¡ ³Ö±â..
+	// Ã¤ï¿½ï¿½Ã¢ï¿½ï¿½ ï¿½Ö±ï¿½..
 	m_pUIChatDlg->AddChatMsg(eCM, szChat, crChat);
 
 	return true;
@@ -2380,52 +2389,52 @@ bool CGameProcMain::MsgRecv_Chat(Packet& pkt)
 bool CGameProcMain::MsgRecv_UserMove(Packet& pkt)
 {
 	int iID			= pkt.read<int16_t>();
-	float fX		= (pkt.read<uint16_t>())/10.0f; // Ãâ¹ßÇÏ°Å³ª ÀÌµ¿ÁßÀÏ¶§¿¡´Â ´ÙÀ½ À§Ä¡. Á¤ÁöÇÒ¶§´Â ÇöÀç À§Ä¡¸¦ ¹Þ´Â´Ù.
+	float fX		= (pkt.read<uint16_t>())/10.0f; // ï¿½ï¿½ï¿½ï¿½Ï°Å³ï¿½ ï¿½Ìµï¿½ï¿½ï¿½ï¿½Ï¶ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡. ï¿½ï¿½ï¿½ï¿½ï¿½Ò¶ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½Þ´Â´ï¿½.
 	float fZ		= (pkt.read<uint16_t>())/10.0f;
 	float fY		= (pkt.read<int16_t>())/10.0f;
-	float fSpeed	= (pkt.read<int16_t>())/10.0f; // Ãâ¹ßÇÏ°Å³ª ÀÌµ¿ÁßÀÏ¶§¿¡´Â ¿òÁ÷ÀÌ´Â ¼Óµµ. Á¤ÁöÇÒ¶§´Â 0 ÀÌ ¿Â´Ù.
-	uint8_t byMoveFlag = pkt.read<uint8_t>(); // ¿òÁ÷ÀÌ´Â ÇÃ·¡±×.. 0 Á¤Áö 1 Ãâ¹ß, 2 °è¼Ó ¿òÁ÷ÀÓ
+	float fSpeed	= (pkt.read<int16_t>())/10.0f; // ï¿½ï¿½ï¿½ï¿½Ï°Å³ï¿½ ï¿½Ìµï¿½ï¿½ï¿½ï¿½Ï¶ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½Óµï¿½. ï¿½ï¿½ï¿½ï¿½ï¿½Ò¶ï¿½ï¿½ï¿½ 0 ï¿½ï¿½ ï¿½Â´ï¿½.
+	uint8_t byMoveFlag = pkt.read<uint8_t>(); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½.. 0 ï¿½ï¿½ï¿½ï¿½ 1 ï¿½ï¿½ï¿½, 2 ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
-	// ÇÔ¼ö°¡ ¿Í¾ß ÇÒ ºÎºÐ.. ^^
-	// ¾ÆÀÌµð, ÇÃ·¹ÀÌ¾î »óÅÂ 1, ÇÃ·¹ÀÌ¾î »óÅÂ 2, ÇöÀç xzy À§Ä¡, ÇöÀç xzy ¹æÇâ, 1ÃÊµÚ x, z, y dnlcl..
+	// ï¿½Ô¼ï¿½ï¿½ï¿½ ï¿½Í¾ï¿½ ï¿½ï¿½ ï¿½Îºï¿½.. ^^
+	// ï¿½ï¿½ï¿½Ìµï¿½, ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ 1, ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ 2, ï¿½ï¿½ï¿½ï¿½ xzy ï¿½ï¿½Ä¡, ï¿½ï¿½ï¿½ï¿½ xzy ï¿½ï¿½ï¿½ï¿½, 1ï¿½Êµï¿½ x, z, y dnlcl..
 
-	if(0xff == byMoveFlag) // °­Á¦À§Ä¡ ¾÷µ¥ÀÌÆ® ÆÐÅ¶ÀÌ´Ù..
+	if(0xff == byMoveFlag) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½Å¶ï¿½Ì´ï¿½..
 	{
-		if(iID == s_pPlayer->IDNumber())	// ³» ¸Å½ÃÁö¸é..
+		if(iID == s_pPlayer->IDNumber())	// ï¿½ï¿½ ï¿½Å½ï¿½ï¿½ï¿½ï¿½ï¿½..
 		{
-			this->InitPlayerPosition(__Vector3(fX, fY, fZ)); // ÇÃ·¹ÀÌ¾î À§Ä¡ ÃÊ±âÈ­.. ÀÏÀ¸ÄÑ ¼¼¿ì°í, ±âº»µ¿ÀÛÀ» ÃëÇÏ°Ô ÇÑ´Ù.
+			this->InitPlayerPosition(__Vector3(fX, fY, fZ)); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½Ä¡ ï¿½Ê±ï¿½È­.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½âº»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ñ´ï¿½.
 		}
 		else
 		{
-			CPlayerNPC* pBPC = s_pOPMgr->CharacterGetByID(iID, true);	// ´Ù¸¥ ÇÃ·¹ÀÌ¾î¸¦ ¾ò¾î¼­..
+			CPlayerNPC* pBPC = s_pOPMgr->CharacterGetByID(iID, true);	// ï¿½Ù¸ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾î¸¦ ï¿½ï¿½î¼­..
 			if (NULL == pBPC)
 			{
-				this->MsgSend_UserInRequest(iID); // User Á¤º¸°¡ ¾øÀ» °æ¿ì ¿äÃ»ÇÑ´Ù..
+				this->MsgSend_UserInRequest(iID); // User ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ñ´ï¿½..
 				return false;
 			}
 			else if(pBPC->IsDead())
 				return false;
 			
-			pBPC->MoveTo(fX, fY, fZ, 0, 0);	// ÇöÀç À§Ä¡..
+			pBPC->MoveTo(fX, fY, fZ, 0, 0);	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡..
 			pBPC->PositionSet(__Vector3(fX, fY, fZ), true);
 		}
 		return false;
 	}
 
-	if(iID == s_pPlayer->IDNumber())	// ³» ¸Å½ÃÁö¸é..
+	if(iID == s_pPlayer->IDNumber())	// ï¿½ï¿½ ï¿½Å½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		s_pPlayer->m_vPosFromServer.Set(fX, fY, fZ);
 		return false;
 	}
 
-	CPlayerOther* pUPC = s_pOPMgr->UPCGetByID(iID, true);	// ´Ù¸¥ ÇÃ·¹ÀÌ¾î¸¦ ¾ò¾î¼­..
+	CPlayerOther* pUPC = s_pOPMgr->UPCGetByID(iID, true);	// ï¿½Ù¸ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾î¸¦ ï¿½ï¿½î¼­..
 	if (NULL == pUPC) return false;
 
-//	if(0.0f != fSpeed) TRACE("Move - %4.1f ( %d : Mode %d ) %.2fÃÊ\n", fSpeed, iID, byMoveFlag, CN3Base::TimeGet());
-//	else TRACE("Stop - %4.1f ( %d : Mode %d )  %.2fÃÊ\n", fSpeed, iID, byMoveFlag, CN3Base::TimeGet());
+//	if(0.0f != fSpeed) TRACE("Move - %4.1f ( %d : Mode %d ) %.2fï¿½ï¿½\n", fSpeed, iID, byMoveFlag, CN3Base::TimeGet());
+//	else TRACE("Stop - %4.1f ( %d : Mode %d )  %.2fï¿½ï¿½\n", fSpeed, iID, byMoveFlag, CN3Base::TimeGet());
 
-	//	¼­¹ö·Î ºÎÅÍÅÍ ¹ÞÀº Á¤º¸·Î ¾÷µ¥ÀÌÆ®..
-	pUPC->MoveTo(fX, fY, fZ, fSpeed, byMoveFlag);	// ÇöÀç À§Ä¡..
+	//	ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
+	pUPC->MoveTo(fX, fY, fZ, fSpeed, byMoveFlag);	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡..
 
 	return true;
 }
@@ -2438,10 +2447,10 @@ bool CGameProcMain::MsgRecv_Rotation(Packet& pkt)
 	if(s_pPlayer->IDNumber() == iID) return false;
 
 	CPlayerNPC* pBPC = NULL;
-	pBPC = s_pOPMgr->CharacterGetByID(iID, true);	// ´Ù¸¥ À¯Àú ¾ò¾î¼­..
+	pBPC = s_pOPMgr->CharacterGetByID(iID, true);	// ï¿½Ù¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½î¼­..
 	if ( NULL == pBPC ) return false;
 
-	pBPC->RotateTo(fYaw, false);	// ¼­¹ö·Î ºÎÅÍ ¹ÞÀº x, y, z°ªÀ¸·Î 
+	pBPC->RotateTo(fYaw, false);	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ x, y, zï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 
 
 	return true;
 }
@@ -2454,12 +2463,12 @@ bool CGameProcMain::MsgRecv_Dead(Packet& pkt)
 
 	if ( iID == s_pPlayer->IDNumber() )
 	{
-		s_pPlayer->Action(PSA_PRE_DYING, true, NULL, true); // ÇÃ·¹ÀÌ¾î Á×ÀÌ±â.
+		s_pPlayer->Action(PSA_PRE_DYING, true, NULL, true); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½Ì±ï¿½.
 	}
 	else
 	{
-		CPlayerOther* pReadyToDead = s_pOPMgr->PlayerGetByID(iID, true); // »ì¾Æ ÀÖ´Â ³ÑµéÁß¿¡¼­ °Ë»öÇØº¸°í..
-		if(pReadyToDead) // ÀÖÀ¸¸é Á×±âÁ÷ÀüÀ¸·Î ¸¸µç´Ù.
+		CPlayerOther* pReadyToDead = s_pOPMgr->PlayerGetByID(iID, true); // ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½Ñµï¿½ï¿½ß¿ï¿½ï¿½ï¿½ ï¿½Ë»ï¿½ï¿½Øºï¿½ï¿½ï¿½..
+		if(pReadyToDead) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½×±ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.
 		{
 			pReadyToDead->Acttion(PSA_PRE_DYING, true, NULL, true);
 		}
@@ -2477,15 +2486,15 @@ bool CGameProcMain::MsgRecv_Regen(Packet& pkt)
 	vPosPlayer.z = (pkt.read<uint16_t>())/10.0f;
 	vPosPlayer.y = (pkt.read<int16_t>())/10.0f;
 	
-	this->InitPlayerPosition(vPosPlayer); // ÇÃ·¹ÀÌ¾î À§Ä¡ ÃÊ±âÈ­.. ÀÏÀ¸ÄÑ ¼¼¿ì°í, ±âº»µ¿ÀÛÀ» ÃëÇÏ°Ô ÇÑ´Ù.
-	s_pPlayer->RegenerateCollisionMesh(); // Ãæµ¹ ¸Þ½Ã¸¦ ´Ù½Ã ¸¸µç´Ù..
+	this->InitPlayerPosition(vPosPlayer); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½Ä¡ ï¿½Ê±ï¿½È­.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½âº»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ñ´ï¿½.
+	s_pPlayer->RegenerateCollisionMesh(); // ï¿½æµ¹ ï¿½Þ½Ã¸ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
 
-	s_pPlayer->m_iSendRegeneration = 0; // ÇÑ¹ø º¸³»¸é ´Ù½Ã Á×À»¶§±îÁö ¾Èº¸³»´Â ÇÃ·¡±×
-	s_pPlayer->m_fTimeAfterDeath = 0; // ÇÑ¹ø º¸³»¸é ´Ù½Ã Á×À»¶§±îÁö ¾Èº¸³»´Â ÇÃ·¡±×
-	//TRACE("¹ÞÀ½ - ´Ù½Ã »ì¾Æ³ª±â(%.1f, %.1f)\n", vPosPlayer.x, vPosPlayer.z);
+	s_pPlayer->m_iSendRegeneration = 0; // ï¿½Ñ¹ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½
+	s_pPlayer->m_fTimeAfterDeath = 0; // ï¿½Ñ¹ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½
+	//TRACE("ï¿½ï¿½ï¿½ï¿½ - ï¿½Ù½ï¿½ ï¿½ï¿½Æ³ï¿½ï¿½ï¿½(%.1f, %.1f)\n", vPosPlayer.x, vPosPlayer.z);
 
 	//
-	//¸¶¹ý & È¿°ú ÃÊ±âÈ­..
+	//ï¿½ï¿½ï¿½ï¿½ & È¿ï¿½ï¿½ ï¿½Ê±ï¿½È­..
 	if(m_pUIStateBarAndMiniMap) m_pUIStateBarAndMiniMap->ClearMagic();
 	if(m_pMagicSkillMng) m_pMagicSkillMng->ClearDurationalMagic();
 	if(CGameProcedure::s_pFX) s_pFX->StopMine();
@@ -2513,13 +2522,13 @@ bool CGameProcMain::MsgRecv_Time(Packet& pkt)
 
 bool CGameProcMain::MsgRecv_Weather(Packet& pkt)
 {
-	int iWeather = pkt.read<uint8_t>(); // -> byte - ±âÈÄ.... 0x01 - ¸¼À½.. 0x02 -  ºñ 0x03
-	int iPercent = pkt.read<int16_t>(); // int16_t -> ¸¼Àº³¯ ¾È°³, ºñ, ´« ÀÇ ¾ç ÆÛ¼¾Æ®·Î 
+	int iWeather = pkt.read<uint8_t>(); // -> byte - ï¿½ï¿½ï¿½ï¿½.... 0x01 - ï¿½ï¿½ï¿½ï¿½.. 0x02 -  ï¿½ï¿½ 0x03
+	int iPercent = pkt.read<int16_t>(); // int16_t -> ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½È°ï¿½, ï¿½ï¿½, ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ ï¿½Û¼ï¿½Æ®ï¿½ï¿½ 
 
 	
 	////////////////////////////////////////////////////
-	// ½ºÇÇµå ÇÙ Ã¼Å©¿ë ½Ã°£....
-/*	float fTimeFromServer = pkt.read<float>(); // float -> Á¤±âÀûÀ¸·Î ÁÖ´Â ½Ã°£...
+	// ï¿½ï¿½ï¿½Çµï¿½ ï¿½ï¿½ Ã¼Å©ï¿½ï¿½ ï¿½Ã°ï¿½....
+/*	float fTimeFromServer = pkt.read<float>(); // float -> ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½Ã°ï¿½...
 	float fTimeLocal = CN3Base::TimeGet();
 	
 	static float fTimeFromServerPrev = fTimeFromServer;
@@ -2528,10 +2537,10 @@ bool CGameProcMain::MsgRecv_Weather(Packet& pkt)
 	if(fTimeFromServer != 0.0f)
 	{
 		float fTDS = fTimeFromServer - fTimeFromServerPrev;
-		if(fTDS > 355.0f && fTDS < 365.0f) // 6ºÐ¿¡ ÇÑ¹ø ÁÖ°Ô²û µÇ¾î ÀÖ´Ù..
+		if(fTDS > 355.0f && fTDS < 365.0f) // 6ï¿½Ð¿ï¿½ ï¿½Ñ¹ï¿½ ï¿½Ö°Ô²ï¿½ ï¿½Ç¾ï¿½ ï¿½Ö´ï¿½..
 		{
 			float fTDL = fTimeLocal - fTimeLocalPrev;
-			if(fTDL < (fTDS * 0.8f) || fTDL > (fTDS * 1.2f)) // ·ÎÄÃ Å¸ÀÓÀÌ ¼­¹ö Å¸ÀÓº¸´Ù 20ÆÛ¼¾Æ® ÀÌ»ó Å©¸é..
+			if(fTDL < (fTDS * 0.8f) || fTDL > (fTDS * 1.2f)) // ï¿½ï¿½ï¿½ï¿½ Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Å¸ï¿½Óºï¿½ï¿½ï¿½ 20ï¿½Û¼ï¿½Æ® ï¿½Ì»ï¿½ Å©ï¿½ï¿½..
 			{
 				iTSH++; // Try Speed Hacking ... ++
 			}
@@ -2540,13 +2549,13 @@ bool CGameProcMain::MsgRecv_Weather(Packet& pkt)
 				iTSH = 0;
 			}
 
-			if(iTSH >= 3) CGameProcedure::s_bUseSpeedHack = true; // ½ºÇÇµå ÇØÅ·....
+			if(iTSH >= 3) CGameProcedure::s_bUseSpeedHack = true; // ï¿½ï¿½ï¿½Çµï¿½ ï¿½ï¿½Å·....
 		}
 
 		fTimeFromServerPrev = fTimeFromServer;
 		fTimeLocalPrev = fTimeLocal;
 	}
-	// ½ºÇÇµå ÇÙ Ã¼Å©¿ë ½Ã°£....
+	// ï¿½ï¿½ï¿½Çµï¿½ ï¿½ï¿½ Ã¼Å©ï¿½ï¿½ ï¿½Ã°ï¿½....
 	////////////////////////////////////////////////////
 */
 	
@@ -2554,20 +2563,20 @@ bool CGameProcMain::MsgRecv_Weather(Packet& pkt)
 	if(iPercent > 100) iPercent = 100;
 	float fPercent = iPercent / 100.0f;
 
-//enum {	GEW_CLEAR=0,		// ¸¼À½
-//		GEW_DRIZZLE_RAIN=1,		// °¡¶ûºñ
-//		GEW_RAINY=2,			// Àû´ç·®ÀÇ ºñ
-//		GEW_HEAVY_RAIN=3,		// Æø¿ì
-//		GEW_SNOW1=11,			// Æ÷±ÙÇÑ ´«
-//		GEW_SNOW2=12,			// Àû´çÇÑ ´«
-//		GEW_HEAVY_SNOW=13		// Æø¼³
-	//TRACE("¹ÞÀ½ - ³¯¾¾(%d - %d)\n", iWeather, iPercent);
+//enum {	GEW_CLEAR=0,		// ï¿½ï¿½ï¿½ï¿½
+//		GEW_DRIZZLE_RAIN=1,		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+//		GEW_RAINY=2,			// ï¿½ï¿½ï¿½ç·®ï¿½ï¿½ ï¿½ï¿½
+//		GEW_HEAVY_RAIN=3,		// ï¿½ï¿½ï¿½ï¿½
+//		GEW_SNOW1=11,			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½
+//		GEW_SNOW2=12,			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½
+//		GEW_HEAVY_SNOW=13		// ï¿½ï¿½ï¿½ï¿½
+	//TRACE("ï¿½ï¿½ï¿½ï¿½ - ï¿½ï¿½ï¿½ï¿½(%d - %d)\n", iWeather, iPercent);
 
-	ACT_WORLD->SetWeatherWithSky((CN3SkyMng::eSKY_WEATHER)iWeather,iPercent);	// ÇÏ´Ã º¯È­ÇÏ±â
+	ACT_WORLD->SetWeatherWithSky((CN3SkyMng::eSKY_WEATHER)iWeather,iPercent);	// ï¿½Ï´ï¿½ ï¿½ï¿½È­ï¿½Ï±ï¿½
 	float fDelta = 1.0f;
-	if(0x1 == iWeather) fDelta = 0.5f + (1.0f-fPercent)*0.5f; // ¸¼Àº ³¯¾¾. ÆÛ¼¾Æ®´Â ¾È°³...
-	else if(0x02 == iWeather) fDelta = 0.25f + (1.0f - fPercent)*0.75f; // ºñ¿È .
-	else if(0x03 == iWeather) fDelta = 0.25f + (1.0f - fPercent)*0.75f; // ´«¿È..
+	if(0x1 == iWeather) fDelta = 0.5f + (1.0f-fPercent)*0.5f; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½. ï¿½Û¼ï¿½Æ®ï¿½ï¿½ ï¿½È°ï¿½...
+	else if(0x02 == iWeather) fDelta = 0.25f + (1.0f - fPercent)*0.75f; // ï¿½ï¿½ï¿½ .
+	else if(0x03 == iWeather) fDelta = 0.25f + (1.0f - fPercent)*0.75f; // ï¿½ï¿½ï¿½ï¿½..
 
 	s_pEng->FarPlaneDeltaSet(fDelta, false);
 
@@ -2578,13 +2587,13 @@ bool CGameProcMain::MsgRecv_UserInOut(Packet& pkt)
 {
 	int iType = pkt.read<uint8_t>();//pkt.read<uint8_t>();
 
-	if ( 0x01 == iType ) // À¯Àú µé¾î¿Ã¶§.(¿ø·¡ °ÔÀÓ»óÀÇ À¯Àú Áö¿ª ¾÷µ«ÇÏ¸é¼­ °»½Å..)
+	if ( 0x01 == iType ) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ã¶ï¿½.(ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ó»ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸é¼­ ï¿½ï¿½ï¿½ï¿½..)
 		this->MsgRecv_UserIn(pkt, false);
-	else if ( 0x02 == iType ) // User ³ª°¥¶§.
+	else if ( 0x02 == iType ) // User ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 		this->MsgRecv_UserOut(pkt);
-	else if ( 0x03 == iType ) // À¯Àú µé¾î¿Ã¶§ (Á×¾ú´Ù »ì¾Æ³ª°Å³ª, game startÇÏ´Â À¯Àúµé.)
+	else if ( 0x03 == iType ) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ã¶ï¿½ (ï¿½×¾ï¿½ï¿½ï¿½ ï¿½ï¿½Æ³ï¿½ï¿½Å³ï¿½, game startï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.)
 		this->MsgRecv_UserIn(pkt, true);
-	else if ( 0x04 == iType ) // À¯Àú µé¾î¿Ã¶§ (warp)
+	else if ( 0x04 == iType ) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ã¶ï¿½ (warp)
 		this->MsgRecv_UserIn(pkt, false);
 	
 	return true;
@@ -2598,51 +2607,51 @@ bool CGameProcMain::MsgRecv_UserIn(Packet& pkt, bool bWithFX)
 	int iNameLen	= pkt.read<uint8_t>();
 	pkt.readString(szName, iNameLen );
 
-	e_Nation eNation =				(e_Nation)pkt.read<uint8_t>(); // ¼Ò¼Ó ±¹°¡. 0 ÀÌ¸é ¾ø´Ù. 1
+	e_Nation eNation =				(e_Nation)pkt.read<uint8_t>(); // ï¿½Ò¼ï¿½ ï¿½ï¿½ï¿½ï¿½. 0 ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½. 1
 
-	// ±â»ç´Ü °ü·Ã
-	int iKnightsID =					pkt.read<int16_t>(); // ±â»ç´Ü ID
-	e_KnightsDuty eKnightsDuty =	(e_KnightsDuty)pkt.read<uint8_t>(); // ¼Ò¼Ó ±¹°¡. 0 ÀÌ¸é ¾ø´Ù. 1
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+	int iKnightsID =					pkt.read<int16_t>(); // ï¿½ï¿½ï¿½ï¿½ ID
+	e_KnightsDuty eKnightsDuty =	(e_KnightsDuty)pkt.read<uint8_t>(); // ï¿½Ò¼ï¿½ ï¿½ï¿½ï¿½ï¿½. 0 ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½. 1
 
 	// NOTE(srmeier): adding alliance ID
 	int16_t sAllianceID = pkt.read<int16_t>();
 
-	int iKnightNameLen = pkt.read<uint8_t>(); // ¼Ò¼Ó ±â»ç´Ü ÀÌ¸§ ±æÀÌ.
+	int iKnightNameLen = pkt.read<uint8_t>(); // ï¿½Ò¼ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½.
 	std::string szKnightsName;
 	pkt.readString(szKnightsName, iKnightNameLen);
-	int iKnightsGrade = pkt.read<uint8_t>();			// µî±Þ
-	int iKnightsRank = pkt.read<uint8_t>();			// ¼øÀ§
+	int iKnightsGrade = pkt.read<uint8_t>();			// ï¿½ï¿½ï¿½
+	int iKnightsRank = pkt.read<uint8_t>();			// ï¿½ï¿½ï¿½ï¿½
 
 	// NOTE(srmeier): adding mark version and cape ID
 	int16_t sMarkVersion = pkt.read<int16_t>();
 	int16_t sCapeID = pkt.read<int16_t>();
 
-	int iLevel =					pkt.read<uint8_t>(); // ·¹º§...
+	int iLevel =					pkt.read<uint8_t>(); // ï¿½ï¿½ï¿½ï¿½...
 	e_Race eRace =					(e_Race)pkt.read<uint8_t>();
 	e_Class eClass =				(e_Class)pkt.read<int16_t>();
 	float fXPos	=					(pkt.read<uint16_t>())/10.0f;
 	float fZPos	=					(pkt.read<uint16_t>())/10.0f;
 	float fYPos	=					(pkt.read<int16_t>())/10.0f;
 	
-	float fYTerrain = ACT_WORLD->GetHeightWithTerrain(fXPos, fZPos);	// ÁöÇüÀÇ ³ôÀÌ°ª ¾ò±â..
-	float fYObject = ACT_WORLD->GetHeightNearstPosWithShape(__Vector3(fXPos, fYPos, fZPos), 1.0f); // ¿ÀºêÁ§Æ®¿¡¼­ °¡Àå °¡±î¿î ³ôÀÌ°ª ¾ò±â..
+	float fYTerrain = ACT_WORLD->GetHeightWithTerrain(fXPos, fZPos);	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½..
+	float fYObject = ACT_WORLD->GetHeightNearstPosWithShape(__Vector3(fXPos, fYPos, fZPos), 1.0f); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½..
 	if (!(fYTerrain == -FLT_MAX && fYObject == -FLT_MAX))
 	{
 		if (fYObject > fYTerrain) fYPos = fYObject;
 		else fYPos = fYTerrain;
 	}
 
-	int iFace = pkt.read<uint8_t>(); // ¸Ó¸®Ä«¶ô..
-	int iHair = pkt.read<uint8_t>(); // ¾ó±¼ ¸ð¾ç
+	int iFace = pkt.read<uint8_t>(); // ï¿½Ó¸ï¿½Ä«ï¿½ï¿½..
+	int iHair = pkt.read<uint8_t>(); // ï¿½ï¿½ ï¿½ï¿½ï¿½
 
-	int iStatus = pkt.read<uint8_t>(); // 1 - ¼­ÀÖ±â.. 2 - ¾É¾ÆÀÖ±â.. 3 ... Á×¾îÀÖ´Ù..
+	int iStatus = pkt.read<uint8_t>(); // 1 - ï¿½ï¿½ï¿½Ö±ï¿½.. 2 - ï¿½É¾ï¿½ï¿½Ö±ï¿½.. 3 ... ï¿½×¾ï¿½ï¿½Ö´ï¿½..
 
 	// NOTE(srmeier): updating status
-	//int iStatusSize = pkt.read<uint8_t>(); // 0 - º¸Åë Å©±â, 1 - Ä¿Á® ÀÖ´Ù. 2 - ÀÛ¾ÆÁ³´Ù..
+	//int iStatusSize = pkt.read<uint8_t>(); // 0 - ï¿½ï¿½ï¿½ï¿½ Å©ï¿½ï¿½, 1 - Ä¿ï¿½ï¿½ ï¿½Ö´ï¿½. 2 - ï¿½Û¾ï¿½ï¿½ï¿½ï¿½ï¿½..
 	int iStatusSize = pkt.read<uint32_t>();
 
-	int iRecruitParty = pkt.read<uint8_t>(); // 1 - º¸Åë. 2 - ÆÄÆ¼ ±¸ÇÔ..
-	uint8_t byAuthority = pkt.read<uint8_t>(); // ±ÇÇÑ...
+	int iRecruitParty = pkt.read<uint8_t>(); // 1 - ï¿½ï¿½ï¿½ï¿½. 2 - ï¿½ï¿½Æ¼ ï¿½ï¿½ï¿½ï¿½..
+	uint8_t byAuthority = pkt.read<uint8_t>(); // ï¿½ï¿½ï¿½ï¿½...
 
 	// NOTE(srmeier): adding is party leader, invisibilitytype, direction, chicken, rank, knight rank, personal rank
 	bool bPartyLeader = pkt.read<bool>();
@@ -2654,12 +2663,12 @@ bool CGameProcMain::MsgRecv_UserIn(Packet& pkt, bool bWithFX)
 	uint8_t m_bPersonalRank = pkt.read<uint8_t>();
 
 
-	uint32_t	dwItemIDs[MAX_ITEM_SLOT_OPC];  // Âø¿ë ¾ÆÀÌÅÛ - ´Ù¸¥ ÇÃ·¹ÀÌ¾î(NPC Æ÷ÇÔ) 0 ~ 4 »óÃ¼,ÇÏÃ¼,Çï¸ä,ÆÈ,¹ß 5 ¸ÁÅä 6 ¿À¸¥¼Õ 7 ¿Þ¼Õ
-	int		iItemDurabilities[MAX_ITEM_SLOT_OPC]; // Âø¿ë ¾ÆÀÌÅÛÀÇ ³»±¸·Â..
+	uint32_t	dwItemIDs[MAX_ITEM_SLOT_OPC];  // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ - ï¿½Ù¸ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½(NPC ï¿½ï¿½ï¿½ï¿½) 0 ~ 4 ï¿½ï¿½Ã¼,ï¿½ï¿½Ã¼,ï¿½ï¿½ï¿½,ï¿½ï¿½,ï¿½ï¿½ 5 ï¿½ï¿½ï¿½ï¿½ 6 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 7 ï¿½Þ¼ï¿½
+	int		iItemDurabilities[MAX_ITEM_SLOT_OPC]; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	for(int i = 0; i < MAX_ITEM_SLOT_OPC; i++)
 	{
-		dwItemIDs[i] = pkt.read<uint32_t>();			// Âø¿ëÇÏ°í ÀÖ´Â ¾ÆÀÌÅÛµéÀÇ ID
-		iItemDurabilities[i] = pkt.read<int16_t>();	// Âø¿ëÇÏ°í ÀÖ´Â ¾ÆÀÌÅÛµéÀÇ ÇöÀç ³»±¸·Â
+		dwItemIDs[i] = pkt.read<uint32_t>();			// ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ûµï¿½ï¿½ï¿½ ID
+		iItemDurabilities[i] = pkt.read<int16_t>();	// ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ûµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 
 		// NOTE(srmeier): adding bFlag, probably the rental thing
 		uint8_t bFlag = pkt.read<uint8_t>();
@@ -2670,10 +2679,10 @@ bool CGameProcMain::MsgRecv_UserIn(Packet& pkt, bool bWithFX)
 
 
 	if ( iID == s_pPlayer->IDNumber()) 
-		return false; 									// ³» ÆÐÅ¶ÀÌ¸é .. // ¹«½ÃÇÑ´Ù..
+		return false; 									// ï¿½ï¿½ ï¿½ï¿½Å¶ï¿½Ì¸ï¿½ .. // ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
 
 	CPlayerOther* pUPC = s_pOPMgr->UPCGetByID(iID, false);
-	if(pUPC) // ÀÌ¹Ì ¾ÆÀÌµð °°Àº Ä³¸¯ÀÌ ÀÖÀ¸¸é..
+	if(pUPC) // ï¿½Ì¹ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		CLogWriter::Write("User In - Duplicated ID (%d, %s) Pos(%.2f,%.2f,%.2f)", iID, szName.c_str(), fXPos, fYPos, fZPos);
 		//TRACE("User In - Duplicated ID (%d, %s) Pos(%.2f,%.2f,%.2f)\n", iID, szName.c_str(), fXPos, fYPos, fZPos);
@@ -2683,14 +2692,14 @@ bool CGameProcMain::MsgRecv_UserIn(Packet& pkt, bool bWithFX)
 
 		// NOTE(srmeier): probably shouldn't be requesting this player's info if it's already in the manager...
 
-		//pUPC->Action(PSA_BASIC, true, NULL, true); // °­Á¦·Î »ì¸®°í..
+		//pUPC->Action(PSA_BASIC, true, NULL, true); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ì¸®ï¿½ï¿½..
 		//pUPC->m_fTimeAfterDeath = 0;
 		//pUPC->PositionSet(__Vector3(fXPos, fYPos, fZPos), true);
 
 		return false;
 	}
 	
-	D3DCOLOR crID = (eNation != s_pPlayer->m_InfoBase.eNation) ? D3DCOLOR_XRGB(255,96,96) : D3DCOLOR_XRGB(128,128,255); // ±¹°¡¿¡ µû¶ó ´Ù¸¥»ö Àû¿ë
+	D3DCOLOR crID = (eNation != s_pPlayer->m_InfoBase.eNation) ? D3DCOLOR_XRGB(255,96,96) : D3DCOLOR_XRGB(128,128,255); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 
 	pUPC = new CPlayerOther();
 	pUPC->IDSet(iID, szName, crID);
@@ -2705,10 +2714,10 @@ bool CGameProcMain::MsgRecv_UserIn(Packet& pkt, bool bWithFX)
 	//__KnightsInfoBase* pKIB = m_pUIKnightsOp->KnightsInfoFind(iKightsID);
 	//if(pKIB) pUPC->KnightsNameSet(pKIB->szName, 0xffff0000);
 
-	pUPC->PositionSet(__Vector3(fXPos, fYPos, fZPos), true);			// ´Ù¸¥ ÇÃ·¹ÀÌ¾î ÇöÀç À§Ä¡ ¼ÂÆÃ..
-	pUPC->MoveTo(fXPos, fYPos, fZPos, 0, 0);					// ÇöÀç À§Ä¡..
+	pUPC->PositionSet(__Vector3(fXPos, fYPos, fZPos), true);			// ï¿½Ù¸ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½..
+	pUPC->MoveTo(fXPos, fYPos, fZPos, 0, 0);					// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡..
 	pUPC->RotateTo(D3DXToRadian(rand()%360), true);
-	s_pOPMgr->UPCAdd(pUPC);										// Ä³¸¯ÅÍ Ãß°¡...
+	s_pOPMgr->UPCAdd(pUPC);										// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½...
 
 	//if(bWithFX)
 	if(bWithFX && pUPC->m_InfoBase.iAuthority != AUTHORITY_MANAGER)
@@ -2717,36 +2726,36 @@ bool CGameProcMain::MsgRecv_UserIn(Packet& pkt, bool bWithFX)
 		else if(eNation==NATION_ELMORAD) CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_REGEN_ELMORAD, iID, -1);
 	}
 
-	// ¾É¾Æ ÀÖ±â.., ¼­ÀÖ±â °áÁ¤..
-	if(1 == iStatus) // ¼­ÀÖ±â..
+	// ï¿½É¾ï¿½ ï¿½Ö±ï¿½.., ï¿½ï¿½ï¿½Ö±ï¿½ ï¿½ï¿½ï¿½ï¿½..
+	if(1 == iStatus) // ï¿½ï¿½ï¿½Ö±ï¿½..
 	{
 		pUPC->Action(PSA_BASIC, true, NULL, true);
 		pUPC->ActionMove(PSM_STOP);
 	}
-	else if(2 == iStatus) // ¾É¾Æ ÀÖ±â..
+	else if(2 == iStatus) // ï¿½É¾ï¿½ ï¿½Ö±ï¿½..
 	{
 		pUPC->Action(PSA_SITDOWN, true, NULL, true);
 		pUPC->ActionMove(PSM_STOP);
 	}
-	else if(3 == iStatus) // Á×¾î ÀÖ´Ù..
+	else if(3 == iStatus) // ï¿½×¾ï¿½ ï¿½Ö´ï¿½..
 	{
-		s_pOPMgr->MoveToCorpsesForcely(pUPC, false); // ½ÃÃ¼·Î ¿Å±ä´Ù..
+		s_pOPMgr->MoveToCorpsesForcely(pUPC, false); // ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½Å±ï¿½ï¿½..
 	}
 
 	if(0x01 == iStatusSize)
 	{
-		pUPC->ScaleSetGradually(1.0f); // º¸Åë Å©±â..
-		pUPC->FlickerFactorSet(1.0f); // ºÎÈ°µÇ¼­ ¹ÝÅõ¸í.. ±ô¹Ú°Å¸°´Ù..
+		pUPC->ScaleSetGradually(1.0f); // ï¿½ï¿½ï¿½ï¿½ Å©ï¿½ï¿½..
+		pUPC->FlickerFactorSet(1.0f); // ï¿½ï¿½È°ï¿½Ç¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. ï¿½ï¿½ï¿½Ú°Å¸ï¿½ï¿½ï¿½..
 	}
-	else if(0x02 == iStatusSize) pUPC->ScaleSetGradually(2.0f); // Ä¿Á³´Ù..
-	else if(0x03 == iStatusSize) pUPC->ScaleSetGradually(0.5f);// ÀÛ¾ÆÁ³´Ù.
-	else if(0x04 == iStatusSize) pUPC->FlickerFactorSet(0.7f); // ºÎÈ°µÇ¼­ ¹ÝÅõ¸í.. ±ô¹Ú°Å¸°´Ù..
+	else if(0x02 == iStatusSize) pUPC->ScaleSetGradually(2.0f); // Ä¿ï¿½ï¿½ï¿½ï¿½..
+	else if(0x03 == iStatusSize) pUPC->ScaleSetGradually(0.5f);// ï¿½Û¾ï¿½ï¿½ï¿½ï¿½ï¿½.
+	else if(0x04 == iStatusSize) pUPC->FlickerFactorSet(0.7f); // ï¿½ï¿½È°ï¿½Ç¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. ï¿½ï¿½ï¿½Ú°Å¸ï¿½ï¿½ï¿½..
 
 	if(1 == iRecruitParty)
 	{
 		pUPC->InfoStringSet("", 0);
 	}
-	else if(2 == iRecruitParty) // ÆÄÆ¼ ±¸ÇÔ..
+	else if(2 == iRecruitParty) // ï¿½ï¿½Æ¼ ï¿½ï¿½ï¿½ï¿½..
 	{
 		int iLevel = pUPC->m_InfoBase.iLevel;
 		int iLMin = iLevel - 8;
@@ -2768,19 +2777,19 @@ bool CGameProcMain::MsgRecv_UserOut(Packet& pkt)
 {
 	int iID	= pkt.read<int16_t>();
 
-	//Á×Àº »óÅÂÀÇ Ä³¸¯ÅÍ¸¦ ½ÃÃ¼·Î ¸¸µç´Ù.
+	//ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½Í¸ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.
 	CPlayerNPC* pUPC = s_pOPMgr->UPCGetByID(iID, false);
 	if( pUPC == NULL ) return false;
 	if( pUPC->IsDead() )
-	{//Ä³¸¯ÅÍ°¡ Á×Àº »óÅÂ¿¡¼­ UserOutÀ» ÇÏ°Ô µÇ¸é ½ÃÃ¼·Î ¹Ù²ãÁØ´Ù.
+	{//Ä³ï¿½ï¿½ï¿½Í°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Â¿ï¿½ï¿½ï¿½ UserOutï¿½ï¿½ ï¿½Ï°ï¿½ ï¿½Ç¸ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½Ù²ï¿½ï¿½Ø´ï¿½.
 		s_pOPMgr->CorpseAdd(iID);
 		return true;
 	}
 
-	return s_pOPMgr->UPCDelete(iID);					// Ä³¸¯ÅÍ Á¦°Å...	
+	return s_pOPMgr->UPCDelete(iID);					// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...	
 }
 
-// ÁÖÀ§ ¿µ¿ªÀÇ ¸ðµç ¾ÆÀÌµð¸¦ Ä«¿îÆ®¸¸Å­ ¹Þ´Â´Ù... ±Û±¸.. ¾÷µ¥ÀÌÆ®°¡ ÇÊ¿äÇÑ °Í¸¸ ¼­¹ö¿¡°Ô ¿äÃ»..
+// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ Ä«ï¿½ï¿½Æ®ï¿½ï¿½Å­ ï¿½Þ´Â´ï¿½... ï¿½Û±ï¿½.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½Í¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»..
 bool CGameProcMain::MsgRecv_UserInAndRequest(Packet& pkt)
 {
 	int iUPCCountReceived = pkt.read<int16_t>();
@@ -2790,14 +2799,14 @@ bool CGameProcMain::MsgRecv_UserInAndRequest(Packet& pkt)
 	if(iUPCCountReceived < 0 || iUPCCountReceived >= 1000)
 	{
 		char szErr[256];
-		sprintf(szErr, "¿µ¿ª ¿äÃ» ¿À·ù - ÇÃ·¹ÀÌ¾î °¹¼ö %d", iUPCCountReceived);
+		sprintf(szErr, "ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã» ï¿½ï¿½ï¿½ï¿½ - ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ %d", iUPCCountReceived);
 		CGameProcedure::ReportDebugStringAndSendToServer(szErr);
 		__ASSERT(0, szErr);
 		return false;
 	}
 
 	int iID = 0;
-	m_SetUPCID.clear(); // ½Ï Áö¿ì°í...
+	m_SetUPCID.clear(); // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½...
 	it_ID itID, itIDEnd = m_SetUPCID.end();
 	pair_ID pairID;
 
@@ -2805,18 +2814,18 @@ bool CGameProcMain::MsgRecv_UserInAndRequest(Packet& pkt)
 	{
 		iID = pkt.read<int16_t>();
 //		TRACE("               ID : %d\n", iID);
-		if(iID == s_pPlayer->IDNumber()) continue; // ³» ¾ÆÀÌµðÀÌ´Ù.. °í·Î ³ÖÀ¸¸é ¾ÈµÈ´Ù.
+		if(iID == s_pPlayer->IDNumber()) continue; // ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½Ì´ï¿½.. ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ÈµÈ´ï¿½.
 
 		pairID = m_SetUPCID.insert(iID);
 	}
 
-	if(m_SetUPCID.empty()) // »õ·Î ¹ÞÀº°Ô ÇÑ°³µµ ¾ø´Ù¸é ¸ù¶¥ ³¯¸°´Ù..
+	if(m_SetUPCID.empty()) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ù¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		s_pOPMgr->ReleaseUPCs();
 		return false;
 	}
 
-	// »õ·Î ¹ÞÀº ¾ÆÀÌµð¿Í ¸®½ºÆ®¿¡ ÀÖ´Â UPC ID ¸¦ °Ë»öÇØ¼­..
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ö´ï¿½ UPC ID ï¿½ï¿½ ï¿½Ë»ï¿½ï¿½Ø¼ï¿½..
 	CPlayerOther* pUPC = NULL;
 	it_UPC itUPC = s_pOPMgr->m_UPCs.begin(), itUPCEnd = s_pOPMgr->m_UPCs.end();
 	for(; itUPC != itUPCEnd; )
@@ -2825,12 +2834,12 @@ bool CGameProcMain::MsgRecv_UserInAndRequest(Packet& pkt)
 		iID = pUPC->IDNumber();
 		
 		itID = m_SetUPCID.find(iID);
-		if(itID != itIDEnd) // »õ·Î µé¾î¿Â ¸®½ºÆ®¿¡ ÀÖÀ¸¸é.. 
+		if(itID != itIDEnd) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. 
 		{
-			m_SetUPCID.erase(itID); // ¿äÃ»ÇÒ ¸®½ºÆ®¿¡¼­ »©°í..
+			m_SetUPCID.erase(itID); // ï¿½ï¿½Ã»ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 			itUPC++;
 		}
-		else  // »õ·Î µé¾î¿Â°÷¿¡ ¾øÀ¸¸é Áö¿î´Ù..
+		else  // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Â°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
 		{
 //			TRACE("           delete : %d\n", iID);
 
@@ -2847,24 +2856,24 @@ bool CGameProcMain::MsgRecv_UserInAndRequest(Packet& pkt)
 	}
 
 	////////////////////////////////////////////////////////////////////////////
-	// ¹Ù·Î ¿äÃ» ÆÐÅ¶À» ¸¸µé¾î º¸³½´Ù..
+	// ï¿½Ù·ï¿½ ï¿½ï¿½Ã» ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	int iNewUPCCount = m_SetUPCID.size();
 	if(iNewUPCCount > 0)
 	{
-		int iOffset=0;														// ¹öÆÛÀÇ ¿ÀÇÁ¼Â..
-		std::vector<uint8_t> byBuff(iNewUPCCount * 2 + 10, 0);					// ÆÐÅ¶ ¹öÆÛ..
-		CAPISocket::MP_AddByte(&(byBuff[0]), iOffset, WIZ_REQ_USERIN);	// Ä¿¸àµå.
-		CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iNewUPCCount);		// ¾ÆÀÌµð °¹¼ö..
+		int iOffset=0;														// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
+		std::vector<uint8_t> byBuff(iNewUPCCount * 2 + 10, 0);					// ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½..
+		CAPISocket::MP_AddByte(&(byBuff[0]), iOffset, WIZ_REQ_USERIN);	// Ä¿ï¿½ï¿½ï¿½.
+		CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iNewUPCCount);		// ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½..
 		
 		itID = m_SetUPCID.begin(); itIDEnd = m_SetUPCID.end();
 		for(int i = 0; itID != itIDEnd; itID++, i++)
 		{
 			iID = *itID;
-			CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iID);			// ÀÚ¼¼ÇÑ Á¤º¸°¡ ÇÊ¿äÇÑ ¾ÆÀÌµðµé..
+			CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iID);			// ï¿½Ú¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½..
 		}
-		s_pSocket->Send(&(byBuff[0]), iOffset); // º¸³½´Ù
+		s_pSocket->Send(&(byBuff[0]), iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	}
-	// ¹Ù·Î ¿äÃ» ÆÐÅ¶À» ¸¸µé¾î º¸³½´Ù..
+	// ï¿½Ù·ï¿½ ï¿½ï¿½Ã» ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	////////////////////////////////////////////////////////////////////////////
 
 	return true;
@@ -2878,7 +2887,7 @@ bool CGameProcMain::MsgRecv_UserInRequested(Packet& pkt)
 	if(iPlayerCount < 0 || iPlayerCount >= 1000)
 	{
 		char szErr[256];
-		sprintf(szErr, "¿µ¿ªÁ¤º¸ ¹Þ±â ¿À·ù - ÇÃ·¹ÀÌ¾î °¹¼ö %d", iPlayerCount);
+		sprintf(szErr, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ±ï¿½ ï¿½ï¿½ï¿½ï¿½ - ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ %d", iPlayerCount);
 		CGameProcedure::ReportDebugStringAndSendToServer(szErr);
 		__ASSERT(0, szErr);
 		return false;
@@ -2891,7 +2900,7 @@ bool CGameProcMain::MsgRecv_UserInRequested(Packet& pkt)
 	//	int iOffset2 = iOffset;
 	for ( int i = 0; i < iPlayerCount; i++ )
 	{
-		this->MsgRecv_UserIn(pkt); // ÇÃ·¹ÀÌ¾î °¹¼ö ¸¸Å­ À¯Àú ÀÎ...
+		this->MsgRecv_UserIn(pkt); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å­ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½...
 	}
 
 #ifdef _DEBUG
@@ -2905,11 +2914,11 @@ bool CGameProcMain::MsgRecv_UserInRequested(Packet& pkt)
 bool CGameProcMain::MsgRecv_NPCInOut(Packet& pkt)
 {
 	uint8_t byType		= pkt.read<uint8_t>();
-	if ( byType == 0x01 ) // NPC µé¾î¿Ã¶§
+	if ( byType == 0x01 ) // NPC ï¿½ï¿½ï¿½Ã¶ï¿½
 	{
-		return this->MsgRecv_NPCIn(pkt); // NPC In Ã³¸®
+		return this->MsgRecv_NPCIn(pkt); // NPC In Ã³ï¿½ï¿½
 	}
-	else // NPC ³ª°¥¶§.
+	else // NPC ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 	{
 		return this->MsgRecv_NPCOut(pkt);
 	}
@@ -2919,39 +2928,39 @@ bool CGameProcMain::MsgRecv_NPCInOut(Packet& pkt)
 
 bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 {
-	int		iID			= pkt.read<int16_t>(); // Server¿¡¼­ °ü¸®ÇÏ´Â °íÀ¯ ID
-	int		iIDResrc	= pkt.read<int16_t>(); // ¸®¼Ò½º ID
-	int		iType		= pkt.read<uint8_t>();	// NPC Type - 0x05 : »óÀÎ
-	int		iItemTrdeID	= pkt.read<uint32_t>();	// ¾ÆÀÌÅÛ °Å·¡ÇÒ ±×·ì ID ¼­¹ö¿¡ ¿äÃ»ÇÒ ID
-	int		iScale		= pkt.read<int16_t>(); // ½ºÄÉÀÏ 100 Àº 1.0 
-	int		iItemID0	= pkt.read<uint32_t>(); // ¸®¼Ò½º ID
-	int		iItemID1	= pkt.read<uint32_t>(); // ¸®¼Ò½º ID
+	int		iID			= pkt.read<int16_t>(); // Serverï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ID
+	int		iIDResrc	= pkt.read<int16_t>(); // ï¿½ï¿½ï¿½Ò½ï¿½ ID
+	int		iType		= pkt.read<uint8_t>();	// NPC Type - 0x05 : ï¿½ï¿½ï¿½ï¿½
+	int		iItemTrdeID	= pkt.read<uint32_t>();	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Å·ï¿½ï¿½ï¿½ ï¿½×·ï¿½ ID ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½ï¿½ ID
+	int		iScale		= pkt.read<int16_t>(); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 100 ï¿½ï¿½ 1.0 
+	int		iItemID0	= pkt.read<uint32_t>(); // ï¿½ï¿½ï¿½Ò½ï¿½ ID
+	int		iItemID1	= pkt.read<uint32_t>(); // ï¿½ï¿½ï¿½Ò½ï¿½ ID
 	int 	iNameLen	= pkt.read<uint8_t>();
-	std::string szName;									// NPC ¾ÆÀÌµð..
+	std::string szName;									// NPC ï¿½ï¿½ï¿½Ìµï¿½..
 	if(iNameLen > 0) pkt.readString(szName, iNameLen );
 	else szName = "";
 
 #ifdef _DEBUG
-	CLogWriter::Write("NPC In - ID(%d) Name(%s) Time(%.1f)", iID, szName.c_str(), CN3Base::TimeGet()); // Ä³¸¯ ¼¼ÆÃ..
+	CLogWriter::Write("NPC In - ID(%d) Name(%s) Time(%.1f)", iID, szName.c_str(), CN3Base::TimeGet()); // Ä³ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 #endif
 
-	e_Nation eNation = (e_Nation)pkt.read<uint8_t>(); // ¼Ò¼Ó ±¹°¡. 0 ÀÌ¸é ¾ø´Ù. 1
+	e_Nation eNation = (e_Nation)pkt.read<uint8_t>(); // ï¿½Ò¼ï¿½ ï¿½ï¿½ï¿½ï¿½. 0 ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½. 1
 	int iLevel		= pkt.read<uint8_t>();
 
 	float fXPos	= (pkt.read<uint16_t>())/10.0f;
 	float fZPos	= (pkt.read<uint16_t>())/10.0f;
 	float fYPos	= (pkt.read<int16_t>())/10.0f;
 
-	float fYTerrain = ACT_WORLD->GetHeightWithTerrain(fXPos, fZPos);	// ÁöÇüÀÇ ³ôÀÌ°ª ¾ò±â..
-	float fYObject = ACT_WORLD->GetHeightNearstPosWithShape(__Vector3(fXPos, fYPos, fZPos), 1.0f); // ¿ÀºêÁ§Æ®¿¡¼­ °¡Àå °¡±î¿î ³ôÀÌ°ª ¾ò±â..
+	float fYTerrain = ACT_WORLD->GetHeightWithTerrain(fXPos, fZPos);	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½..
+	float fYObject = ACT_WORLD->GetHeightNearstPosWithShape(__Vector3(fXPos, fYPos, fZPos), 1.0f); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½..
 	if (!(fYTerrain == -FLT_MAX && fYObject == -FLT_MAX))
 	{
 		if (fYObject > fYTerrain) fYPos = fYObject;
 		else fYPos = fYTerrain;
 	}
 
-	uint32_t dwStatus =	pkt.read<uint32_t>(); // »óÅÂ... ¿©·¯°¡Áö·Î or ¿¬»êÇØ¼­ ¾´´Ù. 0 ¹® ¿­¸², 1 ´ÝÈû. 2, 4, 8, 16 ....
-	uint32_t dwType =		pkt.read<uint8_t>(); // Å¸ÀÔ... 0 ÀÌ¸é Ä³¸¯ÅÍ Å¸ÀÔ NPC, 1 ÀÌ¸é ¿ÀºêÁ§Æ® Å¸ÀÔ NPC
+	uint32_t dwStatus =	pkt.read<uint32_t>(); // ï¿½ï¿½ï¿½ï¿½... ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ or ï¿½ï¿½ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½. 0 ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½, 1 ï¿½ï¿½ï¿½ï¿½. 2, 4, 8, 16 ....
+	uint32_t dwType =		pkt.read<uint8_t>(); // Å¸ï¿½ï¿½... 0 ï¿½Ì¸ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ Å¸ï¿½ï¿½ NPC, 1 ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® Å¸ï¿½ï¿½ NPC
 
 
 	// NOTE(srmeier): adding the unknown bytes and the direction
@@ -2961,11 +2970,11 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 
 
 	CPlayerNPC* pNPC = s_pOPMgr->NPCGetByID(iID, false);
-	if(pNPC) // ÀÌ¹Ì ¾ÆÀÌµð °°Àº Ä³¸¯ÀÌ ÀÖÀ¸¸é..
+	if(pNPC) // ï¿½Ì¹ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		CLogWriter::Write("NPC In - Duplicated ID (%d, %s) Pos(%.2f,%.2f,%.2f)", iID, szName.c_str(), fXPos, fYPos, fZPos);
 		//TRACE("NPC In - Duplicated ID (%d, %s) Pos(%.2f,%.2f,%.2f)\n", iID, szName.c_str(), fXPos, fYPos, fZPos);
-		pNPC->Action(PSA_BASIC, true, NULL, true); // °­Á¦·Î »ì¸®°í..
+		pNPC->Action(PSA_BASIC, true, NULL, true); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ì¸®ï¿½ï¿½..
 		pNPC->m_fTimeAfterDeath = 0;
 		pNPC->PositionSet(__Vector3(fXPos, fYPos, fZPos), true);
 		return false;
@@ -2974,22 +2983,22 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 	D3DCOLOR crID = (eNation != s_pPlayer->m_InfoBase.eNation) ? D3DCOLOR_XRGB(255,128,128) : D3DCOLOR_XRGB(192,192,255);
 
 	pNPC = new CPlayerNPC();
-	pNPC->IDSet(iID, szName, crID);				// ÃÊ±âÈ­.. ¹× ID ¼¼ÆÃ.
+	pNPC->IDSet(iID, szName, crID);				// ï¿½Ê±ï¿½È­.. ï¿½ï¿½ ID ï¿½ï¿½ï¿½ï¿½.
 	pNPC->m_InfoBase.eNation = eNation;
-	pNPC->m_InfoBase.eRace = RACE_NPC;			// NPC ¶ó´Â °É ¾Ë¸°´Ù.
+	pNPC->m_InfoBase.eRace = RACE_NPC;			// NPC ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Ë¸ï¿½ï¿½ï¿½.
 	pNPC->m_InfoBase.iLevel = iLevel;
-	pNPC->m_InfoBase.iAuthority = AUTHORITY_NPC;// ±ÇÇÑ NPC´Â ±ÇÇÑÀÌ ¾ø°í..
+	pNPC->m_InfoBase.iAuthority = AUTHORITY_NPC;// ï¿½ï¿½ï¿½ï¿½ NPCï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	
-	s_pOPMgr->NPCAdd(pNPC);						// Ä³¸¯ÅÍ Ãß°¡...
+	s_pOPMgr->NPCAdd(pNPC);						// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½...
 
-	// ÀÌÁ¦ ÆÐÅ¶¿¡ µû¶ó Ä³¸¯ÅÍ¸¦ Ä¡Àå..(?) ½ÃÄÑÁØ´Ù.. ¾ÆÀÌÅÛÀåÂø, ¹«±â ÀåÂøµî...
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½Í¸ï¿½ Ä¡ï¿½ï¿½..(?) ï¿½ï¿½ï¿½ï¿½ï¿½Ø´ï¿½.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½...
 	CN3Shape* pShape = NULL;
 	__TABLE_PLAYER_LOOKS* pLooks = NULL;
 	if(0 == dwType)
 	{
-		pLooks = s_pTbl_NPC_Looks.Find(iIDResrc);	// ±âº» ½ºÅ²..
+		pLooks = s_pTbl_NPC_Looks.Find(iIDResrc);	// ï¿½âº» ï¿½ï¿½Å²..
 		if(NULL == pLooks) pShape = ACT_WORLD->ShapeGetByIDWithShape(iIDResrc); // some NPCs are zone objects
-		if(NULL == pLooks && NULL == pShape) // Ä³¸¯ÅÍ ±âº» ¸ð½À Å×ÀÌºíÀÌ ¾øÀ¸¸é... 
+		if(NULL == pLooks && NULL == pShape) // Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½âº» ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½... 
 		{
 			pLooks = s_pTbl_NPC_Looks.GetIndexedData(0);
 			char szBuff[256];
@@ -3000,7 +3009,7 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 	}
 	else
 	{
-		pShape = ACT_WORLD->ShapeGetByIDWithShape(iIDResrc); // Object NPC ¿¡¼­ Ã£¾Æ º»´Ù...
+		pShape = ACT_WORLD->ShapeGetByIDWithShape(iIDResrc); // Object NPC ï¿½ï¿½ï¿½ï¿½ Ã£ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...
 		if(NULL == pShape)
 		{
 			char szBuff[256];
@@ -3013,7 +3022,7 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 		
 	if(pLooks)
 	{
-		pNPC->InitChr(pLooks);	// °üÀý ¼¼ÆÃ..
+		pNPC->InitChr(pLooks);	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		pNPC->ScaleSet(iScale / 100.0f);
 
 		if(!pNPC->IsChrFileLoaded())
@@ -3031,7 +3040,7 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 			__TABLE_ITEM_BASIC* pItem0 = s_pTbl_Items_Basic.Find(iItemID0/1000*1000);
 			__TABLE_ITEM_EXT* pItemExt0 = NULL;
 			if(pItem0 && pItem0->byExtIndex >= 0 && pItem0->byExtIndex < MAX_ITEM_EXTENSION)
-				pItemExt0 = s_pTbl_Items_Exts[pItem0->byExtIndex].Find(iItemID0%1000);	// ¿­ µ¥ÀÌÅÍ ¾ò±â..
+				pItemExt0 = s_pTbl_Items_Exts[pItem0->byExtIndex].Find(iItemID0%1000);	// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½..
 			if(pItem0 && pItemExt0)
 			{
 				e_PartPosition ePart;
@@ -3051,7 +3060,7 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 			__TABLE_ITEM_BASIC* pItem1 = s_pTbl_Items_Basic.Find(iItemID1/1000*1000);
 			__TABLE_ITEM_EXT* pItemExt1 = NULL;
 			if(pItem1 && pItem1->byExtIndex >= 0 && pItem1->byExtIndex < MAX_ITEM_EXTENSION)
-				pItemExt1 = s_pTbl_Items_Exts[pItem1->byExtIndex].Find(iItemID1%1000);	// ¿­ µ¥ÀÌÅÍ ¾ò±â..
+				pItemExt1 = s_pTbl_Items_Exts[pItem1->byExtIndex].Find(iItemID1%1000);	// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½..
 			if(pItem1 && pItemExt1)
 			{
 				e_PartPosition ePart;
@@ -3069,15 +3078,15 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 	else if(pShape && (pShape->Type() & OBJ_SHAPE_EXTRA))
 	{
 		CN3ShapeExtra* pSE = (CN3ShapeExtra*)pShape;
-		pNPC->m_pShapeExtraRef = pSE; // ÂüÁ¶ ¿ÀºêÁ§Æ® ¼¼ÆÃ..
-		pSE->m_bVisible = true; // °­Á¦·Î ·»´õ¸µÇÏÁö ¾Ê°Ô ÇÏ´Â ÇÃ·¡±× ÇØÁ¦..
+		pNPC->m_pShapeExtraRef = pSE; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½..
+		pSE->m_bVisible = true; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½ ï¿½Ï´ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		
 		bool bShouldBeRotate = true;
 		__Vector3 vAxis(0,1,0);
 		float fRadian = 0, fRadian2 = 0;
 		bool bVisible = false;
 
-		if(OBJECT_TYPE_DOOR_LEFTRIGHT == pSE->m_iEventType) // ÁÂ¿ì¿­¸² ¼º¹®
+		if(OBJECT_TYPE_DOOR_LEFTRIGHT == pSE->m_iEventType) // ï¿½Â¿ì¿­ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		{
 			vAxis.Set(0,1,0);
 			fRadian = D3DXToRadian(80);
@@ -3088,38 +3097,38 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 			vAxis.Set(0,0,1);
 			fRadian = D3DXToRadian(90);
 			fRadian2 = 0;
-		} // »óÇÏ¿­¸² ¼º¹®
+		} // ï¿½ï¿½ï¿½Ï¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		else if(OBJECT_TYPE_LEVER_TOPDOWN == pSE->m_iEventType)
 		{
 			vAxis.Set(1,0,0);
 			fRadian = D3DXToRadian(45);
 			fRadian2 = D3DXToRadian(-45);
-		} // »óÇÏ ·¹¹ö
+		} // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		else if(OBJECT_TYPE_FLAG == pSE->m_iEventType)
 		{
 			bShouldBeRotate = false;
 		}
 
-		if(0x01 == dwStatus) // º¸ÀÌ°Ô ¸¸µé°Å³ª ÁÂ¿ì·Î ¿­·Á ÀÖ´Â °æ¿ì..
+		if(0x01 == dwStatus) // ï¿½ï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½ï¿½Å³ï¿½ ï¿½Â¿ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½..
 		{
-			if(bShouldBeRotate) // ¿­±â
+			if(bShouldBeRotate) // ï¿½ï¿½ï¿½ï¿½
 			{
-				pSE->RotateTo(0, vAxis, fRadian, 1, true); // ¹Ù·Î ¿­±â.
-				pSE->RotateTo(1, vAxis, -fRadian, 1, true); // ¹Ù·Î ¿­±â.
+				pSE->RotateTo(0, vAxis, fRadian, 1, true); // ï¿½Ù·ï¿½ ï¿½ï¿½ï¿½ï¿½.
+				pSE->RotateTo(1, vAxis, -fRadian, 1, true); // ï¿½Ù·ï¿½ ï¿½ï¿½ï¿½ï¿½.
 			}
-			else // º¸ÀÌ±â
+			else // ï¿½ï¿½ï¿½Ì±ï¿½
 			{
 				pSE->m_bVisible = true;
 			}
 		}
-		else if(0x00 == dwStatus) // ¾Èº¸ÀÌ°Ô ¸¸µé°Å³ª ´ÝÇôÀÖ´Ù..
+		else if(0x00 == dwStatus) // ï¿½Èºï¿½ï¿½Ì°ï¿½ ï¿½ï¿½ï¿½ï¿½Å³ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ö´ï¿½..
 		{
-			if(bShouldBeRotate) // ´Ý±â
+			if(bShouldBeRotate) // ï¿½Ý±ï¿½
 			{
-				pSE->RotateTo(0, vAxis, fRadian2, 1, true); // ¹Ù·Î ¿­±â.
-				pSE->RotateTo(1, vAxis, -fRadian2, 1, true); // ¹Ù·Î ¿­±â.
+				pSE->RotateTo(0, vAxis, fRadian2, 1, true); // ï¿½Ù·ï¿½ ï¿½ï¿½ï¿½ï¿½.
+				pSE->RotateTo(1, vAxis, -fRadian2, 1, true); // ï¿½Ù·ï¿½ ï¿½ï¿½ï¿½ï¿½.
 			}
-			else // ¾Èº¸ÀÌ±â.
+			else // ï¿½Èºï¿½ï¿½Ì±ï¿½.
 			{
 				pSE->m_bVisible = false;
 			}
@@ -3132,8 +3141,8 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 		CLogWriter::Write(szBuff);
 	}
 
-	pNPC->PositionSet(__Vector3(fXPos, fYPos, fZPos), true);	// ÇöÀç À§Ä¡ ¼ÂÆÃ..
-	pNPC->MoveTo(fXPos, fYPos, fZPos, 0, 0);					// ÇöÀç À§Ä¡..
+	pNPC->PositionSet(__Vector3(fXPos, fYPos, fZPos), true);	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½..
+	pNPC->MoveTo(fXPos, fYPos, fZPos, 0, 0);					// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡..
 	pNPC->RotateTo(D3DXToRadian(rand()%360), false);
 	pNPC->Action(PSA_BASIC, true, NULL, true);
 	pNPC->ActionMove(PSM_STOP);
@@ -3143,12 +3152,12 @@ bool CGameProcMain::MsgRecv_NPCIn(Packet& pkt)
 
 bool CGameProcMain::MsgRecv_NPCOut(Packet& pkt)
 {
-	int  iID		= pkt.read<int16_t>(); // Server¿¡¼­ °ü¸®ÇÏ´Â °íÀ¯ ID
-	return s_pOPMgr->NPCDelete(iID);										// Ä³¸¯ÅÍ Á¦°Å...	
+	int  iID		= pkt.read<int16_t>(); // Serverï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ID
+	return s_pOPMgr->NPCDelete(iID);										// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...	
 }
 
 
-// ÁÖÀ§ ¿µ¿ªÀÇ ¸ðµç ¾ÆÀÌµð¸¦ Ä«¿îÆ®¸¸Å­ ¹Þ´Â´Ù... ±Û±¸.. ¾÷µ¥ÀÌÆ®°¡ ÇÊ¿äÇÑ °Í¸¸ ¼­¹ö¿¡°Ô ¿äÃ»..
+// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ Ä«ï¿½ï¿½Æ®ï¿½ï¿½Å­ ï¿½Þ´Â´ï¿½... ï¿½Û±ï¿½.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½Í¸ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»..
 bool CGameProcMain::MsgRecv_NPCInAndRequest(Packet& pkt)
 {
 	int iNPCCountReceived = pkt.read<int16_t>();
@@ -3158,14 +3167,14 @@ bool CGameProcMain::MsgRecv_NPCInAndRequest(Packet& pkt)
 	if(iNPCCountReceived < 0 || iNPCCountReceived >= 1000)
 	{
 		char szErr[256];
-		sprintf(szErr, "¿µ¿ªÁ¤º¸ ¿äÃ» ¿À·ù - NPC °¹¼ö %d", iNPCCountReceived);
+		sprintf(szErr, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã» ï¿½ï¿½ï¿½ï¿½ - NPC ï¿½ï¿½ï¿½ï¿½ %d", iNPCCountReceived);
 		CGameProcedure::ReportDebugStringAndSendToServer(szErr);
 		__ASSERT(0, szErr);
 		return false;
 	}
 
 	int iID = 0;
-	m_SetNPCID.clear(); // ½Ï Áö¿ì°í...
+	m_SetNPCID.clear(); // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½...
 	it_ID itID, itIDEnd = m_SetNPCID.end();
 	pair_ID pairID;
 
@@ -3176,13 +3185,13 @@ bool CGameProcMain::MsgRecv_NPCInAndRequest(Packet& pkt)
 		//TRACE("               ID : %d\n", iID);
 	}
 
-	if(m_SetNPCID.empty()) // »õ·Î ¹ÞÀº°Ô ÇÑ°³µµ ¾ø´Ù¸é ¸ù¶¥ ³¯¸°´Ù..
+	if(m_SetNPCID.empty()) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ù¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		s_pOPMgr->ReleaseNPCs();
 		return false;
 	}
 
-	// »õ·Î ¹ÞÀº ¾ÆÀÌµð¿Í ¸®½ºÆ®¿¡ ÀÖ´Â NPC ID ¸¦ °Ë»öÇØ¼­..
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ö´ï¿½ NPC ID ï¿½ï¿½ ï¿½Ë»ï¿½ï¿½Ø¼ï¿½..
 	CPlayerNPC* pNPC = NULL;
 	it_NPC itNPC = s_pOPMgr->m_NPCs.begin(), itNPCEnd = s_pOPMgr->m_NPCs.end();
 	for(; itNPC != itNPCEnd; )
@@ -3191,12 +3200,12 @@ bool CGameProcMain::MsgRecv_NPCInAndRequest(Packet& pkt)
 		iID = pNPC->IDNumber();
 		
 		itID = m_SetNPCID.find(iID);
-		if(itID != itIDEnd) // »õ·Î µé¾î¿Â ¸®½ºÆ®¿¡ ÀÖÀ¸¸é.. 
+		if(itID != itIDEnd) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. 
 		{
-			m_SetNPCID.erase(itID); // ¿äÃ»ÇÒ ¸®½ºÆ®¿¡¼­ »©°í..
+			m_SetNPCID.erase(itID); // ï¿½ï¿½Ã»ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 			itNPC++;
 		}
-		else  // »õ·Î µé¾î¿Â°÷¿¡ ¾øÀ¸¸é Áö¿î´Ù..
+		else  // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Â°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
 		{
 			//TRACE("           delete : %d\n", iID);
 
@@ -3213,24 +3222,24 @@ bool CGameProcMain::MsgRecv_NPCInAndRequest(Packet& pkt)
 	}
 
 	////////////////////////////////////////////////////////////////////////////
-	// ¹Ù·Î ¿äÃ» ÆÐÅ¶À» ¸¸µé¾î º¸³½´Ù..
+	// ï¿½Ù·ï¿½ ï¿½ï¿½Ã» ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	int iNewNPCCount = m_SetNPCID.size();
 	if(iNewNPCCount > 0)
 	{
-		int iOffset=0;														// ¹öÆÛÀÇ ¿ÀÇÁ¼Â..
-		std::vector<uint8_t> byBuff(iNewNPCCount * 2 + 10, 0);					// ÆÐÅ¶ ¹öÆÛ..
-		CAPISocket::MP_AddByte(&(byBuff[0]), iOffset, WIZ_REQ_NPCIN);	// Ä¿¸àµå.
-		CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iNewNPCCount);		// ¾ÆÀÌµð °¹¼ö..
+		int iOffset=0;														// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
+		std::vector<uint8_t> byBuff(iNewNPCCount * 2 + 10, 0);					// ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½..
+		CAPISocket::MP_AddByte(&(byBuff[0]), iOffset, WIZ_REQ_NPCIN);	// Ä¿ï¿½ï¿½ï¿½.
+		CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iNewNPCCount);		// ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½..
 		
 		itID = m_SetNPCID.begin(); itIDEnd = m_SetNPCID.end();
 		for(int i = 0; itID != itIDEnd; itID++, i++)
 		{
 			iID = *itID;
-			CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iID);			// ÀÚ¼¼ÇÑ Á¤º¸°¡ ÇÊ¿äÇÑ ¾ÆÀÌµðµé..
+			CAPISocket::MP_AddShort(&(byBuff[0]), iOffset, iID);			// ï¿½Ú¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½..
 		}
-		s_pSocket->Send(&(byBuff[0]), iOffset); // º¸³½´Ù
+		s_pSocket->Send(&(byBuff[0]), iOffset); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	}
-	// ¹Ù·Î ¿äÃ» ÆÐÅ¶À» ¸¸µé¾î º¸³½´Ù..
+	// ï¿½Ù·ï¿½ ï¿½ï¿½Ã» ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	////////////////////////////////////////////////////////////////////////////
 
 	return true;
@@ -3244,7 +3253,7 @@ bool CGameProcMain::MsgRecv_NPCInRequested(Packet& pkt)
 	if(iNPCCount < 0 || iNPCCount >= 1000)
 	{
 		char szErr[256];
-		sprintf(szErr, "¿µ¿ªÁ¤º¸ ¹Þ±â¿À·ù - NPC °¹¼ö %d", iNPCCount);
+		sprintf(szErr, "ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ±ï¿½ï¿½ï¿½ï¿½ - NPC ï¿½ï¿½ï¿½ï¿½ %d", iNPCCount);
 		CGameProcedure::ReportDebugStringAndSendToServer(szErr);
 		__ASSERT(0, szErr);
 		return false;
@@ -3256,7 +3265,7 @@ bool CGameProcMain::MsgRecv_NPCInRequested(Packet& pkt)
 
 	for ( int i = 0; i < iNPCCount; i++ )
 	{
-		this->MsgRecv_NPCIn(pkt); // ÇÃ·¹ÀÌ¾î °¹¼ö ¸¸Å­ À¯Àú ÀÎ...
+		this->MsgRecv_NPCIn(pkt); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å­ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½...
 	}
 	
 #ifdef _DEBUG
@@ -3274,18 +3283,18 @@ bool CGameProcMain::MsgRecv_NPCMove(Packet& pkt)
 	float fYPos		= (pkt.read<int16_t>())/10.0f;
 	float fSpeed	= (pkt.read<int16_t>())/10.0f;
 
-	// ÇÔ¼ö°¡ ¿Í¾ß ÇÒ ºÎºÐ.. ^^
+	// ï¿½Ô¼ï¿½ï¿½ï¿½ ï¿½Í¾ï¿½ ï¿½ï¿½ ï¿½Îºï¿½.. ^^
 	CPlayerNPC* pNPC = NULL;
-	pNPC = s_pOPMgr->NPCGetByID(iID, true);				// NPCÀ» ID·Î¼­ ¾ò°í..
+	pNPC = s_pOPMgr->NPCGetByID(iID, true);				// NPCï¿½ï¿½ IDï¿½Î¼ï¿½ ï¿½ï¿½ï¿½..
 	if ( NULL == pNPC )
 	{
 		this->MsgSend_NPCInRequest(iID);
-		return false;		// »ì¾ÆÀÖ´Â NPC°¡ ÀÖÀ¸¸é..
+		return false;		// ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ NPCï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	}
 
-	float fY = ACT_WORLD->GetHeightWithTerrain(fXPos, fZPos);		// ÁöÇü ³ôÀÌ°ª..
+	float fY = ACT_WORLD->GetHeightWithTerrain(fXPos, fZPos);		// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì°ï¿½..
 	int iMoveMode = (fSpeed > 0) ? 2 : 0;
-	pNPC->MoveTo(fXPos, fY, fZPos, fSpeed, iMoveMode);	// NPC À§Ä¡ °»½Å..
+	pNPC->MoveTo(fXPos, fY, fZPos, fSpeed, iMoveMode);	// NPC ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½..
 
 	__ASSERT(!(iMoveMode && fSpeed == 0), "Invalid NPC Move Packet");
 
@@ -3294,67 +3303,67 @@ bool CGameProcMain::MsgRecv_NPCMove(Packet& pkt)
 
 bool CGameProcMain::MsgRecv_Attack(Packet& pkt)
 {
-	int iType		= pkt.read<uint8_t>(); // 0x01 - ¹°¸®ÀûÀÎ °ø°Ý, 0x02 ¸¶¹ý °ø°Ý 0x03, Áö¼Ó ¸¶¹ý °ø°Ý
-	int iResult		= pkt.read<uint8_t>(); // 0x00 ½ÇÆÐ, 0x01 ¼º°ø
-	int iIDAttacker = pkt.read<int16_t>(); // °ø°ÝÇÑ ³Ñ
-	int iIDTarget	= pkt.read<int16_t>(); // Å¸°ÙÀÌ µÇ¼­ °ø°Ý´çÇÑ³Ñ.
+	int iType		= pkt.read<uint8_t>(); // 0x01 - ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½, 0x02 ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 0x03, ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+	int iResult		= pkt.read<uint8_t>(); // 0x00 ï¿½ï¿½ï¿½ï¿½, 0x01 ï¿½ï¿½ï¿½ï¿½
+	int iIDAttacker = pkt.read<int16_t>(); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½
+	int iIDTarget	= pkt.read<int16_t>(); // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½Ç¼ï¿½ ï¿½ï¿½ï¿½Ý´ï¿½ï¿½Ñ³ï¿½.
 
-	if ( iIDAttacker == iIDTarget ) return false;		// °ø°ÝÀÚ¿Í ÇÇÇØÀÚ°¡ °°Àº °æ¿ì????
+	if ( iIDAttacker == iIDTarget ) return false;		// ï¿½ï¿½ï¿½ï¿½ï¿½Ú¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ú°ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½????
 
 	bool bIAmTarget = (iIDTarget == s_pPlayer->IDNumber()) ? true : false;
 	bool bIAmAttacker = (iIDAttacker == s_pPlayer->IDNumber()) ? true : false;
 	
 	CPlayerBase* pAttacker = NULL;
-	if ( bIAmAttacker ) pAttacker = s_pPlayer;	// °ø°ÝÇÏ´Â ³ÑÀÌ ³» ÀÚ½ÅÀÌ¸é
+	if ( bIAmAttacker ) pAttacker = s_pPlayer;	// ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Ú½ï¿½ï¿½Ì¸ï¿½
 	else pAttacker = s_pOPMgr->CharacterGetByID(iIDAttacker, true);
-	if(NULL == pAttacker) // ¾î¶ó °ø°ÝÇÏ´Â ³ÑÀÌ ¾ø³×??
+	if(NULL == pAttacker) // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½??
 	{
-		if(iIDAttacker > 10000) // NPC ´Â 1000 ÀÌ»óÀÌ´Ù.
-			this->MsgSend_NPCInRequest(iIDAttacker); // NPC Á¤º¸°¡ ¾øÀ» °æ¿ì ¿äÃ»ÇÑ´Ù..
+		if(iIDAttacker > 10000) // NPC ï¿½ï¿½ 1000 ï¿½Ì»ï¿½ï¿½Ì´ï¿½.
+			this->MsgSend_NPCInRequest(iIDAttacker); // NPC ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ñ´ï¿½..
 		else if(iIDAttacker < 3000)
-			this->MsgSend_UserInRequest(iIDAttacker); // NPC Á¤º¸°¡ ¾øÀ» °æ¿ì ¿äÃ»ÇÑ´Ù..
-		return false; // °ø°ÝÇÏ´Â ³ÑÀÌ ¾øÀ¸¸é µ¹¾Æ°£´Ù.
+			this->MsgSend_UserInRequest(iIDAttacker); // NPC ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ñ´ï¿½..
+		return false; // ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Æ°ï¿½ï¿½ï¿½.
 	}
 
 	CPlayerBase* pTarget = NULL;
-	if(bIAmTarget) // Å¸°ÙÀÌ ³ª¶ó¸é..
+	if(bIAmTarget) // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
-		this->CommandSitDown(false, false); // ÀÏÀ¸ÄÑ ¼¼¿î´Ù.
+		this->CommandSitDown(false, false); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.
 		if(m_pMagicSkillMng->IsCasting())
 		{
 			_TB_TABLE_UPC_SKILL* pSkill = file_Tbl_Skill.Find(s_pPlayer->m_dwMagicID);
 			if(pSkill)
 			{
 				int SuccessValue = rand()%100;
-				if(SuccessValue >= pSkill->iPercentSuccess) // ½ºÅ³ Å×ÀÌºí¿¡ ÀÖ´Â È®·ü´ë·Î ½ÇÆÐÇÑ´Ù..
-					s_pPlayer->Action(PSA_BASIC, false, NULL, true); // Ä³½ºÆÃ Ãë¼Ò, ±âº»µ¿ÀÛÀ¸·Î °­Á¦ ¼¼ÆÃ..
+				if(SuccessValue >= pSkill->iPercentSuccess) // ï¿½ï¿½Å³ ï¿½ï¿½ï¿½Ìºï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ È®ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
+					s_pPlayer->Action(PSA_BASIC, false, NULL, true); // Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½, ï¿½âº»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 			}
 		}
 		pTarget = s_pPlayer;
 	}
-	else // Å¸°ÙÀÌ ´Ù¸¥³ÑÀÌ¸é..
+	else // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½Ù¸ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½..
 	{
-		pTarget = s_pOPMgr->CharacterGetByID(iIDTarget, true); //  ÀÏ´Ü »ì¾ÆÀÖ´Â ³ÑµéÁß¿¡¼­ °¡Á®¿Íº¸°í.. 
-		if(NULL == pTarget) pTarget = s_pOPMgr->CharacterGetByID(iIDTarget, false); // ¾ø´Ù¸é Á×¾î°¡´Â ³Ñµµ »ó°ü¾øÀÌ Å¸°ÙÀ¸·Î Àâ°í
+		pTarget = s_pOPMgr->CharacterGetByID(iIDTarget, true); //  ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ ï¿½Ñµï¿½ï¿½ß¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Íºï¿½ï¿½ï¿½.. 
+		if(NULL == pTarget) pTarget = s_pOPMgr->CharacterGetByID(iIDTarget, false); // ï¿½ï¿½ï¿½Ù¸ï¿½ ï¿½×¾î°¡ï¿½ï¿½ ï¿½Ñµï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Å¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
 	}
 
-	if(NULL == pTarget) return false; // Å¸°ÙÀÌ ¾ø´Ù!!!!
+	if(NULL == pTarget) return false; // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!!!
 
-//	pTarget->m_iIDTargetMe = iIDAttacker; // ¾î¶² ³ðÀÌ °ø°ÝÇÏ´Â °Å¾ß??
+//	pTarget->m_iIDTargetMe = iIDAttacker; // ï¿½î¶² ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½Å¾ï¿½??
 
-	if(pAttacker != s_pPlayer && pAttacker && pAttacker->IsAlive()) // °ø°ÝÇÏ´Â ³ÑÀÌ ³»°¡ ¾Æ´Ï°í ´Ù¸¥ »ì¾ÆÀÖ´Â ³ÑÀÏ¶§..
+	if(pAttacker != s_pPlayer && pAttacker && pAttacker->IsAlive()) // ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´Ï°ï¿½ ï¿½Ù¸ï¿½ ï¿½ï¿½ï¿½ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½Ï¶ï¿½..
 	{
-		((CPlayerNPC*)pAttacker)->RotateTo(pTarget); // Å¸°ÙÀ» ÇâÇØ¼­ ¹æÇâ °è»ê
-		pAttacker->m_iIDTarget = iIDTarget; // Å¸°Ù ID ¼³Á¤..
-		if(0x01 == iType) pAttacker->Action(PSA_ATTACK, false, pTarget); // ¹°¸®ÀûÀÎ Á÷Á¢ °ø°Ý..
-		else if(0x02 == iType) pAttacker->Action(PSA_SPELLMAGIC, false, pTarget); // ¸¶¹ý °ø°Ý..
-//		else if(0x03 == iType) pAttacker->Action(PSA_SPELLMAGIC, false, pTarget); // Áö¼Ó ¸¶¹ý °ø°Ý..
+		((CPlayerNPC*)pAttacker)->RotateTo(pTarget); // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
+		pAttacker->m_iIDTarget = iIDTarget; // Å¸ï¿½ï¿½ ID ï¿½ï¿½ï¿½ï¿½..
+		if(0x01 == iType) pAttacker->Action(PSA_ATTACK, false, pTarget); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
+		else if(0x02 == iType) pAttacker->Action(PSA_SPELLMAGIC, false, pTarget); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
+//		else if(0x03 == iType) pAttacker->Action(PSA_SPELLMAGIC, false, pTarget); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	}
 
-	pTarget->m_bGuardSuccess = false; // ¹æ¾î¿¡ ¼º°øÇß´ÂÁö¿¡ ´ëÇÑ ÇÃ·¡±×..
-	if(0x0 == iResult) // °ø°Ý ½ÇÆÐ
+	pTarget->m_bGuardSuccess = false; // ï¿½ï¿½î¿¡ ï¿½ï¿½ï¿½ï¿½ï¿½ß´ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½..
+	if(0x0 == iResult) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	{
-		if(pTarget->IsAlive() && 0 == pTarget->m_iSkillStep) // Á×Àº ³ÑÀÌ ¾Æ´Ï°í ½ºÅ³À» ¾²Áð ÁßÀÌ ¾Æ´Ï¸é ¸·´Â µ¿ÀÛÀ» ÇÑ´Ù..
+		if(pTarget->IsAlive() && 0 == pTarget->m_iSkillStep) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´Ï°ï¿½ ï¿½ï¿½Å³ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´Ï¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ´ï¿½..
 		{
 			pTarget->m_bGuardSuccess = true;
 			pTarget->Action(PSA_GUARD, false);
@@ -3374,11 +3383,11 @@ bool CGameProcMain::MsgRecv_Attack(Packet& pkt)
 		{
 //			if(m_pUIDead) m_pUIDead->SetVisible(true);
 			std::string szMsg; ::_LoadStringFromResource(IDS_REGENERATION, szMsg);
-			CGameProcedure::MessageBoxPost(szMsg, "", MB_OK, BEHAVIOR_REGENERATION); // ´Ù½Ã »ý¼º ¸Þ½ÃÁö º¸³¿..
+			CGameProcedure::MessageBoxPost(szMsg, "", MB_OK, BEHAVIOR_REGENERATION); // ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Þ½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		}
 		
-		pTarget->m_fTimeAfterDeath = 0.1f; // Á×±âÁ÷Àü..
-		if(pTarget->m_pShapeExtraRef) s_pOPMgr->CharacterDelete(pTarget->IDNumber()); // ¿ÀºêÁ§Æ® ÀÏ¶§´Â ¾ø¾Ö¹ö¸°´Ù..!!
+		pTarget->m_fTimeAfterDeath = 0.1f; // ï¿½×±ï¿½ï¿½ï¿½ï¿½ï¿½..
+		if(pTarget->m_pShapeExtraRef) s_pOPMgr->CharacterDelete(pTarget->IDNumber()); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½Ï¶ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ö¹ï¿½ï¿½ï¿½ï¿½ï¿½..!!
 	}
 
 	if(pTarget == s_pPlayer) 
@@ -3391,7 +3400,7 @@ bool CGameProcMain::MsgRecv_Attack(Packet& pkt)
 
 bool CGameProcMain::MsgRecv_Dead(Packet& pkt)
 {
-	int iIDTarget	= pkt.read<int16_t>(); // Å¸°ÙÀÌ µÇ¼­ °ø°Ý´çÇÑ³Ñ.
+	int iIDTarget	= pkt.read<int16_t>(); // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½Ç¼ï¿½ ï¿½ï¿½ï¿½Ý´ï¿½ï¿½Ñ³ï¿½.
 
 	
 	CPlayerBase* pTarget = NULL;
@@ -3414,7 +3423,7 @@ bool CGameProcMain::MsgRecv_Dead(Packet& pkt)
 		if(pTarget->m_pShapeExtraRef) s_pOPMgr->CharacterDelete(pTarget->IDNumber());
 		else
 		{
-			pTarget->m_fTimeAfterDeath = 0.1f; // Á×±âÁ÷Àü..
+			pTarget->m_fTimeAfterDeath = 0.1f; // ï¿½×±ï¿½ï¿½ï¿½ï¿½ï¿½..
 			pTarget->ActionDying(PSD_KEEP_POSITION, __Vector3(0,0,1));
 		}
 
@@ -3510,7 +3519,7 @@ bool CGameProcMain::MsgRecv_UserLookChange(Packet& pkt)
 
 	__TABLE_ITEM_EXT* pItemExt = NULL;
 	if(pItem && pItem->byExtIndex >= 0 && pItem->byExtIndex < MAX_ITEM_EXTENSION)
-		pItemExt = s_pTbl_Items_Exts[pItem->byExtIndex].Find(dwItemID%1000);	// ¿­ µ¥ÀÌÅÍ ¾ò±â..
+		pItemExt = s_pTbl_Items_Exts[pItem->byExtIndex].Find(dwItemID%1000);	// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½..
 	if(dwItemID && (NULL == pItem || NULL == pItemExt))
 	{
 		__ASSERT(0, "NULL Item!!!");
@@ -3530,16 +3539,16 @@ bool CGameProcMain::MsgRecv_UserLookChange(Packet& pkt)
 
 	if(ePartPos != PART_POS_UNKNOWN) 
 	{
-		if(dwItemID) // ¾ÆÀÌÅÛÀÌ ÀÖ´Â °æ¿ì
+		if(dwItemID) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½
 		{
 			std::string szItemFN;
 			CGameProcedure::MakeResrcFileNameForUPC(pItem, &szItemFN, NULL, ePartPos2, ePlugPos2, s_pPlayer->m_InfoBase.eRace);
-			pUPC->PartSet(ePartPos, szItemFN, pItem, pItemExt); // ¾ÆÀÌÅÛ ºÙÀÌ±â..
+			pUPC->PartSet(ePartPos, szItemFN, pItem, pItemExt); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ì±ï¿½..
 			pUPC->DurabilitySet(eSlot, iDurability);
 		}
 		else
 		{
-			__TABLE_PLAYER_LOOKS* pLooks = s_pTbl_UPC_Looks.Find(pUPC->m_InfoBase.eRace);	// User Player Character Skin ±¸Á¶Ã¼ Æ÷ÀÎÅÍ..
+			__TABLE_PLAYER_LOOKS* pLooks = s_pTbl_UPC_Looks.Find(pUPC->m_InfoBase.eRace);	// User Player Character Skin ï¿½ï¿½ï¿½ï¿½Ã¼ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 			if(NULL == pLooks)
 			{
 				CLogWriter::Write("CGameProcMain::MsgRecv_UserLookChange() - failed find table : Race (%d)", pUPC->m_InfoBase.eRace);
@@ -3547,7 +3556,7 @@ bool CGameProcMain::MsgRecv_UserLookChange(Packet& pkt)
 			}
 			else
 			{
-				if(PART_POS_HAIR_HELMET == ePartPos) pUPC->InitHair(); // ¸Ó¸®ÀÎµ¥ ¾ø´Â °æ¿ì´Â..
+				if(PART_POS_HAIR_HELMET == ePartPos) pUPC->InitHair(); // ï¿½Ó¸ï¿½ï¿½Îµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				else pUPC->PartSet(ePartPos, pLooks->szPartFNs[ePartPos], NULL, NULL);
 			}
 		}
@@ -3569,10 +3578,10 @@ bool CGameProcMain::MsgRecv_UserLookChange(Packet& pkt)
 			pUPC->DurabilitySet(eSlot, 0);
 		}
 
-		// Sound Range ¾ÈÂÊÀÌ¸é »ç¿îµå¸¦ ¹Ù²Ù¾îÁØ´Ù..
+		// Sound Range ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½å¸¦ ï¿½Ù²Ù¾ï¿½ï¿½Ø´ï¿½..
 		__Vector3 vPosPlayer = s_pPlayer->Position();
 		float fDist = pUPC->Distance(vPosPlayer);
-		if(fDist < SOUND_RANGE_TO_SET) pUPC->SetSoundPlug(pItem); // SOUND_RANGE ¾È¿¡ ÀÖÀ¸¸é.
+		if(fDist < SOUND_RANGE_TO_SET) pUPC->SetSoundPlug(pItem); // SOUND_RANGE ï¿½È¿ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 
 		return true;
 	}
@@ -3585,7 +3594,7 @@ bool CGameProcMain::MsgRecv_UserLookChange(Packet& pkt)
 	return false;
 }
 
-bool CGameProcMain::MsgRecv_ItemBundleDrop(Packet& pkt)		// Item ÀÌ ÇÊµå¿¡ ³ªÅ¸³ª´Âµ¥¿¡ ´ëÇÑ ÀÀ´ä
+bool CGameProcMain::MsgRecv_ItemBundleDrop(Packet& pkt)		// Item ï¿½ï¿½ ï¿½Êµå¿¡ ï¿½ï¿½Å¸ï¿½ï¿½ï¿½Âµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 {
 	int iID = pkt.read<int16_t>();
 	int iItemID = pkt.read<uint32_t>();
@@ -3594,26 +3603,26 @@ bool CGameProcMain::MsgRecv_ItemBundleDrop(Packet& pkt)		// Item ÀÌ ÇÊµå¿¡ ³ªÅ¸³
 	if(NULL == pCorpse) pCorpse = s_pOPMgr->CorpseGetByID(iID);
 	
 	if(pCorpse)
-		pCorpse->m_iDroppedItemID = iItemID; // ¶³¾îÆ®¸° ¾ÆÀÌÅÛ ¾ÆÀÌµð ¹¶Ä¡
+		pCorpse->m_iDroppedItemID = iItemID; // ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½Ä¡
 
 	return true;
 }
 
-bool CGameProcMain::MsgRecv_ItemBundleOpen(Packet& pkt)		// ¾ÆÀÌÅÛ »óÀÚ¸¦ ¿­°Å³ª ½ÃÃ¼¸¦ µÚÁø´Ù..
+bool CGameProcMain::MsgRecv_ItemBundleOpen(Packet& pkt)		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ú¸ï¿½ ï¿½ï¿½ï¿½Å³ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 {
 	uint32_t dwItemID = 0;
 	int iItemCount = 0;
 
 	POINT ptCur = s_pLocalInput->MouseGetPos();
 	m_pUIDroppedItemDlg->EnterDroppedState(ptCur.x, ptCur.y);
-	//TRACE ("¾ÆÀÌÅÛ ¸®½ºÆ® µµÂø.. \n");
+	//TRACE ("ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½.. \n");
 
 	for(int i = 0; i < MAX_ITEM_BUNDLE_DROP_PIECE; i++)
 	{
 		dwItemID = pkt.read<uint32_t>();
 		iItemCount = pkt.read<int16_t>();
 
-		// ÀÌºÎºÐ¿¡ ¸ó½ºÅÍ ¾ÆÀÌÅÛÃ¢À» ¿­°í ÁØºñÇÑ´Ù..
+		// ï¿½ÌºÎºÐ¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ã¢ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Øºï¿½ï¿½Ñ´ï¿½..
 		if ( dwItemID )
 			m_pUIDroppedItemDlg->AddToItemTable(dwItemID, iItemCount, i);
 	}
@@ -3770,9 +3779,9 @@ bool CGameProcMain::MsgRecv_MyInfo_LevelChange(Packet& pkt)
 		
 		int iLevelPrev = pInfoBase->iLevel;
 		pInfoBase->iLevel = iLevel;
-		pInfoExt->iBonusPointRemain = pkt.read<uint16_t>(); // ³²Àº º¸³Ê½º Æ÷ÀÎÆ®..
+		pInfoExt->iBonusPointRemain = pkt.read<uint16_t>(); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ê½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®..
 
-		uint8_t	bExtraSkillPoint		= pkt.read<uint8_t>();	// ÅäÅ» Æ÷ÀÎÆ®
+		uint8_t	bExtraSkillPoint		= pkt.read<uint8_t>();	// ï¿½ï¿½Å» ï¿½ï¿½ï¿½ï¿½Æ®
 		//TRACE("Skill change Extra value %d\n", bExtraSkillPoint);
 
 		Uint64 iExpNext	= pkt.read<uint32_t>(); 
@@ -3790,22 +3799,22 @@ bool CGameProcMain::MsgRecv_MyInfo_LevelChange(Packet& pkt)
 		pInfoExt->iWeightMax =	pkt.read<int16_t>();
 		pInfoExt->iWeight	=	pkt.read<int16_t>();
 
-		m_pUIVar->UpdateAllStates(&(s_pPlayer->m_InfoBase), &(s_pPlayer->m_InfoExt)); // ¸ðµç Á¤º¸ ¾÷µ¥ÀÌÆ®..
+		m_pUIVar->UpdateAllStates(&(s_pPlayer->m_InfoBase), &(s_pPlayer->m_InfoExt)); // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 
 		m_pUIStateBarAndMiniMap->UpdateExp(pInfoExt->iExp, pInfoExt->iExpNext, true);
 		m_pUIStateBarAndMiniMap->UpdateHP(pInfoBase->iHP, pInfoBase->iHPMax, false);
 		m_pUIStateBarAndMiniMap->UpdateMSP(pInfoExt->iMSP, pInfoExt->iMSPMax, false);
 
 		m_pUISkillTreeDlg->m_iSkillInfo[0] = bExtraSkillPoint;
-		m_pUISkillTreeDlg->InitIconUpdate();		// ·¹º§ÀÌ º¯È­µÇ¾úÀ¸¹Ç·Î .. ½ºÅ³µµ Ãß°¡µÉ ¼ö ÀÖ´Ù..
+		m_pUISkillTreeDlg->InitIconUpdate();		// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½È­ï¿½Ç¾ï¿½ï¿½ï¿½ï¿½Ç·ï¿½ .. ï¿½ï¿½Å³ï¿½ï¿½ ï¿½ß°ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½Ö´ï¿½..
 
-		if(iLevel > iLevelPrev) // ÀÌ°÷¿¡ Level Up È¿°ú¸¦ ³Ö¾îÁØ´Ù..
+		if(iLevel > iLevelPrev) // ï¿½Ì°ï¿½ï¿½ï¿½ Level Up È¿ï¿½ï¿½ï¿½ï¿½ ï¿½Ö¾ï¿½ï¿½Ø´ï¿½..
 		{
 			if(s_pPlayer->Nation()==NATION_KARUS) CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_LEVELUP_KARUS, iID, -1);
 			else if(s_pPlayer->Nation()==NATION_ELMORAD) CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_LEVELUP_ELMORAD, iID, -1);
 		}
 	}
-	else // ´Ù¸¥ ³ÑÀÌ´Ù..
+	else // ï¿½Ù¸ï¿½ ï¿½ï¿½ï¿½Ì´ï¿½..
 	{
 		CPlayerOther* pUPC = s_pOPMgr->UPCGetByID(iID, false);
 		if(pUPC)
@@ -3887,8 +3896,8 @@ void CGameProcMain::MsgRecv_MyInfo_PointChange(Packet& pkt)
 	m_pUIVar->m_pPageState->UpdateWeight(s_pPlayer->m_InfoExt.iWeight, s_pPlayer->m_InfoExt.iWeightMax);
 
 
-// Æ÷ÀÎÆ® Ã¼ÀÎÁö -	 º¸³¾¶§ b1(1Èû 2Ã¼·Â 3¹ÎÃ¸ 4Áö´É 5¸¶·Â) s(-1 +1)
-//					 ¹ÞÀ»¶§ b1(1Èû 2Ã¼·Â 3¹ÎÃ¸ 4Áö´É 5¸¶·Â) s(Àý´ë¼öÄ¡)
+// ï¿½ï¿½ï¿½ï¿½Æ® Ã¼ï¿½ï¿½ï¿½ï¿½ -	 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ b1(1ï¿½ï¿½ 2Ã¼ï¿½ï¿½ 3ï¿½ï¿½Ã¸ 4ï¿½ï¿½ï¿½ï¿½ 5ï¿½ï¿½ï¿½ï¿½) s(-1 +1)
+//					 ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ b1(1ï¿½ï¿½ 2Ã¼ï¿½ï¿½ 3ï¿½ï¿½Ã¸ 4ï¿½ï¿½ï¿½ï¿½ 5ï¿½ï¿½ï¿½ï¿½) s(ï¿½ï¿½ï¿½ï¿½ï¿½Ä¡)
 
 	if(0x01 == iType) // Strength
 	{
@@ -3919,7 +3928,7 @@ void CGameProcMain::MsgRecv_MyInfo_PointChange(Packet& pkt)
 	if(iType >= 1 && iType <= 5)
 	{
 		s_pPlayer->m_InfoExt.iBonusPointRemain--;
-		m_pUIVar->m_pPageState->UpdateBonusPointAndButtons(s_pPlayer->m_InfoExt.iBonusPointRemain); // º¸³Ê½º Æ÷ÀÎÆ® Àû¿ëÀÌ °¡´ÉÇÑ°¡??
+		m_pUIVar->m_pPageState->UpdateBonusPointAndButtons(s_pPlayer->m_InfoExt.iBonusPointRemain); // ï¿½ï¿½ï¿½Ê½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ°ï¿½??
 	}
 }
 
@@ -3931,7 +3940,7 @@ void CGameProcMain::InitUI()
 	RECT rc;
 	int iX = 0, iY = 0;
 
-	e_Nation eNation = s_pPlayer->m_InfoBase.eNation; // ±¹°¡....
+	e_Nation eNation = s_pPlayer->m_InfoBase.eNation; // ï¿½ï¿½ï¿½ï¿½....
 
 	_TBL_TABLE_UI* pTbl = file_Tbl_UI.Find(eNation);
 	if(NULL == pTbl) return;
@@ -3942,10 +3951,10 @@ void CGameProcMain::InitUI()
 	m_pUICmd->SetPos((iW - (rc.right - rc.left))/2, iH - (rc.bottom - rc.top));
 	m_pUICmd->SetStyle(UISTYLE_FOCUS_UNABLE | UISTYLE_HIDE_UNABLE);
 
-	m_pUIChatDlg->Init(s_pUIMgr);					//Manager ÀÚ½ÄÀ¸·Î ¸®½ºÆ®¿¡ Ãß°¡ 
+	m_pUIChatDlg->Init(s_pUIMgr);					//Manager ï¿½Ú½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ß°ï¿½ 
 	m_pUIChatDlg->LoadFromFile(pTbl->co_chatting_box_us);
 	rc = m_pUIChatDlg->GetRegion();
-	RECT rcCmd = m_pUICmd->GetRegion(); rcCmd.top += 5; // .. ÇÏµå ÄÚµù..
+	RECT rcCmd = m_pUICmd->GetRegion(); rcCmd.top += 5; // .. ï¿½Ïµï¿½ ï¿½Úµï¿½..
 	iX = 0;
 	iY = iH - ((rc.bottom - rc.top) + (rcCmd.bottom - rcCmd.top));
 	CGameProcedure::UIPostData_Read(UI_POST_WND_CHAT, m_pUIChatDlg, iX, iY);
@@ -4090,7 +4099,7 @@ void CGameProcMain::InitUI()
 	rc = m_pUIPartyOrForce->GetRegion();
 	iX = iW - (rc.right - rc.left);
 	m_pUIPartyOrForce->SetPos(iX, 0);
-	m_pUIPartyOrForce->SetVisible(false); // °­Á¦·Î ¾Èº¸ÀÌ±â~
+	m_pUIPartyOrForce->SetVisible(false); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½Ì±ï¿½~
 //	CGameProcedure::UIPostData_Read(UI_POST_WND_PARTY, m_pUIPartyOrForce, iX, 0);
 
 	// Dropped Item Dlg.. 
@@ -4200,7 +4209,7 @@ void CGameProcMain::InitUI()
 	m_pUIWareHouseDlg->SetState(UI_STATE_COMMON_NONE);
 	m_pUIWareHouseDlg->SetStyle(UISTYLE_USER_MOVE_HIDE | UISTYLE_POS_RIGHT);
 
-	m_pTargetSymbol->LoadFromFile(pTbl->Co_TargetSymbol); // ÇÃ·¹ÀÌ¾î°¡ Å¸°ÙÀ¸·Î ÀâÀº Ä³¸¯ÅÍÀÇ À§Ä¡À§¿¡ ±×¸®¸é µÈ´Ù..
+	m_pTargetSymbol->LoadFromFile(pTbl->Co_TargetSymbol); // ï¿½Ã·ï¿½ï¿½Ì¾î°¡ Å¸ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ï¿½ï¿½ ï¿½×¸ï¿½ï¿½ï¿½ ï¿½È´ï¿½..
 
 	m_pUIInn->Init(s_pUIMgr);
 	m_pUIInn->LoadFromFile(pTbl->co_inn_us);
@@ -4246,7 +4255,7 @@ void CGameProcMain::InitUI()
 	m_pUIDead->SetPos(iX, iY);
 
 
-	// »ó°Å·¡ °Ô½ÃÆÇ
+	// ï¿½ï¿½Å·ï¿½ ï¿½Ô½ï¿½ï¿½ï¿½
 	m_pUITradeBBS->Init(s_pUIMgr);
 	m_pUITradeBBS->LoadFromFile(pTbl->Co_saleboard_us);
 	m_pUITradeBBS->SetVisibleWithNoSound(false);
@@ -4256,7 +4265,7 @@ void CGameProcMain::InitUI()
 	iY = (iH - (rc.bottom - rc.top))/2;
 	m_pUITradeBBS->SetPos(iX, iY);
 
-	// »ó°Å·¡ Á¾·ù ¼±ÅÃ 
+	// ï¿½ï¿½Å·ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	m_pUITradeBBSSelector->Init(s_pUIMgr);
 	m_pUITradeBBSSelector->LoadFromFile(pTbl->co_saleboardselection_us);
 	m_pUITradeBBSSelector->SetVisibleWithNoSound(false);
@@ -4266,7 +4275,7 @@ void CGameProcMain::InitUI()
 	m_pUITradeBBSSelector->SetPos(iX, iY);
 	m_pUITradeBBSSelector->SetStyle(UISTYLE_USER_MOVE_HIDE);
 
-	// »ó°Å·¡ Ç×¸ñ ³»¿ë
+	// ï¿½ï¿½Å·ï¿½ ï¿½×¸ï¿½ ï¿½ï¿½ï¿½ï¿½
 	m_pUITradeBBSEdit->LoadFromFile(pTbl->co_saleboardmemo_us);
 	m_pUITradeBBSEdit->SetVisibleWithNoSound(false);
 	rc = m_pUITradeBBSEdit->GetRegion();
@@ -4281,7 +4290,7 @@ void CGameProcMain::MsgSend_RequestTargetHP(int16_t siIDTarget, uint8_t byUpdate
 	int iOffset = 0;
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_TARGET_HP);
 	CAPISocket::MP_AddShort(byBuff, iOffset, siIDTarget);
-	CAPISocket::MP_AddByte(byBuff, iOffset, byUpdateImmediately); // 0x00 - Á¡Â÷ ´Ã¾î³ª°Ô²û.. 0x01 - Áï½Ã ¾÷µ¥ÀÌÆ®..
+	CAPISocket::MP_AddByte(byBuff, iOffset, byUpdateImmediately); // 0x00 - ï¿½ï¿½ï¿½ï¿½ ï¿½Ã¾î³ªï¿½Ô²ï¿½.. 0x01 - ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 
 	s_pSocket->Send(byBuff, iOffset);
 }
@@ -4289,7 +4298,7 @@ void CGameProcMain::MsgSend_RequestTargetHP(int16_t siIDTarget, uint8_t byUpdate
 void CGameProcMain::MsgRecv_TargetHP(Packet& pkt)
 {
 	int iID				= pkt.read<int16_t>();	// SID
-	uint8_t byUpdateImmediately = pkt.read<uint8_t>();	// 0x00 - Á¡Â÷ ´Ã¾î³ª°Ô²û.. 0x01 - Áï½Ã ¾÷µ¥ÀÌÆ®..
+	uint8_t byUpdateImmediately = pkt.read<uint8_t>();	// 0x00 - ï¿½ï¿½ï¿½ï¿½ ï¿½Ã¾î³ªï¿½Ô²ï¿½.. 0x01 - ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 	int iTargetHPMax	= pkt.read<uint32_t>();  // HP 
 	int iTargetHPCur	= pkt.read<uint32_t>();  // HP 
 	int iTargetHPChange	= pkt.read<int16_t>();  // HP 
@@ -4302,9 +4311,9 @@ void CGameProcMain::MsgRecv_TargetHP(Packet& pkt)
 		szBuff += ')';
 		CLogWriter::Write(szBuff.c_str());
 	}
-	__ASSERT(iTargetHPMax > 0, "ÃÖ´ë Ã¼·Â ¼öÄ¡´Â 0ÀÌ»óÀÌ¾î¾ß ÇÕ´Ï´Ù.");
+	__ASSERT(iTargetHPMax > 0, "ï¿½Ö´ï¿½ Ã¼ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ 0ï¿½Ì»ï¿½ï¿½Ì¾ï¿½ï¿½ ï¿½Õ´Ï´ï¿½.");
 
-	if(iID == s_pPlayer->m_iIDTarget) // ³»°¡ °ø°ÝÇÏ´Â ³ÑÀÌ¸é..
+	if(iID == s_pPlayer->m_iIDTarget) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½ ï¿½ï¿½ï¿½Ì¸ï¿½..
 	{
 		bool bUI = false;
 		if(byUpdateImmediately) bUI = true;
@@ -4334,7 +4343,7 @@ void CGameProcMain::MsgRecv_TargetHP(Packet& pkt)
 	}
 }
 
-// »ó°Å·¡..................
+// ï¿½ï¿½Å·ï¿½..................
 bool CGameProcMain::MsgSend_NPCEvent(int16_t siIDTarget)
 {
 	uint8_t byBuff[4];
@@ -4347,34 +4356,34 @@ bool CGameProcMain::MsgSend_NPCEvent(int16_t siIDTarget)
 	return true;
 }
 
-void CGameProcMain::MsgSend_NPCInRequest(int iID) // NPC Á¤º¸°¡ ¾øÀ» °æ¿ì ¿äÃ»ÇÑ´Ù..
+void CGameProcMain::MsgSend_NPCInRequest(int iID) // NPC ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ñ´ï¿½..
 {
 	//TRACE("found NPC ghost (ID:%d)\n", iID);
 
-	int iOffset=0;													// ¹öÆÛÀÇ ¿ÀÇÁ¼Â..
-	uint8_t byBuff[32];;												// ÆÐÅ¶ ¹öÆÛ..
-	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_REQ_NPCIN);		// Ä¿¸àµå.
-	CAPISocket::MP_AddShort(byBuff, iOffset, 1);					// ¾ÆÀÌµð °¹¼ö..
-	CAPISocket::MP_AddShort(byBuff, iOffset, iID);					// ÀÚ¼¼ÇÑ Á¤º¸°¡ ÇÊ¿äÇÑ ¾ÆÀÌµðµé..
+	int iOffset=0;													// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
+	uint8_t byBuff[32];;												// ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½..
+	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_REQ_NPCIN);		// Ä¿ï¿½ï¿½ï¿½.
+	CAPISocket::MP_AddShort(byBuff, iOffset, 1);					// ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½..
+	CAPISocket::MP_AddShort(byBuff, iOffset, iID);					// ï¿½Ú¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½..
 
 	s_pSocket->Send(byBuff, iOffset);
 }
 
-void CGameProcMain::MsgSend_UserInRequest(int iID) // User Á¤º¸°¡ ¾øÀ» °æ¿ì ¿äÃ»ÇÑ´Ù..
+void CGameProcMain::MsgSend_UserInRequest(int iID) // User ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ñ´ï¿½..
 {
 	//TRACE("found User ghost (ID:%d)\n", iID);
 
-	int iOffset=0;													// ¹öÆÛÀÇ ¿ÀÇÁ¼Â..
-	uint8_t byBuff[32];;												// ÆÐÅ¶ ¹öÆÛ..
-	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_REQ_USERIN);	// Ä¿¸àµå.
-	CAPISocket::MP_AddShort(byBuff, iOffset, 1);					// ¾ÆÀÌµð °¹¼ö..
-	CAPISocket::MP_AddShort(byBuff, iOffset, iID);					// ÀÚ¼¼ÇÑ Á¤º¸°¡ ÇÊ¿äÇÑ ¾ÆÀÌµðµé..
+	int iOffset=0;													// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
+	uint8_t byBuff[32];;												// ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½..
+	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_REQ_USERIN);	// Ä¿ï¿½ï¿½ï¿½.
+	CAPISocket::MP_AddShort(byBuff, iOffset, 1);					// ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½..
+	CAPISocket::MP_AddShort(byBuff, iOffset, iID);					// ï¿½Ú¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ï¿½..
 
 	s_pSocket->Send(byBuff, iOffset);
 }
 
 
-void CGameProcMain::MsgSend_Warp() // ¿öÇÁ - Á¸ÀÌµ¿ÀÌ µÉ¼öµµ ÀÖ´Ù..
+void CGameProcMain::MsgSend_Warp() // ï¿½ï¿½ï¿½ï¿½ - ï¿½ï¿½ï¿½Ìµï¿½ï¿½ï¿½ ï¿½É¼ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
 {	
 	__WarpInfo WI;
 	if (!m_pUIWarp->InfoGetCur(WI)
@@ -4385,7 +4394,7 @@ void CGameProcMain::MsgSend_Warp() // ¿öÇÁ - Á¸ÀÌµ¿ÀÌ µÉ¼öµµ ÀÖ´Ù..
 	int iOffset = 0;
 	
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_WARP_LIST);
-	CAPISocket::MP_AddShort(byBuff, iOffset, WI.iID); // ¿öÇÁ ¾ÆÀÌµð º¸³»±â...
+	CAPISocket::MP_AddShort(byBuff, iOffset, WI.iID); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½...
 	s_pSocket->Send(byBuff, iOffset);
 
 	/*
@@ -4408,7 +4417,7 @@ void CGameProcMain::DoCommercialTransaction(int iTradeID)
 	if ( !m_pUITransactionDlg->IsVisible() )
 		m_pUITransactionDlg->SetVisible(true);
 
-	if (m_pUIInventory->IsVisible()) // ÀÎº¥Åä¸®°¡ ¾È¿­·Á ÀÖÀ¸¸é..
+	if (m_pUIInventory->IsVisible()) // ï¿½Îºï¿½ï¿½ä¸®ï¿½ï¿½ ï¿½È¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 		this->CommandToggleUIInventory();
 
 	if (m_pUISkillTreeDlg->IsVisible())
@@ -4417,7 +4426,7 @@ void CGameProcMain::DoCommercialTransaction(int iTradeID)
 	m_pUITransactionDlg->EnterTransactionState();
 }
 
-bool CGameProcMain::MsgRecv_ItemTradeStart(Packet& pkt)			// ¾ÆÀÌÅÛ »ó°Å·¡..
+bool CGameProcMain::MsgRecv_ItemTradeStart(Packet& pkt)			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å·ï¿½..
 {
 	int iTradeID = pkt.read<uint32_t>();		// Trade id
 	CPlayerNPC* pNPC = s_pOPMgr->NPCGetByID(s_pPlayer->m_iIDTarget, true);
@@ -4427,7 +4436,7 @@ bool CGameProcMain::MsgRecv_ItemTradeStart(Packet& pkt)			// ¾ÆÀÌÅÛ »ó°Å·¡..
 	return true;
 }
 
-bool CGameProcMain::MsgRecv_ItemTradeResult(Packet& pkt)			// ¾ÆÀÌÅÛ »ó°Å·¡ °á°ú..
+bool CGameProcMain::MsgRecv_ItemTradeResult(Packet& pkt)			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å·ï¿½ ï¿½ï¿½ï¿½..
 {
 	byte bfType = 0x00;	int	iMoney = 0;
 	byte bResult = pkt.read<uint8_t>();		// Trade id
@@ -4458,26 +4467,26 @@ bool CGameProcMain::MsgRecv_ItemTradeResult(Packet& pkt)			// ¾ÆÀÌÅÛ »ó°Å·¡ °á°ú
 
 void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 {
-	if(m_pSnd_Battle) m_pSnd_Battle->Stop(0.0f); // À½¾Ç ¸ØÃß±â..
+	if(m_pSnd_Battle) m_pSnd_Battle->Stop(0.0f); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ß±ï¿½..
 	if(m_pSnd_Town) m_pSnd_Town->Stop(0.0f);
 
-	MsgSend_SpeedCheck(true);		// ½ºÇÇµåÇÙ Ã¼Å© ±âÁØ½Ã°£ Á¤ÇÏ±â
+	MsgSend_SpeedCheck(true);		// ï¿½ï¿½ï¿½Çµï¿½ï¿½ï¿½ Ã¼Å© ï¿½ï¿½ï¿½Ø½Ã°ï¿½ ï¿½ï¿½ï¿½Ï±ï¿½
 	static int iZonePrev = -1;
-	if(iZonePrev != iZone) // ´Ù¸¥ Á¸ÀÏ °æ¿ì¿¡¸¸ ·Îµù..
+	if(iZonePrev != iZone) // ï¿½Ù¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ì¿¡ï¿½ï¿½ ï¿½Îµï¿½..
 	{
 		m_pLightMgr->Release();
 		s_pEng->SetDefaultLight(m_pLightMgr->Light(0), m_pLightMgr->Light(1), m_pLightMgr->Light(2));
 
-		if(m_pUIChatDlg) m_pUIChatDlg->ChangeChattingMode(N3_CHAT_NORMAL); //Á¸ ÀÌµ¿À» ÇÏ¸é ÀÏ¹Ý Ã¤ÆÃ»óÅÂ·Î ¹Ù²ãÁØ´Ù.
-		if(m_pUIPartyOrForce) m_pUIPartyOrForce->MemberDestroy();	//Á¸ ÀÌµ¿À» ÇÒ¶§ ÆÄÆ¼¸¦ ±ü´Ù...
-		this->UpdateUI_PartyOrForceButtons(); // Ä¿¸Çµå ÁÙ¿¡ ÀÖ´Â ÆÄÆ¼ ¹öÆ°À» »óÈ²¿¡ µû¶ó ¾÷µ¥ÀÌÆ® ÇØÁØ´Ù.
+		if(m_pUIChatDlg) m_pUIChatDlg->ChangeChattingMode(N3_CHAT_NORMAL); //ï¿½ï¿½ ï¿½Ìµï¿½ï¿½ï¿½ ï¿½Ï¸ï¿½ ï¿½Ï¹ï¿½ Ã¤ï¿½Ã»ï¿½ï¿½Â·ï¿½ ï¿½Ù²ï¿½ï¿½Ø´ï¿½.
+		if(m_pUIPartyOrForce) m_pUIPartyOrForce->MemberDestroy();	//ï¿½ï¿½ ï¿½Ìµï¿½ï¿½ï¿½ ï¿½Ò¶ï¿½ ï¿½ï¿½Æ¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...
+		this->UpdateUI_PartyOrForceButtons(); // Ä¿ï¿½Çµï¿½ ï¿½Ù¿ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½Æ¼ ï¿½ï¿½Æ°ï¿½ï¿½ ï¿½ï¿½È²ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½Ø´ï¿½.
 
-		s_pPlayer->m_bMoveContinous = true; // ¸ØÃá´Ù..
+		s_pPlayer->m_bMoveContinous = true; // ï¿½ï¿½ï¿½ï¿½ï¿½..
 		this->CommandToggleMoveContinous();
 
 		CLogWriter::Write("CGameProcMain::InitZone -> Zone Change (%d -> %d) Position(%.1f, %.1f, %.1f)", iZonePrev, iZone, vPosPlayer.x, vPosPlayer.y, vPosPlayer.z);
 
-		m_bLoadComplete = false; // ·Îµù ³¡³²..
+		m_bLoadComplete = false; // ï¿½Îµï¿½ ï¿½ï¿½ï¿½ï¿½..
 		CLogWriter::Write("%d->ClearDurationalMagic()",m_pMagicSkillMng); // TmpLog1122
 		m_pMagicSkillMng->ClearDurationalMagic();
 		CLogWriter::Write("%d->ClearAll()", s_pFX); // TmpLog1122
@@ -4490,7 +4499,7 @@ void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 		}
 		
 		s_pPlayer->m_InfoExt.iZoneCur = iZone;
-		iZonePrev = iZone; // ÃÖ±Ù¿¡ ÀÐÀº Á¸ ¹øÈ£¸¦ ±â¾ïÇØµÐ´Ù.
+		iZonePrev = iZone; // ï¿½Ö±Ù¿ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½È£ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ØµÐ´ï¿½.
 
 		CLogWriter::Write("%d->Find(s_pPlayer->m_InfoExt.iZoneCur)", file_Tbl_Zones); // TmpLog1122
 		_TBL_TABLE_ZONE* pZoneData = file_Tbl_Zones.Find(s_pPlayer->m_InfoExt.iZoneCur);
@@ -4510,7 +4519,7 @@ void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 
 		CLogWriter::Write("%d->Release()",s_pOPMgr); // TmpLog1122
 
-		s_pOPMgr->Release(); // ´Ù¸¥ ³Ñµé ´Ù ³¯¸°´Ù..
+		s_pOPMgr->Release(); // ï¿½Ù¸ï¿½ ï¿½Ñµï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 		CLogWriter::Write("%d->InitWorld()",s_pWorldMgr); // TmpLog1122
 		if(!s_pWorldMgr->InitWorld(iZone, vPosPlayer))
 		{
@@ -4526,7 +4535,7 @@ void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 			return;
 		}
 
-		// ¹Ì´Ï¸Ê ·Îµù..
+		// ï¿½Ì´Ï¸ï¿½ ï¿½Îµï¿½..
 		CLogWriter::Write("%d->GetWidthByMeterWithTerrain()",ACT_WORLD); // TmpLog1122
 		float fWidth = ACT_WORLD->GetWidthByMeterWithTerrain();
 		CLogWriter::Write("%d->LoadMap()",m_pUIStateBarAndMiniMap); // TmpLog1122
@@ -4534,10 +4543,10 @@ void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 		m_pUIStateBarAndMiniMap->LoadMap(pZoneData->szMiniMapFN, fWidth, fWidth);
 
 		CLogWriter::Write("GetRepresentClass()"); // TmpLog1122
-		// ÁÜ ºñÀ² Á¤ÇÏ±â..
+		// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï±ï¿½..
 		float fZoom = 6.0f;
 		e_Class_Represent eCR = CGameProcedure::GetRepresentClass(s_pPlayer->m_InfoBase.eClass);
-		if(CLASS_REPRESENT_ROGUE == eCR) fZoom = 3.0f; // ·Î±× °è¿­Àº ¸ÊÀÌ Á»´õ ³Î¸® ÀÚ¼¼È÷ º¸ÀÎ´Ù..
+		if(CLASS_REPRESENT_ROGUE == eCR) fZoom = 3.0f; // ï¿½Î±ï¿½ ï¿½è¿­ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Î¸ï¿½ ï¿½Ú¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î´ï¿½..
 		CLogWriter::Write("%d->ZoomSet()",m_pUIStateBarAndMiniMap); // TmpLog1122
 		m_pUIStateBarAndMiniMap->ZoomSet(fZoom);
 
@@ -4557,11 +4566,11 @@ void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 			m_pLightMgr->LoadZoneLight(szLightObjFN.c_str());
 		}
 
-		m_bLoadComplete = true; // ·Îµù ³¡³²..
+		m_bLoadComplete = true; // ï¿½Îµï¿½ ï¿½ï¿½ï¿½ï¿½..
 	}
 		
-	// Ä«¸Þ¶ó ¼¼ÆÃ..
-	CN3Camera* pCamera		= s_pEng->CameraGetActive();		// È°¼ºÈ­µÈ Ä«¸Þ¶ó ¾ò±â..
+	// Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½..
+	CN3Camera* pCamera		= s_pEng->CameraGetActive();		// È°ï¿½ï¿½È­ï¿½ï¿½ Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½..
 	if(pCamera)
 	{
 		__Vector3 vPosPlayer = s_pPlayer->Position();
@@ -4575,24 +4584,24 @@ void CGameProcMain::InitZone(int iZone, const __Vector3& vPosPlayer)
 		CLogWriter::Write("pCamera->Apply()"); // TmpLog1122
 		pCamera->Apply();
 	}
-	// ±âº»ÀûÀÎ Ä³¸¯ÅÍÀ§Ä¡¿Í Ä«¸Þ¶ó À§Ä¡ Àâ±â..
+	// ï¿½âº»ï¿½ï¿½ï¿½ï¿½ Ä³ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¡ï¿½ï¿½ Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½..
 	////////////////////////////////////////////////////////////////////////////////
 
 	CLogWriter::Write("InitPlayerPosition() Position(%.1f, %.1f, %.1f)",vPosPlayer.x, vPosPlayer.y, vPosPlayer.z); // TmpLog1122
-	this->InitPlayerPosition(vPosPlayer); // ÇÃ·¹ÀÌ¾î À§Ä¡ ÃÊ±âÈ­.. ÀÏÀ¸ÄÑ ¼¼¿ì°í, ±âº»µ¿ÀÛÀ» ÃëÇÏ°Ô ÇÑ´Ù.
+	this->InitPlayerPosition(vPosPlayer); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½Ä¡ ï¿½Ê±ï¿½È­.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½âº»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ñ´ï¿½.
 	CLogWriter::Write("%d->Release()",s_pOPMgr); // TmpLog1122
-	s_pOPMgr->Release(); // ´Ù¸¥ ÇÃ·¹ÀÌ¾î »èÁ¦...
+	s_pOPMgr->Release(); // ï¿½Ù¸ï¿½ ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½ï¿½ï¿½...
 }
 
 
 void CGameProcMain::MsgSend_GameStart()
 {
-	uint8_t byBuff[32];															// ÆÐÅ¶ ¹öÆÛ..
-	int iOffset=0;															// ÆÐÅ¶ ¿ÀÇÁ¼Â..
+	uint8_t byBuff[32];															// ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½..
+	int iOffset=0;															// ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 
-	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_GAMESTART);						// °ÔÀÓ ½ºÅ¸Æ® ÆÐÅ¶ Ä¿¸àµå..
-	//CAPISocket::MP_AddByte(byBuff, iOffset, s_pPlayer->IDString().size());		// ¾ÆÀÌµð ±æÀÌ ÆÐÅ¶¿¡ ³Ö±â..
-	//CAPISocket::MP_AddString(byBuff, iOffset, s_pPlayer->IDString());			// ¾ÆÀÌµð ¹®ÀÚ¿­ ÆÐÅ¶¿¡ ³Ö±â..
+	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_GAMESTART);						// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¸Æ® ï¿½ï¿½Å¶ Ä¿ï¿½ï¿½ï¿½..
+	//CAPISocket::MP_AddByte(byBuff, iOffset, s_pPlayer->IDString().size());		// ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½Ö±ï¿½..
+	//CAPISocket::MP_AddString(byBuff, iOffset, s_pPlayer->IDString());			// ï¿½ï¿½ï¿½Ìµï¿½ ï¿½ï¿½ï¿½Ú¿ï¿½ ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½Ö±ï¿½..
 
 	// NOTE(srmeier): start the first part of the login process
 	CAPISocket::MP_AddByte(byBuff, iOffset, 0x01);
@@ -4605,7 +4614,7 @@ bool CGameProcMain::CommandToggleWalkRun()
 	bool bRun = s_pPlayer->ToggleRunMode();
 	bool bMove = s_pPlayer->m_bMoveContinous;
 
-	// Ä¿¸Çµå ¹öÆ° ¾÷µ¥ÀÌÆ®..
+	// Ä¿ï¿½Çµï¿½ ï¿½ï¿½Æ° ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 	if(m_pUICmd->m_pBtn_Act_Walk)
 	{
 		m_pUICmd->m_pBtn_Act_Walk->SetVisible(bRun);
@@ -4634,7 +4643,7 @@ bool CGameProcMain::CommandToggleMoveContinous()
 {
 	if(s_pPlayer->IsDead()) return false;
 
-	s_pPlayer->ToggleMoveMode();				// ÀÚµ¿ ÀüÁø Åä±Û.. 
+	s_pPlayer->ToggleMoveMode();				// ï¿½Úµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½.. 
 	if(s_pPlayer->m_bMoveContinous)
 	{
 		this->CommandMove(MD_FOWARD, true);
@@ -4643,7 +4652,7 @@ bool CGameProcMain::CommandToggleMoveContinous()
 	}
 	else
 	{
-		this->CommandMove(MD_STOP, true); // ¿òÁ÷ÀÓ ÆÐÅ¶ º¸³»±â..
+		this->CommandMove(MD_STOP, true); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 		if(m_pUICmd->m_pBtn_Act_Run) m_pUICmd->m_pBtn_Act_Run->SetState(UI_STATE_BUTTON_NORMAL);
 		if(m_pUICmd->m_pBtn_Act_Walk) m_pUICmd->m_pBtn_Act_Walk->SetState(UI_STATE_BUTTON_NORMAL);
 	}
@@ -4653,35 +4662,35 @@ bool CGameProcMain::CommandToggleMoveContinous()
 
 void CGameProcMain::CommandMove(e_MoveDirection eMD, bool bStartOrEnd)
 {
-	if(bStartOrEnd) this->CloseUIs(); // °¢Á¾ »ó°Å·¡, ¿öÇÁµîµî... UI ´Ý±â..
+	if(bStartOrEnd) this->CloseUIs(); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å·ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½... UI ï¿½Ý±ï¿½..
 
-	if(s_pPlayer->IsDead()) return; // Á×Àº ³ÑÀÌ ¾îµô °¨È÷!!
+	if(s_pPlayer->IsDead()) return; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½!!
 
 	if(MD_FOWARD == eMD || MD_BACKWARD == eMD)
 	{
 		s_pUIMgr->UserMoveHideUIs();
-		this->CommandSitDown(false, false, true); // ÀÏÀ¸ÄÑ ¼¼¿ì°í..
-		if(s_pPlayer->m_bStun) return; // ±âÀýÇØ ÀÖÀ½ ¿òÁ÷ÀÌÁö ¸øÇÔ..
+		this->CommandSitDown(false, false, true); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
+		if(s_pPlayer->m_bStun) return; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		if(MD_FOWARD == eMD)
 		{
-			if(s_pPlayer->IsRunning()) s_pPlayer->ActionMove(PSM_RUN); // ¶Ù¾î°¡±â..
-			else s_pPlayer->ActionMove(PSM_WALK); // °É¾î°¡±â..
+			if(s_pPlayer->IsRunning()) s_pPlayer->ActionMove(PSM_RUN); // ï¿½Ù¾î°¡ï¿½ï¿½..
+			else s_pPlayer->ActionMove(PSM_WALK); // ï¿½É¾î°¡ï¿½ï¿½..
 		}
 		else
 		{
-			s_pPlayer->ActionMove(PSM_WALK_BACKWARD); // ÈÄÁø..
+			s_pPlayer->ActionMove(PSM_WALK_BACKWARD); // ï¿½ï¿½ï¿½ï¿½..
 		}
 
-		if( bStartOrEnd ) // ¿òÁ÷ÀÌ±â ½ÃÀÛÇÒ¶§¿¡´Â Ãæµ¹Ã¼Å©¸¦ ¸ÕÀú ÇØº»´Ù..
+		if( bStartOrEnd ) // ï¿½ï¿½ï¿½ï¿½ï¿½Ì±ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ò¶ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½æµ¹Ã¼Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Øºï¿½ï¿½ï¿½..
 		{
-			float fSpeed = s_pPlayer->MoveSpeedCalculationAndCheckCollision(); // ¼Óµµ¸¦ ±¸ÇÏ°í ±× ¼Óµµ·Î Ãæµ¹ Ã¼Å©¸¦ ÇÑ´Ù. ¸®ÅÏ°ªÀÌ 0 ÀÌ¸é Ãæµ¹ÀÌ´Ù..
-			if(0 == fSpeed) // ¸ø¿òÁ÷ÀÌ´Â »óÈ²ÀÌ¸é..
+			float fSpeed = s_pPlayer->MoveSpeedCalculationAndCheckCollision(); // ï¿½Óµï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½ï¿½ ï¿½Óµï¿½ï¿½ï¿½ ï¿½æµ¹ Ã¼Å©ï¿½ï¿½ ï¿½Ñ´ï¿½. ï¿½ï¿½ï¿½Ï°ï¿½ï¿½ï¿½ 0 ï¿½Ì¸ï¿½ ï¿½æµ¹ï¿½Ì´ï¿½..
+			if(0 == fSpeed) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½ï¿½È²ï¿½Ì¸ï¿½..
 			{
-				s_pPlayer->ActionMove(PSM_STOP); // ¸ØÃã..
+				s_pPlayer->ActionMove(PSM_STOP); // ï¿½ï¿½ï¿½ï¿½..
 			}
 			else
 			{
-				this->MsgSend_Move(true, false); // ¿òÁ÷ÀÌ´Â ¼ø°£ÀÌ¸é.. ¿òÁ÷ÀÓ ½ÃÀÛ ÆÐÅ¶ º¸³»±â.
+				this->MsgSend_Move(true, false); // ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 			}
 
 			if(m_pUICmd->m_pBtn_Act_Run) m_pUICmd->m_pBtn_Act_Run->SetState(UI_STATE_BUTTON_DOWN);
@@ -4690,20 +4699,20 @@ void CGameProcMain::CommandMove(e_MoveDirection eMD, bool bStartOrEnd)
 	}
 	else if(MD_STOP == eMD)
 	{
-		s_pPlayer->m_bMoveContinous = false; // °è¼Ó °ÉÀ½ ¸ØÃã..
+		s_pPlayer->m_bMoveContinous = false; // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		s_pPlayer->ActionMove(PSM_STOP);
 		
 		if(m_pUICmd->m_pBtn_Act_Run) m_pUICmd->m_pBtn_Act_Run->SetState(UI_STATE_BUTTON_NORMAL);
 		if(m_pUICmd->m_pBtn_Act_Walk) m_pUICmd->m_pBtn_Act_Walk->SetState(UI_STATE_BUTTON_NORMAL);
 
-		this->MsgSend_Move(false, false); // ¿òÁ÷ÀÓ ¸ØÃã ÆÐÅ¶ º¸³»±â.
+		this->MsgSend_Move(false, false); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¶ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 	}
 
-	if(s_pPlayer->m_bAttackContinous) // °ø°ÝÁßÀÌ¸é..
+	if(s_pPlayer->m_bAttackContinous) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½..
 	{
 		CPlayerBase* pTarget = s_pOPMgr->CharacterGetByID(s_pPlayer->m_iIDTarget, false);
-		if(s_pPlayer->IsAttackableTarget(pTarget)) // °ø°Ý °¡´ÉÇÏ¸é..
-			s_pPlayer->Action(PSA_ATTACK, false, pTarget); // °ø°Ý
+		if(s_pPlayer->IsAttackableTarget(pTarget)) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½..
+			s_pPlayer->Action(PSA_ATTACK, false, pTarget); // ï¿½ï¿½ï¿½ï¿½
 	}
 }
 
@@ -4712,13 +4721,13 @@ void CGameProcMain::CommandEnableAttackContinous(bool bEnable, CPlayerBase* pTar
 	if(bEnable == s_pPlayer->m_bAttackContinous) return;
 	if(bEnable)
 	{
-		this->CloseUIs(); // °¢Á¾ »ó°Å·¡, ¿öÇÁµîµî... UI ´Ý±â..
+		this->CloseUIs(); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å·ï¿½, ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½... UI ï¿½Ý±ï¿½..
 		s_pUIMgr->UserMoveHideUIs();
 
-		if(s_pPlayer->m_bStun) return; // ±âÀýÇØ ÀÖÀ½ °ø°Ý ¸øÇÔ..
+		if(s_pPlayer->m_bStun) return; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		if(NULL == pTarget) return;
-		s_pPlayer->RotateTo(pTarget); // ¹æÇâÀ» µ¹¸°´Ù.
-		if(pTarget->m_InfoBase.eNation == s_pPlayer->m_InfoBase.eNation) return; // ±¹°¡°¡ °°À¸¸é ³Ñ¾î°£´Ù..
+		s_pPlayer->RotateTo(pTarget); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
+		if(pTarget->m_InfoBase.eNation == s_pPlayer->m_InfoBase.eNation) return; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ¾î°£ï¿½ï¿½..
 
 		//-------------------------------------------------------------------------
 		/*
@@ -4733,7 +4742,7 @@ void CGameProcMain::CommandEnableAttackContinous(bool bEnable, CPlayerBase* pTar
 		*/
 		//-------------------------------------------------------------------------
 	}
-	s_pPlayer->m_bAttackContinous = bEnable; // »óÅÂ¸¦ ±â·ÏÇÏ°í..
+	s_pPlayer->m_bAttackContinous = bEnable; // ï¿½ï¿½ï¿½Â¸ï¿½ ï¿½ï¿½ï¿½ï¿½Ï°ï¿½..
 
 	if(bEnable)
 		SetGameCursor(s_hCursorAttack);
@@ -4749,7 +4758,7 @@ void CGameProcMain::CommandEnableAttackContinous(bool bEnable, CPlayerBase* pTar
 		else m_pUICmd->m_pBtn_Act_Attack->SetState(UI_STATE_BUTTON_NORMAL);
 	}
 
-	if(	bEnable ) // ÀÚµ¿ °ø°Ý!
+	if(	bEnable ) // ï¿½Úµï¿½ ï¿½ï¿½ï¿½ï¿½!
 	{
 		char szMsg[128] = { 0 };
 		std::string szFmt;
@@ -4763,7 +4772,7 @@ void CGameProcMain::CommandEnableAttackContinous(bool bEnable, CPlayerBase* pTar
 
 		this->MsgOutput(szMsg, 0xff00ffff);
 	}
-	else // ÀÚµ¿ °ø°Ý ¾Æ´Ô.
+	else // ï¿½Úµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´ï¿½.
 	{
 		std::string szMsg;
 		::_LoadStringFromResource(IDS_MSG_ATTACK_STOP, szMsg);
@@ -4771,7 +4780,7 @@ void CGameProcMain::CommandEnableAttackContinous(bool bEnable, CPlayerBase* pTar
 		this->MsgOutput(szMsg, 0xff00ffff);
 	}
 
-	if(	bEnable && false == s_pPlayer->IsAttackableTarget(pTarget)) // ±¹°¡, °Å¸® ¹× °¢µµ Ã¼Å©ÇØ¼­ °ø°Ý ºÒ°¡´ÉÇÏ¸é µ¹¾Æ°¡±â..
+	if(	bEnable && false == s_pPlayer->IsAttackableTarget(pTarget)) // ï¿½ï¿½ï¿½ï¿½, ï¿½Å¸ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã¼Å©ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ò°ï¿½ï¿½ï¿½ï¿½Ï¸ï¿½ ï¿½ï¿½ï¿½Æ°ï¿½ï¿½ï¿½..
 	{
 		std::string szMsg; ::_LoadStringFromResource(IDS_MSG_ATTACK_DISABLE, szMsg);
 		this->MsgOutput(szMsg, 0xffffff00);
@@ -4804,11 +4813,11 @@ bool CGameProcMain::CommandToggleUIState()
 	}
 	else m_pUIVar->Close();
 
-	// Ä¿¸Çµå ¹öÆ° ¾÷µ¥ÀÌÆ®..
+	// Ä¿ï¿½Çµï¿½ ï¿½ï¿½Æ° ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 //	if(m_pUICmd->m_pBtn_Character)
 //	{
-//		if(bNeedOpen) m_pUICmd->m_pBtn_Character->SetState(UI_STATE_BUTTON_DOWN); // ¹öÆ° ´©¸§ ÇØÁ¦..
-//		else m_pUICmd->m_pBtn_Character->SetState(UI_STATE_BUTTON_NORMAL); // ¹öÆ° ´©¸§
+//		if(bNeedOpen) m_pUICmd->m_pBtn_Character->SetState(UI_STATE_BUTTON_DOWN); // ï¿½ï¿½Æ° ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
+//		else m_pUICmd->m_pBtn_Character->SetState(UI_STATE_BUTTON_NORMAL); // ï¿½ï¿½Æ° ï¿½ï¿½ï¿½ï¿½
 //	}
 
 	return bNeedOpen;
@@ -4818,7 +4827,7 @@ bool CGameProcMain::CommandToggleUIInventory()
 {
 	bool bNeedOpen = false;
 
-	// °³ÀÎ °Å·¡ÁßÀÌ¸é..
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½Å·ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½..
 	if (m_pSubProcPerTrade->m_ePerTradeState != PER_TRADE_STATE_NONE)
 		return bNeedOpen;
 
@@ -4863,7 +4872,7 @@ bool CGameProcMain::CommandToggleUISkillTree()
 {
 	bool bNeedOpen = !(m_pUISkillTreeDlg->IsVisible());
 
-	// °³ÀÎ °Å·¡ÁßÀÌ¸é..
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½Å·ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½..
 	if (m_pSubProcPerTrade->m_ePerTradeState != PER_TRADE_STATE_NONE)
 		return bNeedOpen;
 
@@ -4947,7 +4956,7 @@ bool CGameProcMain::OpenCmdEdit(std::string msg)
 	return bNeedOpen;
 }
 
-void CGameProcMain::CommandCameraChange() // Ä«¸Þ¶ó ½ÃÁ¡ ¹Ù²Ù±â..
+void CGameProcMain::CommandCameraChange() // Ä«ï¿½Þ¶ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ù²Ù±ï¿½..
 {
 	if(VP_THIRD_PERSON == s_pEng->ViewPoint() && s_pPlayer->m_bTargetOrPosMove)
 	{
@@ -4956,7 +4965,7 @@ void CGameProcMain::CommandCameraChange() // Ä«¸Þ¶ó ½ÃÁ¡ ¹Ù²Ù±â..
 		CommandToggleMoveContinous();
 	}
 
-	s_pEng->ViewPointChange(VP_UNKNOWN); // ¼ø¼­´ë·Î ½ÃÁ¡À» ¹Ù²Û´Ù..
+	s_pEng->ViewPointChange(VP_UNKNOWN); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù²Û´ï¿½..
 }
 
 void CGameProcMain::MsgOutput(const std::string& szMsg, D3DCOLOR crMsg)
@@ -4964,7 +4973,7 @@ void CGameProcMain::MsgOutput(const std::string& szMsg, D3DCOLOR crMsg)
 	m_pUIMsgDlg->AddMsg(szMsg, crMsg);
 }
 
-bool CGameProcMain::MsgRecv_ItemDroppedGetResult(Packet& pkt)	// ¶¥¿¡ ¶³¾îÁø ¾ÆÀÌÅÛ ¸Ô±â °á°ú..
+bool CGameProcMain::MsgRecv_ItemDroppedGetResult(Packet& pkt)	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ô±ï¿½ ï¿½ï¿½ï¿½..
 {
 	uint8_t	bResult; 
 	uint8_t	bPos = 0;
@@ -4994,7 +5003,7 @@ bool CGameProcMain::MsgRecv_ItemDroppedGetResult(Packet& pkt)	// ¶¥¿¡ ¶³¾îÁø ¾ÆÀ
 		pkt.readString(szString, iStrLen);
 	}
 
-	//TRACE("¹ÞÀ½ - Item Get %d %d\n", bResult, iGoldID);
+	//TRACE("ï¿½ï¿½ï¿½ï¿½ - Item Get %d %d\n", bResult, iGoldID);
 
 	if ( m_pUIDroppedItemDlg )
 		m_pUIDroppedItemDlg->GetItemByIDToInventory(bResult, iItemID, iGoldID, bPos, sItemCount, iStrLen, szString);
@@ -5027,16 +5036,16 @@ void CGameProcMain::MsgRecv_ZoneChange(Packet& pkt)
 			vPosPlayer.x = fX;
 			vPosPlayer.y = fY;
 			vPosPlayer.z = fZ;
-			this->InitPlayerPosition(vPosPlayer); // ÇÃ·¹ÀÌ¾î À§Ä¡ ÃÊ±âÈ­.. ÀÏÀ¸ÄÑ ¼¼¿ì°í, ±âº»µ¿ÀÛÀ» ÃëÇÏ°Ô ÇÑ´Ù.
-			s_pPlayer->RegenerateCollisionMesh(); // Ãæµ¹ ¸Þ½Ã¸¦ ´Ù½Ã ¸¸µç´Ù..
-			s_pPlayer->m_iSendRegeneration = 0; // ÇÑ¹ø º¸³»¸é ´Ù½Ã Á×À»¶§±îÁö ¾Èº¸³»´Â ÇÃ·¡±×
-			s_pPlayer->m_fTimeAfterDeath = 0; // ÇÑ¹ø º¸³»¸é ´Ù½Ã Á×À»¶§±îÁö ¾Èº¸³»´Â ÇÃ·¡±×
+			this->InitPlayerPosition(vPosPlayer); // ï¿½Ã·ï¿½ï¿½Ì¾ï¿½ ï¿½ï¿½Ä¡ ï¿½Ê±ï¿½È­.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½, ï¿½âº»ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ñ´ï¿½.
+			s_pPlayer->RegenerateCollisionMesh(); // ï¿½æµ¹ ï¿½Þ½Ã¸ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½..
+			s_pPlayer->m_iSendRegeneration = 0; // ï¿½Ñ¹ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½
+			s_pPlayer->m_fTimeAfterDeath = 0; // ï¿½Ñ¹ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½
 
 			if (s_pPlayer->IsDead())
 			{
-				//TRACE("ZoneChange - ´Ù½Ã »ì¾Æ³ª±â(%.1f, %.1f)\n", fX, fZ);
+				//TRACE("ZoneChange - ï¿½Ù½ï¿½ ï¿½ï¿½Æ³ï¿½ï¿½ï¿½(%.1f, %.1f)\n", fX, fZ);
 
-				//¸¶¹ý & È¿°ú ÃÊ±âÈ­..
+				//ï¿½ï¿½ï¿½ï¿½ & È¿ï¿½ï¿½ ï¿½Ê±ï¿½È­..
 				if (m_pUIStateBarAndMiniMap) m_pUIStateBarAndMiniMap->ClearMagic();
 				if (m_pMagicSkillMng) m_pMagicSkillMng->ClearDurationalMagic();
 				if (CGameProcedure::s_pFX) s_pFX->StopMine();
@@ -5086,9 +5095,9 @@ void CGameProcMain::MsgRecv_UserState(Packet& pkt)
 	
 	if(NULL == pBPC) return;
 
-	if(N3_SP_STATE_CHANGE_SITDOWN == eSP) // ¾É±â,¼­±â,Á×À½...
+	if(N3_SP_STATE_CHANGE_SITDOWN == eSP) // ï¿½É±ï¿½,ï¿½ï¿½ï¿½ï¿½,ï¿½ï¿½ï¿½ï¿½...
 	{
-		if(pBPC != s_pPlayer) // ÇÃ·¹ÀÌ¾î°¡ ¾Æ´Ò¶§..
+		if(pBPC != s_pPlayer) // ï¿½Ã·ï¿½ï¿½Ì¾î°¡ ï¿½Æ´Ò¶ï¿½..
 		{
 			if(0x01 == iState) 
 				pBPC->Action(PSA_BASIC, true);
@@ -5098,7 +5107,7 @@ void CGameProcMain::MsgRecv_UserState(Packet& pkt)
 				pBPC->Action(PSA_DYING, false, NULL, true);
 		}
 	}
-	else if(N3_SP_STATE_CHANGE_RECRUIT_PARTY == eSP) // ÆÄÆ¼ ±¸ÇÔ..
+	else if(N3_SP_STATE_CHANGE_RECRUIT_PARTY == eSP) // ï¿½ï¿½Æ¼ ï¿½ï¿½ï¿½ï¿½..
 	{
 		if(0x01 == iState) 
 		{
@@ -5119,25 +5128,25 @@ void CGameProcMain::MsgRecv_UserState(Packet& pkt)
 			pBPC->InfoStringSet(szBuff, 0xff00ff00);
 		}
 	}
-	else if(N3_SP_STATE_CHANGE_SIZE == eSP) // Å©±â º¯ÇÔ
+	else if(N3_SP_STATE_CHANGE_SIZE == eSP) // Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	{
 		if(0x01 == iState)
 		{
-			pBPC->ScaleSetGradually(1.0f); // º¸Åë Å©±â..
-			pBPC->FlickerFactorSet(1.0f); // ºÎÈ°µÇ¼­ ¹ÝÅõ¸í.. ±ô¹Ú°Å¸°´Ù..
+			pBPC->ScaleSetGradually(1.0f); // ï¿½ï¿½ï¿½ï¿½ Å©ï¿½ï¿½..
+			pBPC->FlickerFactorSet(1.0f); // ï¿½ï¿½È°ï¿½Ç¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. ï¿½ï¿½ï¿½Ú°Å¸ï¿½ï¿½ï¿½..
 		}
-		else if(0x02 == iState) pBPC->ScaleSetGradually(2.0f); // Ä¿Á³´Ù..
-		else if(0x03 == iState) pBPC->ScaleSetGradually(0.5f);// ÀÛ¾ÆÁ³´Ù.
-		else if(0x04 == iState) pBPC->FlickerFactorSet(0.7f); // ºÎÈ°µÇ¼­ ¹ÝÅõ¸í.. ±ô¹Ú°Å¸°´Ù..
+		else if(0x02 == iState) pBPC->ScaleSetGradually(2.0f); // Ä¿ï¿½ï¿½ï¿½ï¿½..
+		else if(0x03 == iState) pBPC->ScaleSetGradually(0.5f);// ï¿½Û¾ï¿½ï¿½ï¿½ï¿½ï¿½.
+		else if(0x04 == iState) pBPC->FlickerFactorSet(0.7f); // ï¿½ï¿½È°ï¿½Ç¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.. ï¿½ï¿½ï¿½Ú°Å¸ï¿½ï¿½ï¿½..
 	}
-	else if(N3_SP_STATE_CHANGE_ACTION == eSP) // Å©±â º¯ÇÔ
+	else if(N3_SP_STATE_CHANGE_ACTION == eSP) // Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	{
-		if (1 == iState) pBPC->AnimationAdd(ANI_GREETING0, true); // ÀÎ»ç
-		else if (2 == iState) pBPC->AnimationAdd(ANI_GREETING1, true); // ÀÎ»ç
-		else if (3 == iState) pBPC->AnimationAdd(ANI_GREETING2, true); // ÀÎ»ç
-		else if (11 == iState) pBPC->AnimationAdd(ANI_WAR_CRY1, true); // µµ¹ß
-		else if (12 == iState) pBPC->AnimationAdd(ANI_WAR_CRY2, true); // µµ¹ß
-		else if (13 == iState) pBPC->AnimationAdd(ANI_WAR_CRY3, true); // µµ¹ß
+		if (1 == iState) pBPC->AnimationAdd(ANI_GREETING0, true); // ï¿½Î»ï¿½
+		else if (2 == iState) pBPC->AnimationAdd(ANI_GREETING1, true); // ï¿½Î»ï¿½
+		else if (3 == iState) pBPC->AnimationAdd(ANI_GREETING2, true); // ï¿½Î»ï¿½
+		else if (11 == iState) pBPC->AnimationAdd(ANI_WAR_CRY1, true); // ï¿½ï¿½ï¿½ï¿½
+		else if (12 == iState) pBPC->AnimationAdd(ANI_WAR_CRY2, true); // ï¿½ï¿½ï¿½ï¿½
+		else if (13 == iState) pBPC->AnimationAdd(ANI_WAR_CRY3, true); // ï¿½ï¿½ï¿½ï¿½
 	}
 	else if (N3_SP_STATE_CHANGE_VISIBLE == eSP)
 	{
@@ -5185,7 +5194,7 @@ void CGameProcMain::MsgRecv_PartyOrForce(Packet& pkt)
 	
 	switch(iSubCmd)
 	{
-		case N3_SP_PARTY_OR_FORCE_PERMIT:			// 0x02	// Send - b1(YesNo) | Recv - s1(ID) ¿äÃ»ÇÑ »ç¶÷ÀÇ ID
+		case N3_SP_PARTY_OR_FORCE_PERMIT:			// 0x02	// Send - b1(YesNo) | Recv - s1(ID) ï¿½ï¿½Ã»ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ID
 		{
 			int iID			= pkt.read<int16_t>();
 			int iStrLen		= pkt.read<int16_t>();
@@ -5199,7 +5208,7 @@ void CGameProcMain::MsgRecv_PartyOrForce(Packet& pkt)
 			}
 		}
 		break;
-		case N3_SP_PARTY_OR_FORCE_INSERT:			// 0x02	// Send - s1(ID) | Recv - s3(ID, HPMax, HP) b2(Level, Class) - ¹®ÀÚ¿­Àº ID ·Î ¾Ë¾Æ³½´Ù..
+		case N3_SP_PARTY_OR_FORCE_INSERT:			// 0x02	// Send - s1(ID) | Recv - s3(ID, HPMax, HP) b2(Level, Class) - ï¿½ï¿½ï¿½Ú¿ï¿½ï¿½ï¿½ ID ï¿½ï¿½ ï¿½Ë¾Æ³ï¿½ï¿½ï¿½..
 		{
 			int iID = pkt.read<int16_t>();
 			int iErrorCode = pkt.read<uint8_t>();
@@ -6291,87 +6300,87 @@ void CGameProcMain::MsgRecv_Knights(Packet& pkt)
 		MsgRecv_Knigts_Join_Req(pkt);
 		break;
 
-/*	case N3_SP_KNIGHTS_APPOINT_CHIEF: //´ÜÀå ÀÓ¸í - °¡ÀÔÇã°¡¿Í °°À½
+/*	case N3_SP_KNIGHTS_APPOINT_CHIEF: //ï¿½ï¿½ï¿½ï¿½ ï¿½Ó¸ï¿½ - ï¿½ï¿½ï¿½ï¿½ï¿½ã°¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		{
-			::_LoadStringFromResource(IDS_KNIGHTS_APPOINT_CHIEF_SUCCESS, szMsg); // ¼º°ø
+			::_LoadStringFromResource(IDS_KNIGHTS_APPOINT_CHIEF_SUCCESS, szMsg); // ï¿½ï¿½ï¿½ï¿½
 		}
 		break;
-	case N3_SP_KNIGHTS_DESTROY: // »Ç°³±â Send - | Recv - b1(1:¼º°ø 0:½ÇÆÐ)
+	case N3_SP_KNIGHTS_DESTROY: // ï¿½Ç°ï¿½ï¿½ï¿½ Send - | Recv - b1(1:ï¿½ï¿½ï¿½ï¿½ 0:ï¿½ï¿½ï¿½ï¿½)
 		{
-			::_LoadStringFromResource(IDS_KNIGHTS_DESTROY_SUCCESS, szMsg); // ¼º°ø
+			::_LoadStringFromResource(IDS_KNIGHTS_DESTROY_SUCCESS, szMsg); // ï¿½ï¿½ï¿½ï¿½
 
 			s_pPlayer->m_InfoExt.iKnightsID = 0;
 			s_pPlayer->m_InfoExt.eKnightsDuty = KNIGHTS_DUTY_UNKNOWN;
 
-			// ±â»ç´Ü¿¡¼­ »«´Ù..
+			// ï¿½ï¿½ï¿½Ü¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 			m_pUIVar->m_pPageKnights->UpdateKnightsName("");
 			m_pUIVar->m_pPageKnights->UpdateKnightsChiefName("");
 			m_pUIVar->m_pPageKnights->UpdateKnightsDuty(KNIGHTS_DUTY_UNKNOWN);
 
-			m_pUIKnightsOp->MsgSend_KnightsList(0); // ´Ù½Ã ±â»ç´Ü ¸®½ºÆ®¸¦ ¿äÃ»ÇÑ´Ù..
+			m_pUIKnightsOp->MsgSend_KnightsList(0); // ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ñ´ï¿½..
 		}
 		break;
 
-	case N3_SP_KNIGHTS_MEMBER_JOIN_ADMIT: //¸â¹ö °¡ÀÔ Çã°¡ Send - s1(Knights ID) | Recv - b1(1:¼º°ø 0:½ÇÆÐ)
+	case N3_SP_KNIGHTS_MEMBER_JOIN_ADMIT: //ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ã°¡ Send - s1(Knights ID) | Recv - b1(1:ï¿½ï¿½ï¿½ï¿½ 0:ï¿½ï¿½ï¿½ï¿½)
 		{
-			::_LoadStringFromResource(IDS_KNIGHTS_ADMIT_SUCCESS, szMsg); // ¼º°ø
+			::_LoadStringFromResource(IDS_KNIGHTS_ADMIT_SUCCESS, szMsg); // ï¿½ï¿½ï¿½ï¿½
 		}
 		break;
-	case N3_SP_KNIGHTS_MEMBER_JOIN_REJECT: //¸â¹ö °¡ÀÔ °ÅÀý - °¡ÀÔÇã°¡¿Í °°À½
+	case N3_SP_KNIGHTS_MEMBER_JOIN_REJECT: //ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ - ï¿½ï¿½ï¿½ï¿½ï¿½ã°¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		{
-			::_LoadStringFromResource(IDS_KNIGHTS_REJECT_SUCCESS, szMsg); // ¼º°ø
+			::_LoadStringFromResource(IDS_KNIGHTS_REJECT_SUCCESS, szMsg); // ï¿½ï¿½ï¿½ï¿½
 		}
 		break;
-	case N3_SP_KNIGHTS_MEMBER_PUNISH: //¸â¹ö Â¡°è - °¡ÀÔÇã°¡¿Í °°À½
+	case N3_SP_KNIGHTS_MEMBER_PUNISH: //ï¿½ï¿½ï¿½ Â¡ï¿½ï¿½ - ï¿½ï¿½ï¿½ï¿½ï¿½ã°¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		{
-			::_LoadStringFromResource(IDS_KNIGHTS_PUNISH_SUCCESS, szMsg); // ¼º°ø
+			::_LoadStringFromResource(IDS_KNIGHTS_PUNISH_SUCCESS, szMsg); // ï¿½ï¿½ï¿½ï¿½
 		}
 		break;
-	case N3_SP_KNIGHTS_APPOINT_OFFICER: // Àå±³ÀÓ¸í - °¡ÀÔÇã°¡¿Í °°À½
+	case N3_SP_KNIGHTS_APPOINT_OFFICER: // ï¿½å±³ï¿½Ó¸ï¿½ - ï¿½ï¿½ï¿½ï¿½ï¿½ã°¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		{
-			::_LoadStringFromResource(IDS_KNIGHTS_APPOINT_OFFICER_SUCCESS, szMsg); // ¼º°ø
+			::_LoadStringFromResource(IDS_KNIGHTS_APPOINT_OFFICER_SUCCESS, szMsg); // ï¿½ï¿½ï¿½ï¿½
 		}
 		break;
-	case N3_SP_KNIGHTS_LIST: //¸ðµç ¸®½ºÆ® ¿äÃ» Send - | s1(Knights Count) Loop { s1(Knights ID) s1(Name Length) str1 (Name) }
+	case N3_SP_KNIGHTS_LIST: //ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½Ã» Send - | s1(Knights Count) Loop { s1(Knights ID) s1(Name Length) str1 (Name) }
 		{
 			if(false == m_pUIKnightsOp->IsVisible())
 			{
-				m_pUIKnightsOp->Open(s_pPlayer->m_InfoExt.eKnightsDuty); // UI ¿­°í ¸®½ºÆ®µî ÃÊ±âÈ­..
+				m_pUIKnightsOp->Open(s_pPlayer->m_InfoExt.eKnightsDuty); // UI ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ê±ï¿½È­..
 			}
 			else 
 			{
-				m_pUIKnightsOp->ChangeUIByDuty(s_pPlayer->m_InfoExt.eKnightsDuty); // UI ¿­°í ¸®½ºÆ®µî ÃÊ±âÈ­..
+				m_pUIKnightsOp->ChangeUIByDuty(s_pPlayer->m_InfoExt.eKnightsDuty); // UI ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ê±ï¿½È­..
 			}
 			m_pUIKnightsOp->MsgRecv_KnightsList(pkt);
 		}
 		break;
-	case N3_SP_KNIGHTS_MEMBER_INFO_ALL: // ÀüÃ¼ ¸â¹ö Send - s1(page) | s1(Member Count) Loop { s1(Name Length) str1 (Name) }
+	case N3_SP_KNIGHTS_MEMBER_INFO_ALL: // ï¿½ï¿½Ã¼ ï¿½ï¿½ï¿½ Send - s1(page) | s1(Member Count) Loop { s1(Name Length) str1 (Name) }
 		{
 			m_pUIVar->m_pPageKnights->MsgRecv_MemberInfo(pkt);
 		}
 		break;
-	case N3_SP_KNIGHTS_MEMBER_INFO_ONLINE: //ÇöÀç Á¢¼Ó ¸®½ºÆ® Send - s1(page) | s1(Member Count) Loop { s1(Name Length) str1 (Name) }
+	case N3_SP_KNIGHTS_MEMBER_INFO_ONLINE: //ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ® Send - s1(page) | s1(Member Count) Loop { s1(Name Length) str1 (Name) }
 		{
 			m_pUIVar->m_pPageKnights->MsgRecv_MemberInfo(pkt);
 		}
 		break;
-	case N3_SP_KNIGHTS_STASH: //±â»ç´Ü Ã¢°í
+	case N3_SP_KNIGHTS_STASH: //ï¿½ï¿½ï¿½ï¿½ Ã¢ï¿½ï¿½
 		{
 		}
 		break;
-	case N3_SP_KNIGHTS_DUTY_CHANGE: // Á÷À§ º¯°æ..
+	case N3_SP_KNIGHTS_DUTY_CHANGE: // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		{
 			int iID = pkt.read<int16_t>();
 			e_KnightsDuty eDuty = (e_KnightsDuty)pkt.read<uint8_t>();
 
-			if(iID == s_pPlayer->IDNumber()) // ³» Á÷À§ º¯°æ..
+			if(iID == s_pPlayer->IDNumber()) // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 			{
 				m_pUIVar->m_pPageKnights->UpdateKnightsDuty(eDuty);
 			}
 			else
 			{
 				CPlayerOther* pUPC = s_pOPMgr->UPCGetByID(iID, false);
-				if(pUPC) // ´Ù¸¥³Ñ Á÷À§ º¯°æ..
+				if(pUPC) // ï¿½Ù¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 				{
 				}
 			}
@@ -6761,7 +6770,7 @@ void CGameProcMain::MsgRecv_WarpList(Packet& pkt)
 }
 
 /*
-void CGameProcMain::MsgRecv_ServerCheckAndRequestConcurrentUserCount(Packet& pkt)	// ¼­¹ö IP ¿Í Æ÷Æ®¸¦ ¹Þ¾Æ µ¿Á¢ÀÚ¸¦ Ã¼Å©ÇØ º»´Ù..
+void CGameProcMain::MsgRecv_ServerCheckAndRequestConcurrentUserCount(Packet& pkt)	// ï¿½ï¿½ï¿½ï¿½ IP ï¿½ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Þ¾ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ú¸ï¿½ Ã¼Å©ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 {
 	std::string szIP;
 	int iStrLen = pkt.read<int16_t>(); // IP..
@@ -6771,11 +6780,11 @@ void CGameProcMain::MsgRecv_ServerCheckAndRequestConcurrentUserCount(Packet& pkt
 	__WarpInfo WI;
 	if(m_pUIWarp->InfoGetCur(WI) < 0) return;
 
-	bool bNeedConnectSubSocket = (szIP != s_pSocket->GetCurrentIP() || dwPort != s_pSocket->GetCurrentPort()); // Á¢¼ÓÇØ¾ß ÇÒ IP ¿Í Æ÷Æ®°¡ ¶È°°ÀºÁö
+	bool bNeedConnectSubSocket = (szIP != s_pSocket->GetCurrentIP() || dwPort != s_pSocket->GetCurrentPort()); // ï¿½ï¿½ï¿½ï¿½ï¿½Ø¾ï¿½ ï¿½ï¿½ IP ï¿½ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½È°ï¿½ï¿½ï¿½ï¿½ï¿½
 
-	if(bNeedConnectSubSocket) // ¼­ºê ¼ÒÄÏÀ¸·Î Á¢¼ÓÇØ¾ß ÇÏ¸é..
+	if(bNeedConnectSubSocket) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ø¾ï¿½ ï¿½Ï¸ï¿½..
 	{
-		int iErr = s_pSocketSub->Connect(s_hWndSubSocket, szIP.c_str(), dwPort); // ¼­ºê ¼ÒÄÏÀ¸·Î Á¢¼ÓÇØ¼­..
+		int iErr = s_pSocketSub->Connect(s_hWndSubSocket, szIP.c_str(), dwPort); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ø¼ï¿½..
 		if(iErr)
 		{
 			this->ReportServerConnectionFailed(WI.szName, iErr, false);
@@ -6783,20 +6792,20 @@ void CGameProcMain::MsgRecv_ServerCheckAndRequestConcurrentUserCount(Packet& pkt
 		}
 	}
 
-	// µ¿Á¢ÀÚ Ã¼Å©..
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Ã¼Å©..
 	int iOffsetSend = 0;
 	uint8_t byBuff[8];
 	
 	CAPISocket::MP_AddByte(byBuff, iOffsetSend, WIZ_ZONE_CONCURRENT);
 	CAPISocket::MP_AddShort(byBuff, iOffsetSend, WI.iZone);
-	CAPISocket::MP_AddByte(byBuff, iOffsetSend, s_pPlayer->m_InfoBase.eNation); // ±¹°¡º° µ¿Á¢¼ö..
+	CAPISocket::MP_AddByte(byBuff, iOffsetSend, s_pPlayer->m_InfoBase.eNation); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 
-	if(bNeedConnectSubSocket) s_pSocketSub->Send(byBuff, iOffsetSend); // ¼­ºê ¼ÒÄÏÀ¸·Î º¸³»±â.
-	else s_pSocket->Send(byBuff, iOffsetSend); // º» ¼ÒÄÏÀ¸·Î º¸³»±â..
+	if(bNeedConnectSubSocket) s_pSocketSub->Send(byBuff, iOffsetSend); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
+	else s_pSocket->Send(byBuff, iOffsetSend); // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 }
 
 
-void CGameProcMain::MsgRecv_ConcurrentUserCountAndSendServerCheck(Packet& pkt)			// µ¿Á¢ÀÚ¸¦ ¹Þ°í ¼­¹ö¿¡ Á¢¼ÓÇÏ°Ú´Ù´Â ÆÐÅ¶À» º¸³½´Ù.
+void CGameProcMain::MsgRecv_ConcurrentUserCountAndSendServerCheck(Packet& pkt)			// ï¿½ï¿½ï¿½ï¿½ï¿½Ú¸ï¿½ ï¿½Þ°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°Ú´Ù´ï¿½ ï¿½ï¿½Å¶ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 {
 	int iConcurrentUser = pkt.read<int16_t>(); // IP..
 	if(s_pSocketSub->IsConnected()) s_pSocketSub->Disconnect();
@@ -6804,7 +6813,7 @@ void CGameProcMain::MsgRecv_ConcurrentUserCountAndSendServerCheck(Packet& pkt)		
 	__WarpInfo WI;
 	if(m_pUIWarp->InfoGetCur(WI) < 0) return;
 
-	if(iConcurrentUser < WI.iMaxUser) // µ¿Á¢ Á¦ÇÑº¸´Ù ÀûÀ¸¸é..
+	if(iConcurrentUser < WI.iMaxUser) // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ñºï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 	{
 		int iOffsetSend = 0;
 		uint8_t byBuff[8];
@@ -6816,7 +6825,7 @@ void CGameProcMain::MsgRecv_ConcurrentUserCountAndSendServerCheck(Packet& pkt)		
 	}
 	else
 	{
-		std::string szMsg; ::_LoadStringFromResource(IDS_MSG_CONCURRENT_USER_OVERFLOW, szMsg); // µ¿½Ã Á¢¼Ó Á¦ÇÑ ÃÊ°ú..
+		std::string szMsg; ::_LoadStringFromResource(IDS_MSG_CONCURRENT_USER_OVERFLOW, szMsg); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ê°ï¿½..
 		this->MsgOutput(szMsg, 0xffff0000);
 	}
 }
@@ -6859,7 +6868,7 @@ void CGameProcMain::MsgRecv_Knights_Create(Packet& pkt)
 						m_pUIVar->m_pPageKnights->ChangeUIByDuty(s_pPlayer->m_InfoExt.eKnightsDuty);
 					}
 
-					//m_pUIKnightsOp->KnightsInfoInsert(iID, szID); // ±â»ç´Ü Á¤º¸ Ãß°¡..
+					//m_pUIKnightsOp->KnightsInfoInsert(iID, szID); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½..
 				}
 				else
 				{
@@ -7431,14 +7440,14 @@ bool CGameProcMain::OnMouseMove(POINT ptCur, POINT ptPrev)
 			CPlayerNPC*	 pTarget = NULL;
 		
 			int iID = -1;
-			pTarget = s_pOPMgr->Pick(ptCur.x, ptCur.y, iID, &vPick); // »ç¹æ¿¡ ±ò¸°³Ñµé ÇÈÅ·..
-			this->TargetSelect(iID, false); // Å¸°ÙÀ» Àâ´Â´Ù..
-			if(NULL == pTarget) // Å¸°ÙÀÌ ¾øÀ¸¸é..
+			pTarget = s_pOPMgr->Pick(ptCur.x, ptCur.y, iID, &vPick); // ï¿½ï¿½æ¿¡ ï¿½ò¸°³Ñµï¿½ ï¿½ï¿½Å·..
+			this->TargetSelect(iID, false); // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Â´ï¿½..
+			if(NULL == pTarget) // Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 			{
-				s_pPlayer->m_pObjectTarget = ACT_WORLD->PickWithShape(ptCur.x, ptCur.y, true, &vPick); // ÂïÈù À§Ä¡¸¦ ÀúÀåÇÑ´Ù..
-				if(NULL == s_pPlayer->m_pObjectTarget) // Å¸°Ùµµ ¾øÀ¸¸é..
+				s_pPlayer->m_pObjectTarget = ACT_WORLD->PickWithShape(ptCur.x, ptCur.y, true, &vPick); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
+				if(NULL == s_pPlayer->m_pObjectTarget) // Å¸ï¿½Ùµï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 				{
-					ACT_WORLD->PickWideWithTerrain(ptCur.x, ptCur.y, vPick); // ÁöÇüÀ» Âï¾îº»´Ù..
+					ACT_WORLD->PickWideWithTerrain(ptCur.x, ptCur.y, vPick); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½îº»ï¿½ï¿½..
 				}
 			}
 			s_pFX->SetBundlePos(m_pMagicSkillMng->m_iMyRegionTargetFXID, m_pMagicSkillMng->m_iMyRegionTargetFXID, vPick);

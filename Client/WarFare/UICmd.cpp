@@ -55,7 +55,7 @@ bool CUICmd::Load(HANDLE hFile)
 	m_pBtn_Act_StandUp =	GetChildByID("btn_stand");		//__ASSERT(m_pBtn_Act_StandUp, "NULL UI Component!!");
 	m_pBtn_Act_SitDown =	GetChildByID("btn_sit");		//__ASSERT(m_pBtn_Act_SitDown, "NULL UI Component!!");
 
-	if(m_pBtn_Act_StandUp) m_pBtn_Act_StandUp->SetVisible(false); // ÀÏ¾î¼­±â ¹öÆ°Àº ¹Ì¸® Á×¿©³õ´Â´Ù..
+	if(m_pBtn_Act_StandUp) m_pBtn_Act_StandUp->SetVisible(false); // ï¿½Ï¾î¼­ï¿½ï¿½ ï¿½ï¿½Æ°ï¿½ï¿½ ï¿½Ì¸ï¿½ ï¿½×¿ï¿½ï¿½ï¿½ï¿½Â´ï¿½..
 	
 	m_pBtn_Character =		GetChildByID("btn_character");	//__ASSERT(m_pBtn_Character, "NULL UI Component!!");
 	m_pBtn_Inventory =		GetChildByID("btn_inventory");	//__ASSERT(m_pBtn_Inventory, "NULL UI Component!!");
@@ -80,7 +80,8 @@ bool CUICmd::Load(HANDLE hFile)
 
 bool CUICmd::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
-	if ( CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible() )	
+	if (CGameProcedure::s_pProcMain && CGameProcedure::s_pProcMain->m_pUITransactionDlg
+		&& CGameProcedure::s_pProcMain->m_pUITransactionDlg->IsVisible())
 			return true;
 
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
@@ -124,7 +125,6 @@ bool CUICmd::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		else if(pSender == m_pBtn_Exit) 
 		{
 			std::string szMsg = "Are you sure you want to exit?"; //Once again lack of descrpiton(IDS_EXIT, szMsg);
-			CGameProcedure::MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_RESTART_GAME); 
 			CGameProcedure::MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_EXIT); 
 		}
 
@@ -135,6 +135,7 @@ bool CUICmd::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 		else if(pSender == m_pBtn_Party_Invite)
 		{
+			if (!CGameProcedure::s_pOPMgr || !CGameProcedure::s_pPlayer) return true;
 			CPlayerOther* pUPC = CGameProcedure::s_pOPMgr->UPCGetByID(CGameProcedure::s_pPlayer->m_iIDTarget, true);
 			if(pUPC && pUPC->m_InfoBase.eNation == CGameProcedure::s_pPlayer->m_InfoBase.eNation) 
 			{
@@ -158,7 +159,7 @@ bool CUICmd::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 				if(iMemberIndex > 0)
 				{
 					::_LoadStringFromResource(IDS_PARTY_CONFIRM_DISCHARGE, szMsg);
-					szMsg = pTarget->IDString() + szMsg;
+					if (pTarget) szMsg = pTarget->IDString() + szMsg;
 				}
 				else ::_LoadStringFromResource(IDS_PARTY_CONFIRM_DESTROY, szMsg);
 			}
@@ -197,7 +198,7 @@ bool CUICmd::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 /*
 void CUICmd::SetVisibleActButtons(bool bVisible)
 {
-	//Çàµ¿
+	//ï¿½àµ¿
 	if(m_pBtn_Act_Walk) m_pBtn_Act_Walk->SetVisible(bVisible); 
 	if(m_pBtn_Act_Run) m_pBtn_Act_Run->SetVisible(bVisible);
 	if(m_pBtn_Act_Stop) m_pBtn_Act_Stop->SetVisible(bVisible);
@@ -210,7 +211,7 @@ void CUICmd::SetVisibleActButtons(bool bVisible)
 /*
 void CUICmd::SetVisibleOptButtons(bool bVisible)
 {
-	//¿É¼Ç
+	//ï¿½É¼ï¿½
 	if(m_pBtn_Opt_Quest) m_pBtn_Opt_Quest->SetVisible(bVisible);
 	if(m_pBtn_Character) m_pBtn_Character->SetVisible(bVisible);	
 	if(m_pBtn_Skill) m_pBtn_Skill->SetVisible(bVisible);

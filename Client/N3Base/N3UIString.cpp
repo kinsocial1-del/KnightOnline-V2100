@@ -367,6 +367,11 @@ bool CN3UIString::Load(HANDLE hFile)
 	DWORD dwNum;
 	int iStrLen = 0;
 	ReadFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);			
+	if (iStrLen < 0 || iStrLen > 4096)
+	{
+		CLogWriter::Write("UI: bad string font name length %d in %s", iStrLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iStrLen>0)
 	{
 		std::string szFontName(iStrLen, '?');
@@ -391,6 +396,11 @@ bool CN3UIString::Load(HANDLE hFile)
 	// string
 	ReadFile(hFile, &m_Color, sizeof(m_Color), &dwNum, NULL);			// 글자 색
 	ReadFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);			// string 길이 
+	if (iStrLen < 0 || iStrLen > 4096)
+	{
+		CLogWriter::Write("UI: bad string length %d in %s", iStrLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iStrLen>0)
 	{
 		std::string szString(iStrLen, '?');
@@ -470,6 +480,7 @@ void CN3UIString::ChangeFont(const std::string& szFont)
 
 int CN3UIString::GetStringRealWidth(int iNum)
 {
+	if (NULL == m_pDFont) return 0;
 	SIZE size;
 	BOOL bFlag = m_pDFont->GetTextExtent("가", lstrlen("가"), &size);
 	__ASSERT(bFlag, "cannot get size of dfont");
@@ -481,6 +492,7 @@ int CN3UIString::GetStringRealWidth(int iNum)
 
 int CN3UIString::GetStringRealWidth(std::string& szText)
 {
+	if (NULL == m_pDFont) return 0;
 	SIZE size;
 	BOOL bFlag = m_pDFont->GetTextExtent(szText, szText.length(), &size);
 	__ASSERT(bFlag, "cannot get size of dfont");
@@ -533,13 +545,13 @@ uint32_t CN3UIString::MouseProc(uint32_t dwFlags, const POINT &ptCur, const POIN
 
 	if(IsIn(ptCur.x, ptCur.y) && (dwFlags & UI_MOUSE_LBCLICKED) )	
 	{
-		m_pParent->ReceiveMessage(this, UIMSG_STRING_LCLICK); 
+		if (m_pParent) m_pParent->ReceiveMessage(this, UIMSG_STRING_LCLICK); 
 		//dwRet |= UI_MOUSEPROC_DONESOMETHING;
 	}
 
 	if(IsIn(ptCur.x, ptCur.y) && (dwFlags & UI_MOUSE_LBDBLCLK) )	
 	{
-		m_pParent->ReceiveMessage(this, UIMSG_STRING_LDCLICK); 
+		if (m_pParent) m_pParent->ReceiveMessage(this, UIMSG_STRING_LDCLICK); 
 		//dwRet |= UI_MOUSEPROC_DONESOMETHING;
 	}
 

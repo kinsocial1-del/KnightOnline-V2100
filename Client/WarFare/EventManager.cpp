@@ -44,6 +44,12 @@ bool CEventManager::LoadFromFile(const char* szFileName)
 	DWORD dwNum;
 	int nEventCellCount = 0;
 	ReadFile(hGevFile, &nEventCellCount, sizeof(int), &dwNum, NULL);
+	// A corrupt or truncated file must not make us allocate an unbounded list.
+	if (nEventCellCount < 0 || nEventCellCount > 10000)
+	{
+		CloseHandle(hGevFile);
+		return false;
+	}
 
 	for(int i = 0; i < nEventCellCount ; i++)
 	{
@@ -126,6 +132,9 @@ bool CEventManager::PtInRect(int x, int z, RECT rc)
 
 void CEventManager::Behavior(int16_t sEventType, int16_t sPreEventType)
 {
+	if (CGameProcedure::s_pPlayer == NULL || CGameProcedure::s_pFX == NULL)
+		return;
+
 	switch(sPreEventType)
 	{
 	case EVENT_TYPE_POISON:

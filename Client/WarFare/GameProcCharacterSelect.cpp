@@ -663,6 +663,10 @@ void CGameProcCharacterSelect::MsgRecv_DeleteChr(Packet& pkt)
 	uint8_t byResult, byIndex; 
 	byResult = pkt.read<uint8_t>();
 	byIndex  = pkt.read<uint8_t>();
+
+	// The packet index is used on the three-slot arrays below.
+	if (byIndex >= MAX_AVAILABLE_CHARACTER)
+		return;
 	
 	if ( byResult == 0x01 )
 	{
@@ -706,7 +710,7 @@ void CGameProcCharacterSelect::ProcessOnReturn()
 	if(!m_bReceivedCharacterSelect) return;
 	if ( m_eCurProcess != PROCESS_ROTATEING )
 	{
-		int iIndex;
+		int iIndex = 0;
 		switch ( m_eCurPos )
 		{
 			case POS_CENTER:
@@ -1020,7 +1024,7 @@ void CGameProcCharacterSelect::RotateRight()
 
 void CGameProcCharacterSelect::CharacterSelect()
 {
-	int iIndex;
+	int iIndex = 0;
 	switch ( m_eCurPos )
 	{
 		case POS_CENTER:
@@ -1075,7 +1079,7 @@ void CGameProcCharacterSelect::CharacterSelectFailed()
 
 void CGameProcCharacterSelect::DoSelectedChrProc()
 {
-	int iIndex;
+	int iIndex = 0;
 	switch ( m_eCurPos )
 	{
 		case POS_CENTER:
@@ -1208,7 +1212,7 @@ void CGameProcCharacterSelect::DoProcPreselect()
 
 	POINT pt = s_pLocalInput->MouseGetPos(); 
 
-	int	iPosIndex;
+	int	iPosIndex = 0;
 	switch( m_eCurPos )
 	{
 		case POS_CENTER:

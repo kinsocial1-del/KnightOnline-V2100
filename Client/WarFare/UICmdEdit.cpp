@@ -26,10 +26,13 @@ bool CUICmdEdit::Load(HANDLE hFile)
 
 bool CUICmdEdit::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)
 	{
 		if (pSender->m_szID == "btn_ok")
 		{
+			if (NULL == m_pEdit_Box || NULL == m_pText_Title) return true;
 			m_szArg1 = m_pEdit_Box->GetString();
 			std::string tempCmdStr = "/" + m_pText_Title->GetString() + " " + m_szArg1;
 			CGameProcedure::s_pProcMain->ParseChattingCommand(tempCmdStr);
@@ -48,12 +51,12 @@ bool CUICmdEdit::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 void CUICmdEdit::Open(std::string msg)
 {
-	if (!msg.empty())
+	if (m_pText_Title && !msg.empty())
 	{
 		m_pText_Title->SetString(msg);
 	}
 	//m_pEdit_Box->SetString("");
-	m_pEdit_Box->SetFocus();
+	if (m_pEdit_Box) m_pEdit_Box->SetFocus();
 	SetVisible(true);
 }
 
@@ -63,7 +66,7 @@ void CUICmdEdit::SetVisible(bool bVisible)
 
 	if (!bVisible)
 	{
-		m_pEdit_Box->KillFocus();
+		if (m_pEdit_Box) m_pEdit_Box->KillFocus();
 	}
 
 	CN3UIBase::SetVisible(bVisible);

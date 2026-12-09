@@ -25,6 +25,7 @@ CUIPointInitDlg::CUIPointInitDlg()
 	m_pBtn_Cancel		= NULL;
 
 	m_pText_NeedGold	= NULL;
+	m_bAllpoint			= false;
 }
 
 CUIPointInitDlg::~CUIPointInitDlg()

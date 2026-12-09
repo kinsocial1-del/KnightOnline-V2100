@@ -262,7 +262,7 @@ bool CN3UIButton::Load(HANDLE hFile)
 		CN3UIBase* pChild = (*itor);
 		if (UI_TYPE_IMAGE != pChild->UIType()) continue;	// image만 골라내기
 		int iBtnState = (int)(pChild->GetReserved());
-		if (iBtnState<NUM_BTN_STATE)
+		if (iBtnState>=0 && iBtnState<NUM_BTN_STATE)
 		{
 			m_ImageRef[iBtnState] = (CN3UIImage*)pChild;
 		}
@@ -271,6 +271,11 @@ bool CN3UIButton::Load(HANDLE hFile)
 	// 이전 uif파일을 컨버팅 하려면 사운드 로드 하는 부분 막기
 	int iSndFNLen = 0;
 	ReadFile(hFile, &iSndFNLen, sizeof(iSndFNLen), &dwNum, NULL);		//	사운드 파일 문자열 길이
+	if (iSndFNLen < 0 || iSndFNLen > 4096)
+	{
+		CLogWriter::Write("UI: bad button sound name length %d in %s", iSndFNLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iSndFNLen>0)
 	{
 		std::vector<char> buffer(iSndFNLen+1, NULL);
@@ -281,6 +286,11 @@ bool CN3UIButton::Load(HANDLE hFile)
 	}
 
 	ReadFile(hFile, &iSndFNLen, sizeof(iSndFNLen), &dwNum, NULL);		//	사운드 파일 문자열 길이
+	if (iSndFNLen < 0 || iSndFNLen > 4096)
+	{
+		CLogWriter::Write("UI: bad button sound name length %d in %s", iSndFNLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iSndFNLen>0)
 	{
 		std::vector<char> buffer(iSndFNLen+1, NULL);
@@ -307,7 +317,7 @@ void CN3UIButton::operator = (const CN3UIButton& other)
 		CN3UIBase* pChild = (*itor);
 		if (UI_TYPE_IMAGE != pChild->UIType()) continue;	// image만 골라내기
 		int iBtnState = (int)(pChild->GetReserved());
-		if (iBtnState<NUM_BTN_STATE)
+		if (iBtnState>=0 && iBtnState<NUM_BTN_STATE)
 		{
 			m_ImageRef[iBtnState] = (CN3UIImage*)pChild;
 		}

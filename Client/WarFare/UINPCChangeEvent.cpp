@@ -27,6 +27,7 @@ CUINPCChangeEvent::CUINPCChangeEvent()
 	m_pBtn_Close		= NULL;
 
 	m_pDlg				= NULL;
+	m_bSendedAllPoint	= false;
 }
 
 CUINPCChangeEvent::~CUINPCChangeEvent()
@@ -65,10 +66,14 @@ bool CUINPCChangeEvent::Load(HANDLE hFile)
 	m_pBtn_Close		= (CN3UIButton*)GetChildByID("Btn_close");		
 	__ASSERT(m_pBtn_Close,	"m_pBtn_Close NULL UI Component!!");
 
+	if (NULL == CGameProcedure::s_pPlayer) return true;
+
 	e_Nation eNation = CGameProcedure::s_pPlayer->m_InfoBase.eNation; 
 	_TBL_TABLE_UI* pTbl = CGameProcedure::file_Tbl_UI.Find(eNation);
+	if (NULL == pTbl) return true;
 
 	m_pDlg = new CUIPointInitDlg();
+	if (NULL == m_pDlg) return true;
 	m_pDlg->LoadFromFile(pTbl->co_change_bill_us);
 
 	int iXPos, iYPos;
@@ -82,6 +87,8 @@ bool CUINPCChangeEvent::Load(HANDLE hFile)
 
 bool CUINPCChangeEvent::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
 		if(pSender == m_pBtn_Change)
@@ -94,6 +101,7 @@ bool CUINPCChangeEvent::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 		else if(pSender == m_pBtn_Repoint0 && !CN3UIWndBase::m_sRecoveryJobInfo.m_bWaitFromServer)
 		{
+			if (NULL == CGameProcedure::s_pProcMain) return true;
 			CUIInventory* pInv = ((CGameProcMain* )CGameProcedure::s_pProcMain)->m_pUIInventory;
 			if (!pInv)
 			{

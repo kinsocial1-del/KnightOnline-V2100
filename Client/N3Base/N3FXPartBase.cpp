@@ -91,6 +91,7 @@ bool CN3FXPartBase::ParseScript(char* szCommand, char* szBuff0, char* szBuff1, c
 	if(lstrcmpi(szCommand, "<texture>")==0)
 	{
 		m_iNumTex = atoi(szBuff1);
+		if(m_iNumTex < 0 || m_iNumTex > 256) m_iNumTex = 0;
 		m_ppRefTex = new CN3Texture* [m_iNumTex];
 
 		char szPathName[_MAX_PATH];
@@ -98,7 +99,7 @@ bool CN3FXPartBase::ParseScript(char* szCommand, char* szBuff0, char* szBuff1, c
 		char szFileName[_MAX_PATH];
 		char szExt[_MAX_EXT];
 
-		sprintf(szPathName, szBuff0);
+		snprintf(szPathName, sizeof(szPathName), "%s", szBuff0);
 		_splitpath(szPathName, NULL, szDir, szFileName, szExt);
 		sprintf(m_pTexName,"%s%s", szDir, szFileName);
 		
@@ -115,7 +116,7 @@ bool CN3FXPartBase::ParseScript(char* szCommand, char* szBuff0, char* szBuff1, c
 		return true;
 	}
 
-	//	texture animation speed ¼³Á¤..
+	//	texture animation speed ï¿½ï¿½ï¿½ï¿½..
 	if(lstrcmpi(szCommand, "<texture_animation_speed>")==0)
 	{
 		m_fTexFPS = atof(szBuff0);
@@ -392,8 +393,11 @@ bool CN3FXPartBase::Load(HANDLE hFile)
 	ReadFile(hFile, &m_vPos, sizeof(__Vector3), &dwRWC, NULL);
 
 	ReadFile(hFile, &m_iNumTex, sizeof(int), &dwRWC, NULL);
+	// A corrupt part header can ask for a huge texture array.
+	if(m_iNumTex < 0 || m_iNumTex > 256) m_iNumTex = 0;
 	ReadFile(hFile, &m_fTexFPS, sizeof(float), &dwRWC, NULL);
 	ReadFile(hFile, &m_pTexName, MAX_PATH, &dwRWC, NULL);
+	m_pTexName[MAX_PATH - 1] = 0;
 
 	if(m_iBaseVersion<2)
 	{
@@ -525,7 +529,7 @@ void CN3FXPartBase::Duplicate(CN3FXPartBase* pSrc)
 	m_vPos = pSrc->m_vPos;
 	m_iNumTex = pSrc->m_iNumTex;
 	m_fTexFPS = pSrc->m_fTexFPS;
-	sprintf(m_pTexName, pSrc->m_pTexName);
+	snprintf(m_pTexName, MAX_PATH, "%s", pSrc->m_pTexName);
 
 	m_dwZEnable = pSrc->m_dwZEnable;
 	m_dwZWrite = pSrc->m_dwZWrite;

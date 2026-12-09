@@ -67,7 +67,7 @@ uint32_t CN3UIArea::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POINT&
 #ifdef _N3GAME
 	if ( CN3UIWndBase::m_sRecoveryJobInfo.m_bWaitFromServer ) return dwRet;
 	// 부모가 아이콘 매니저이로 Inventory Wnd라면..	
-	if ( (m_pParent->UIType() == UI_TYPE_ICON_MANAGER) && (((CN3UIWndBase* )m_pParent)->GetUIWnd() == UIWND_INVENTORY) )
+	if ( m_pParent && (m_pParent->UIType() == UI_TYPE_ICON_MANAGER) && (((CN3UIWndBase* )m_pParent)->GetUIWnd() == UIWND_INVENTORY) )
 	{
 		// 특정 이벤트에 대해 메시지 전송..
 		if(IsIn(ptCur.x, ptCur.y) && (dwFlags & UI_MOUSE_LBCLICK) )	
@@ -96,9 +96,9 @@ bool CN3UIArea::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
 	if ( CN3UIWndBase::m_sRecoveryJobInfo.m_bWaitFromServer ) return false;
 	// 부모가 아이콘 매니저이로 Inventory Wnd라면..	
-	if ( (m_pParent->UIType() == UI_TYPE_ICON_MANAGER) && (((CN3UIWndBase* )m_pParent)->GetUIWnd() == UIWND_INVENTORY) )
+	if ( m_pParent && (m_pParent->UIType() == UI_TYPE_ICON_MANAGER) && (((CN3UIWndBase* )m_pParent)->GetUIWnd() == UIWND_INVENTORY) )
 	{
-		if (dwMsg == UIMSG_BUTTON_CLICK)					
+		if (dwMsg == UIMSG_BUTTON_CLICK && pSender)					
 		{
 			if(pSender->m_szID == "btn_Destroy_ok")
 			{

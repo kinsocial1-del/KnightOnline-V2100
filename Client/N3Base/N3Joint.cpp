@@ -56,6 +56,11 @@ bool CN3Joint::Load(HANDLE hFile)
 
 	int nCC = 0;
 	ReadFile(hFile, &nCC, 4, &dwRWC, NULL);
+	if(nCC < 0 || nCC > 10000)
+	{
+		CLogWriter::Write("CN3Joint::Load: implausible child count %d in '%s'", nCC, m_szFileName.c_str());
+		return false;
+	}
 	for(int i = 0; i < nCC; i++)
 	{
 		CN3Joint* pChild = new CN3Joint();
@@ -241,9 +246,11 @@ void CN3Joint::ParentSet(CN3Joint *pParent)
 	if(pParent == m_pParent) return;
 
 	m_pParent = pParent;
-	if(pParent) pParent->ChildAdd(this);
-
-	m_iFileFormatVersion = pParent->m_iFileFormatVersion;
+	if(pParent)
+	{
+		pParent->ChildAdd(this);
+		m_iFileFormatVersion = pParent->m_iFileFormatVersion;
+	}
 }
 
 void CN3Joint::NodeCount(int &nCount)
@@ -482,12 +489,12 @@ void CN3Joint::ReCalcMatrixBlended(float fFrm0, float fFrm1, float fWeight0)
 		m_qRot.Slerp(qt1, qt2, fWeight1);
 
 	bHaveKey1 = m_KeyScale.DataGet(fFrm0, v1);
-	bHaveKey1 = m_KeyScale.DataGet(fFrm1, v2);
+	bHaveKey2 = m_KeyScale.DataGet(fFrm1, v2);
 	if(bHaveKey1 && bHaveKey2) 
 		m_vScale = (v1 * fWeight0) + (v2 * fWeight1);
 
 	bHaveKey1 = m_KeyOrient.DataGet(fFrm0, qt1);
-	bHaveKey1 = m_KeyOrient.DataGet(fFrm1, qt2);
+	bHaveKey2 = m_KeyOrient.DataGet(fFrm1, qt2);
 	if(bHaveKey1 && bHaveKey2) 
 		m_qOrient.Slerp(qt1, qt2, fWeight1);
 

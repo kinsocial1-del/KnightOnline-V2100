@@ -116,6 +116,9 @@ void CGameProcLogIn::Init()
 	m_szRegistrationSite = std::string(szRegistrationSite);
 
 	int iServerCount = GetPrivateProfileInt("Server", "Count", 0, szIniPath);
+	// The list below holds 256 entries; an INI value above that would write past it.
+	if (iServerCount < 0) iServerCount = 0;
+	if (iServerCount > 256) iServerCount = 256;
 
 	char szIPs[256][32]; memset(szIPs, 0, sizeof(szIPs));
 	for(int i = 0; i < iServerCount; i++)

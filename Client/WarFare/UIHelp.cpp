@@ -37,6 +37,8 @@ bool CUIHelp::Load(HANDLE hFile)
 
 bool CUIHelp::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
 		int iPage = -1;

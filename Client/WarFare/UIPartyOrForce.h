@@ -39,13 +39,13 @@ public:
 
 	const __InfoPartyOrForce*	MemberInfoGetByID(int iID, int& iIndexResult);
 	const __InfoPartyOrForce*	MemberInfoGetByIndex(size_t iIndex);
-	const __InfoPartyOrForce*	MemberInfoGetSelected(); // ÇöÀç ¼±ÅÃµÈ ¸â¹öÀÎµ¦½º..
+	const __InfoPartyOrForce*	MemberInfoGetSelected(); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ãµï¿½ ï¿½ï¿½ï¿½ï¿½Îµï¿½ï¿½ï¿½..
 	const __InfoPartyOrForce*	MemberAdd(int iID, const std::string szID, int iLevel, e_Class eClass, int iHP, int iHPMax);
 	class CPlayerOther*			MemberGetByNearst(const __Vector3& vPosPlayer);
 	bool						MemberRemove(int iID);
 	void						MemberDestroy();
 	size_t						MemberCount() { return m_Members.size(); }
-	void						MemberSelect(size_t iMemberIndex) { if (iMemberIndex > m_Members.size()) return; m_iIndexSelected = iMemberIndex; }
+	void						MemberSelect(size_t iMemberIndex) { if (iMemberIndex >= m_Members.size()) return; m_iIndexSelected = iMemberIndex; }
 
 	bool Load(HANDLE hFile);
 	bool ReceiveMessage(class CN3UIBase* pSender, uint32_t dwMsg);

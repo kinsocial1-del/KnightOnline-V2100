@@ -31,51 +31,52 @@ void CBitMapFile::Release()
 {
 	memset(&m_bmfHeader, 0, sizeof(m_bmfHeader));
 	memset(&m_bmInfoHeader, 0, sizeof(m_bmInfoHeader));
-	::GlobalFree(m_pPixels); // ½ÇÁ¦ ÇÈ¼¿ µ¥ÀÌÅÍ
+	::GlobalFree(m_pPixels); // ï¿½ï¿½ï¿½ï¿½ ï¿½È¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
 	m_pPixels = NULL;
 }
 
 bool CBitMapFile::Load(HANDLE hFile)
 {
-	this->Release(); // ÀÏ´Ü ´Ù ÇØÁ¦ÇÏ°í..
+	this->Release(); // ï¿½Ï´ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½..
 
 	DWORD dwRWC = 0;
 
-	// ÆÄÀÏ Çì´õ ÀÐ±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½Ð±ï¿½
 	ReadFile(hFile, &m_bmfHeader, sizeof(m_bmfHeader), &dwRWC, NULL);
 
-	// bmp ÆÄÀÏÀÓÀ» ³ªÅ¸³»´Â "BM"¸¶Ä¿ È®ÀÎ
+	// bmp ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Å¸ï¿½ï¿½ï¿½ï¿½ "BM"ï¿½ï¿½Ä¿ È®ï¿½ï¿½
 	if (m_bmfHeader.bfType != 0x4D42)
 	{
-		MessageBox(::GetActiveWindow(), "¿øº» ÆÄÀÏÀÌ bitmapÆÄÀÏÀÌ ¾Æ´Õ´Ï´Ù.", "error", MB_OK);
+		MessageBox(::GetActiveWindow(), "ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ bitmapï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´Õ´Ï´ï¿½.", "error", MB_OK);
 		return FALSE;
 	}
 
-	// BITMAPINFOHEADER ¾ò±â
+	// BITMAPINFOHEADER ï¿½ï¿½ï¿½
 	ReadFile(hFile, &m_bmInfoHeader, sizeof(m_bmInfoHeader), &dwRWC, NULL);
 
-	// ÇÈ¼¿´ç ºñÆ® ¼ö È®ÀÎ
+	// ï¿½È¼ï¿½ï¿½ï¿½ ï¿½ï¿½Æ® ï¿½ï¿½ È®ï¿½ï¿½
 	uint16_t wBitCount = m_bmInfoHeader.biBitCount;
-	if (24 != wBitCount || m_bmInfoHeader.biWidth <= 0 || m_bmInfoHeader.biHeight <= 0)		// 24ºñÆ® bmp°¡ ¾Æ´Ï¸é returnÇØ ¹ö¸°´Ù.
+	if (24 != wBitCount || m_bmInfoHeader.biWidth <= 0 || m_bmInfoHeader.biHeight <= 0
+		|| m_bmInfoHeader.biWidth > 16384 || m_bmInfoHeader.biHeight > 16384)		// 24ï¿½ï¿½Æ® bmpï¿½ï¿½ ï¿½Æ´Ï¸ï¿½ returnï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½.
 	{
-		MessageBox(::GetActiveWindow(), "¿øº» bitmapÀÌ ³Êºñ, ³ôÀÌ¿¡ ÀÌ»óÀÌ ÀÖ°Å³ª 24bitÆÄÀÏÀÌ ¾Æ´Õ´Ï´Ù.", "error", NULL);
+		MessageBox(::GetActiveWindow(), "ï¿½ï¿½ï¿½ï¿½ bitmapï¿½ï¿½ ï¿½Êºï¿½, ï¿½ï¿½ï¿½Ì¿ï¿½ ï¿½Ì»ï¿½ï¿½ï¿½ ï¿½Ö°Å³ï¿½ 24bitï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´Õ´Ï´ï¿½.", "error", NULL);
 		return FALSE;
 	}
 
-	// ½ÇÁ¦ ÀÌ¹ÌÁöÀÇ ¸Þ¸ð¸®»ó¿¡ ÀâÈù °¡·Î ±æÀÌ (24bit)
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¸ð¸®»ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (24bit)
 	int iRealWidth = ((int)((m_bmInfoHeader.biWidth*3 + 3)/4))*4;	
 
-	// »õ·Î ¸¸µé ÀÌ¹ÌÁö ¸Þ¸ð¸® ÇÒ´ç
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ ï¿½Þ¸ï¿½ ï¿½Ò´ï¿½
 	int iDIBSize = iRealWidth * m_bmInfoHeader.biHeight;
 
 	if ((m_pPixels = ::GlobalAlloc(GMEM_FIXED | GMEM_ZEROINIT, iDIBSize )) == NULL )
 	{
-		MessageBox(::GetActiveWindow(), "¸Þ¸ð¸®¸¦ ÇÒ´çÇÏÁö ¸øÇß½À´Ï´Ù.", "error", MB_OK);
+		MessageBox(::GetActiveWindow(), "ï¿½Þ¸ð¸®¸ï¿½ ï¿½Ò´ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ß½ï¿½ï¿½Ï´ï¿½.", "error", MB_OK);
 		return FALSE;
 	}
 
-	// ÇÈ¼¿À» ÀÐ´Â´Ù..
-	for(int y = m_bmInfoHeader.biHeight - 1; y >= 0; y--) // ºñÆ®¸ÊÀº À§¾Æ·¡°¡ °Å²Ù·Î ÀÖ´Ù..
+	// ï¿½È¼ï¿½ï¿½ï¿½ ï¿½Ð´Â´ï¿½..
+	for(int y = m_bmInfoHeader.biHeight - 1; y >= 0; y--) // ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Æ·ï¿½ï¿½ï¿½ ï¿½Å²Ù·ï¿½ ï¿½Ö´ï¿½..
 	{
 		ReadFile(hFile, (uint8_t*)m_pPixels + y * iRealWidth, iRealWidth, &dwRWC, NULL);
 	}
@@ -96,17 +97,17 @@ bool CBitMapFile::Save(HANDLE hFile)
 {
 	DWORD dwRWC = 0;
 
-	// ÆÄÀÏ Çì´õ ¾²±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	WriteFile(hFile, &m_bmfHeader, sizeof(m_bmfHeader), &dwRWC, NULL);
 
-	// BITMAPINFOHEADER ¾²±â
+	// BITMAPINFOHEADER ï¿½ï¿½ï¿½ï¿½
 	WriteFile(hFile, &m_bmInfoHeader, sizeof(m_bmInfoHeader), &dwRWC, NULL);
 
-	// ½ÇÁ¦ ÀÌ¹ÌÁöÀÇ ¸Þ¸ð¸®»ó¿¡ ÀâÈù °¡·Î ±æÀÌ (24bit)
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¸ð¸®»ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (24bit)
 	int iRealWidth = this->Pitch();
 
-	// ÇÈ¼¿À» ÀúÀåÇÑ´Ù...
-	for(int y = m_bmInfoHeader.biHeight - 1; y >= 0; y--) // ºñÆ®¸ÊÀº À§¾Æ·¡°¡ °Å²Ù·Î ÀÖ´Ù..
+	// ï¿½È¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½...
+	for(int y = m_bmInfoHeader.biHeight - 1; y >= 0; y--) // ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Æ·ï¿½ï¿½ï¿½ ï¿½Å²Ù·ï¿½ ï¿½Ö´ï¿½..
 	{
 		WriteFile(hFile, (uint8_t*)m_pPixels + y * iRealWidth, iRealWidth, &dwRWC, NULL);
 	}
@@ -130,31 +131,31 @@ bool CBitMapFile::SaveRectToFile(const std::string& szFN, RECT rc)
 
 	if (nWidth <=0 || nHeight <=0)
 	{
-		MessageBox(::GetActiveWindow(), "°¡·Î ¼¼·Î°¡ 0ÀÌÇÏÀÎ bitmapÀ¸·Î ÀúÀåÇÒ¼ö ¾ø½À´Ï´Ù.", "error", MB_OK);
+		MessageBox(::GetActiveWindow(), "ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Î°ï¿½ 0ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ bitmapï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ò¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½.", "error", MB_OK);
 		return FALSE;
 	}
 
 	DWORD dwRWC = 0;
 	HANDLE hFile = ::CreateFile(szFN.c_str(), GENERIC_WRITE, 0, NULL, CREATE_ALWAYS, FILE_ATTRIBUTE_NORMAL, NULL);
 
-	// ¾²±â ¸ðµå·Î ÆÄÀÏ ¿­±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	if (INVALID_HANDLE_VALUE == hFile)
 	{
-		MessageBox(::GetActiveWindow(), "¿øº» bitmapÀ» ¿­ ¼ö ¾ø½À´Ï´Ù.", "error", MB_OK);
+		MessageBox(::GetActiveWindow(), "ï¿½ï¿½ï¿½ï¿½ bitmapï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½.", "error", MB_OK);
 		return false;
 	}
 
-	// ½ÇÁ¦ ÀÌ¹ÌÁöÀÇ ¸Þ¸ð¸®»ó¿¡ ÀâÈù °¡·Î ±æÀÌ (24bit)
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¸ð¸®»ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (24bit)
 	int iRealWidthDest = ((int)((nWidth*3 + 3)/4))*4;	
 	int iDestDIBSize = sizeof(BITMAPINFOHEADER) + iRealWidthDest * nHeight;
 
-	// »õ·Î ¸¸µé ÀÌ¹ÌÁö file header Á¤º¸ Ã¤¿ì±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ file header ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½ï¿½
 	BITMAPFILEHEADER bmfHeaderDest = m_bmfHeader;
 	bmfHeaderDest.bfType = 0x4D42; // "BM"
 	bmfHeaderDest.bfSize = sizeof(bmfHeaderDest) + iDestDIBSize;
 	bmfHeaderDest.bfOffBits = sizeof(bmfHeaderDest) + sizeof(BITMAPINFOHEADER);
 
-	// »õ·Î ¸¸µé ÀÌ¹ÌÁö bitmap info header Á¤º¸ Ã¤¿ì±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ bitmap info header ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½ï¿½
 	BITMAPINFOHEADER bmInfoHeaderDest = m_bmInfoHeader;
 	bmInfoHeaderDest.biSize = sizeof(bmInfoHeaderDest);
 	bmInfoHeaderDest.biWidth = nWidth;
@@ -162,18 +163,18 @@ bool CBitMapFile::SaveRectToFile(const std::string& szFN, RECT rc)
 	bmInfoHeaderDest.biPlanes = 1;
 	bmInfoHeaderDest.biSizeImage = iRealWidthDest * nHeight;
 
-	// ÆÄÀÏ Çì´õ ¾²±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 	WriteFile(hFile, &bmfHeaderDest, sizeof(bmfHeaderDest), &dwRWC, NULL);
 
-	// BITMAPINFOHEADER ¾²±â
+	// BITMAPINFOHEADER ï¿½ï¿½ï¿½ï¿½
 	WriteFile(hFile, &bmInfoHeaderDest, sizeof(bmInfoHeaderDest), &dwRWC, NULL);
 
-	// ÇÈ¼¿À» ÀúÀåÇÑ´Ù...
+	// ï¿½È¼ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½...
 	int iRealWidth = ((int)((m_bmInfoHeader.biWidth*3 + 3)/4))*4;	
 	for(int y = rc.bottom - 1; y >= rc.top; y--)
 	{
 		void* pPixelDest = ((uint8_t *)m_pPixels) + iRealWidth * y + (rc.left * 3);
-		WriteFile(hFile, pPixelDest, iRealWidthDest, &dwRWC, NULL); // ¶óÀÎ ¾²±â..
+		WriteFile(hFile, pPixelDest, iRealWidthDest, &dwRWC, NULL); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	}
 
 	CloseHandle(hFile);
@@ -218,27 +219,27 @@ bool CBitMapFile::SaveToFile(const char* pszFN)
 bool CBitMapFile::Create(int nWidth, int nHeight, int nBPP)
 {
 	if(nWidth <= 0 || nHeight <= 0) return false;
-	this->Release(); // ÀÏ´Ü ´Ù ÇØÁ¦ÇÏ°í..
+	this->Release(); // ï¿½Ï´ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½..
 
 	if(24 != nBPP) return FALSE;
 
-	int iRealWidth = ((nWidth*3 + 3)/4)*4; // ½ÇÁ¦ ÀÌ¹ÌÁöÀÇ ¸Þ¸ð¸®»ó¿¡ ÀâÈù °¡·Î ±æÀÌ (24bit)
-	int iDIBSize = iRealWidth * nHeight; // »õ·Î ¸¸µé ÀÌ¹ÌÁö ¸Þ¸ð¸® ÇÒ´ç
+	int iRealWidth = ((nWidth*3 + 3)/4)*4; // ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¸ð¸®»ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ (24bit)
+	int iDIBSize = iRealWidth * nHeight; // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ ï¿½Þ¸ï¿½ ï¿½Ò´ï¿½
 
 	if ((m_pPixels = ::GlobalAlloc(GMEM_FIXED | GMEM_ZEROINIT, iDIBSize )) == NULL )
 	{
-		MessageBox(::GetActiveWindow(), "¸Þ¸ð¸®¸¦ ÇÒ´çÇÏÁö ¸øÇß½À´Ï´Ù.", "error", MB_OK);
+		MessageBox(::GetActiveWindow(), "ï¿½Þ¸ð¸®¸ï¿½ ï¿½Ò´ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ß½ï¿½ï¿½Ï´ï¿½.", "error", MB_OK);
 		return FALSE;
 	}
 
 	memset(m_pPixels, 0, iDIBSize);
 
-	// »õ·Î ¸¸µé ÀÌ¹ÌÁö file header Á¤º¸ Ã¤¿ì±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ file header ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½ï¿½
 	m_bmfHeader.bfType = 0x4D42; // "BM"
 	m_bmfHeader.bfSize = sizeof(m_bmfHeader) + iDIBSize;
 	m_bmfHeader.bfOffBits = sizeof(m_bmfHeader) + sizeof(BITMAPINFOHEADER);
 
-	// »õ·Î ¸¸µé ÀÌ¹ÌÁö bitmap info header Á¤º¸ Ã¤¿ì±â
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Ì¹ï¿½ï¿½ï¿½ bitmap info header ï¿½ï¿½ï¿½ï¿½ Ã¤ï¿½ï¿½ï¿½
 	m_bmInfoHeader.biSize = sizeof(m_bmInfoHeader);
 	m_bmInfoHeader.biWidth = nWidth;
 	m_bmInfoHeader.biHeight = nHeight;

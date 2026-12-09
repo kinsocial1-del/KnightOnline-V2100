@@ -141,7 +141,8 @@ void CUIQuestMenu::Open(Packet& pkt)
 {
 	InitBase();
 
-	if(m_pTextSample == NULL || m_pImageBtn == NULL || m_pImageMenu == NULL || m_pBtnMenu == NULL)	return;
+	if(m_pTextSample == NULL || m_pImageBtn == NULL || m_pImageMenu == NULL || m_pBtnMenu == NULL
+		|| m_pImageBottom == NULL || m_pStrNpcName == NULL || m_pTextTitle == NULL)	return;
 
 	std::string szTitle;
 	std::string szMenu[MAX_STRING_MENU];
@@ -167,7 +168,7 @@ void CUIQuestMenu::Open(Packet& pkt)
 
 	for(int j=0;j<MAX_STRING_MENU;j++)
 	{
-		int iMenu = pkt.read<uint32_t>();
+		int32_t iMenu = pkt.read<int32_t>();
 		if( iMenu >= 0 )
 		{
 			__TABLE_QUEST_MENU* pTbl_Quest_Menu = CGameBase::s_pTbl_QuestMenu.Find(iMenu);

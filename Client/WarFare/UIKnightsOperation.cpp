@@ -93,17 +93,10 @@ bool CUIKnightsOperation::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 				this->MsgSend_KnightsList(m_iPageCur);
 			}
 		}
-		else if(pSender == m_pBtn_Up)
+		else if(pSender == m_pBtn_Down)
 		{
-			m_iPageCur--;
-			if(m_iPageCur < 0)
-			{
-				m_iPageCur = 0;
-			}
-			else
-			{
-				this->MsgSend_KnightsList(m_iPageCur);
-			}
+			m_iPageCur++;
+			this->MsgSend_KnightsList(m_iPageCur);
 		}
 		else if(pSender == m_pBtn_Close) 
 		{
@@ -113,21 +106,21 @@ bool CUIKnightsOperation::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		{
 			this->MsgSend_KnightsCreate();
 		}
-		else if(pSender == m_pBtn_Join) // °¡ÀÔ
+		else if(pSender == m_pBtn_Join) // ï¿½ï¿½ï¿½ï¿½
 		{
 			this->MsgSend_KnightsJoin();
 		}
-		else if(pSender == m_pBtn_Destroy) // Å»Åð
+		else if(pSender == m_pBtn_Destroy) // Å»ï¿½ï¿½
 		{
 			std::string szMsg;
 			::_LoadStringFromResource(IDS_KNIGHTS_DESTROY_CONFIRM, szMsg);
-			CGameProcedure::MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_KNIGHTS_DESTROY); // ±â»ç´Ü ÇØÃ¼ ¹°¾îº¸±â..
+			CGameProcedure::MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_KNIGHTS_DESTROY); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã¼ ï¿½ï¿½ï¿½îº¸ï¿½ï¿½..
 		}
-		else if(pSender == m_pBtn_Withdraw) // Å»Åð
+		else if(pSender == m_pBtn_Withdraw) // Å»ï¿½ï¿½
 		{
 			std::string szMsg;
 			::_LoadStringFromResource(IDS_KNIGHTS_WITHDRAW_CONFIRM, szMsg);
-			CGameProcedure::MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_KNIGHTS_WITHDRAW); // ±â»ç´Ü Å»Åð ¹°¾îº¸±â..
+			CGameProcedure::MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_KNIGHTS_WITHDRAW); // ï¿½ï¿½ï¿½ï¿½ Å»ï¿½ï¿½ ï¿½ï¿½ï¿½îº¸ï¿½ï¿½..
 		}
 	}
 	else if(dwMsg == UIMSG_LIST_SELCHANGE)
@@ -192,7 +185,7 @@ void CUIKnightsOperation::KnightsListUpdate()
 		std::string szName = pKIE->szName;
 		std::string szChiefName = pKIE->szChiefName;
 
-		sprintf(szBuff, "%16s %12s %4d %8d", pKIE->szName.c_str(), pKIE->szChiefName.c_str(), pKIE->iMemberCount, pKIE->iPoint);
+		snprintf(szBuff, sizeof(szBuff), "%16s %12s %4d %8d", pKIE->szName.c_str(), pKIE->szChiefName.c_str(), pKIE->iMemberCount, pKIE->iPoint);
 		m_pList_Knights->AddString(szBuff);
 	}
 }
@@ -205,16 +198,16 @@ void CUIKnightsOperation::KnightsListClear()
 
 void CUIKnightsOperation::ChangeUIByDuty(e_KnightsDuty eDuty)
 {
-	if(eDuty == KNIGHTS_DUTY_CHIEF) // ±â»ç´ÜÀåÀÌ¸é ±â»ç´Ü ÇØÃ¼µµ °¡´ÉÇÏ´Ù..
+	if(eDuty == KNIGHTS_DUTY_CHIEF) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã¼ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï´ï¿½..
 	{
 		if(m_pBtn_Destroy) m_pBtn_Destroy->SetState(UI_STATE_BUTTON_NORMAL);
-		if(m_pBtn_Withdraw) m_pBtn_Withdraw->SetState(UI_STATE_BUTTON_DISABLE); // ±â»ç ´ÜÀåÀÌ Å»ÅðÇÑ´Ù????!!!!
+		if(m_pBtn_Withdraw) m_pBtn_Withdraw->SetState(UI_STATE_BUTTON_DISABLE); // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Å»ï¿½ï¿½ï¿½Ñ´ï¿½????!!!!
 		if(m_pBtn_Join) m_pBtn_Join->SetState(UI_STATE_BUTTON_DISABLE);
 	}
 	else 
 	{
 		if(m_pBtn_Destroy) m_pBtn_Destroy->SetState(UI_STATE_BUTTON_DISABLE);
-		if(m_pBtn_Withdraw) m_pBtn_Withdraw->SetState(UI_STATE_BUTTON_NORMAL); // ±â»ç ´ÜÀåÀÌ Å»ÅðÇÑ´Ù????!!!!
+		if(m_pBtn_Withdraw) m_pBtn_Withdraw->SetState(UI_STATE_BUTTON_NORMAL); // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Å»ï¿½ï¿½ï¿½Ñ´ï¿½????!!!!
 		if(m_pBtn_Join) m_pBtn_Join->SetState(UI_STATE_BUTTON_NORMAL);
 	}
 }
@@ -222,40 +215,43 @@ void CUIKnightsOperation::ChangeUIByDuty(e_KnightsDuty eDuty)
 void CUIKnightsOperation::Open(e_KnightsDuty eDuty)
 {
 	m_iPageCur = 0;
-	this->KnightsListClear(); // ±â»ç´Ü Á¤º¸ Å¬¸®¾î
-	this->SetPosCenter(); // °¡¿îµ¥·Î ¸ÂÃß°í..
+	this->KnightsListClear(); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Å¬ï¿½ï¿½ï¿½ï¿½
+	this->SetPosCenter(); // ï¿½ï¿½ï¿½îµ¥ï¿½ï¿½ ï¿½ï¿½ï¿½ß°ï¿½..
 	this->SetVisible(true);
 
-	this->ChangeUIByDuty(eDuty); // ±ÇÇÑ¿¡ µû¶ó UI º¯°æ..
+	this->ChangeUIByDuty(eDuty); // ï¿½ï¿½ï¿½Ñ¿ï¿½ ï¿½ï¿½ï¿½ï¿½ UI ï¿½ï¿½ï¿½ï¿½..
 }
 
 void CUIKnightsOperation::Close()
 {
-	this->KnightsListClear(); // ±â»ç´Ü Á¤º¸ Å¬¸®¾î
+	this->KnightsListClear(); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ Å¬ï¿½ï¿½ï¿½ï¿½
 	this->SetVisible(false);
-	if(m_pEdit_KnightsName) m_pEdit_KnightsName->KillFocus(); // ÀÌ·¡¾ß ´Ù¸¥°÷¿¡ ¹®Á¦°¡ ¾È»ý±ä´Ù..
+	if(m_pEdit_KnightsName) m_pEdit_KnightsName->KillFocus(); // ï¿½Ì·ï¿½ï¿½ï¿½ ï¿½Ù¸ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½È»ï¿½ï¿½ï¿½ï¿½..
 }
 
 bool CUIKnightsOperation::MsgRecv_KnightsList(Packet& pkt)
 {
 	m_iPageCur = pkt.read<int16_t>();
 	int iKC = pkt.read<int16_t>();
+	if (iKC < 0 || iKC > 100) return false;
 	int iID, iNameLength, iMemberCount, iPoint;
 	std::string szName, szChiefName;
 	for(int i = 0; i < iKC; i++)
 	{
 		iID = pkt.read<int16_t>();
 		iNameLength = pkt.read<int16_t>();
+		if (iNameLength < 0 || iNameLength > 64) return false;
 		pkt.readString(szName, iNameLength);
 		iMemberCount = pkt.read<int16_t>();
 		iNameLength = pkt.read<int16_t>();
+		if (iNameLength < 0 || iNameLength > 64) return false;
 		pkt.readString(szChiefName, iNameLength);
 		iPoint = pkt.read<uint32_t>();
 
-		this->KnightsListAdd(iID, szName, szChiefName, iMemberCount, iPoint); // UI ¿¡ Ãß°¡..
+		this->KnightsListAdd(iID, szName, szChiefName, iMemberCount, iPoint); // UI ï¿½ï¿½ ï¿½ß°ï¿½..
 	}
-	this->KnightsListUpdate(); // List ¿¡ ´Ù ³Ö¾úÀ¸¸é UI Update!!
-	this->EnableKnightsUIs(true); // Disable µÈ ¹öÆ°µé Enable ½ÃÅ²´Ù.
+	this->KnightsListUpdate(); // List ï¿½ï¿½ ï¿½ï¿½ ï¿½Ö¾ï¿½ï¿½ï¿½ï¿½ï¿½ UI Update!!
+	this->EnableKnightsUIs(true); // Disable ï¿½ï¿½ ï¿½ï¿½Æ°ï¿½ï¿½ Enable ï¿½ï¿½Å²ï¿½ï¿½.
 
 	return true;
 }
@@ -265,7 +261,8 @@ void CUIKnightsOperation::MsgSend_KnightsCreate()
 	if(NULL == m_pEdit_KnightsName) return;
 
 	std::string szKnightsName = m_pEdit_KnightsName->GetString();
-	if(szKnightsName.empty()) // ÀÌ¸§ÀÌ ¾øÀ¸¸é ¿¡·¯..
+	if (szKnightsName.size() > 20) szKnightsName.resize(20);
+	if(szKnightsName.empty()) // ï¿½Ì¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	{
 		std::string szMsg; ::_LoadStringFromResource(IDS_ERR_KNIGHTS_CREATE_FAILED_NAME_EMPTY, szMsg);
 		CGameProcedure::s_pProcMain->MsgOutput(szMsg, 0xffff00ff);
@@ -276,7 +273,7 @@ void CUIKnightsOperation::MsgSend_KnightsCreate()
 	uint8_t byBuff[128];
 
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_KNIGHTS_PROCESS);
-	CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_KNIGHTS_CREATE); // »ý¼º Send - s1(Name Length) str1 | Recv - b1(1:¼º°ø 0:½ÇÆÐ)
+	CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_KNIGHTS_CREATE); // ï¿½ï¿½ï¿½ï¿½ Send - s1(Name Length) str1 | Recv - b1(1:ï¿½ï¿½ï¿½ï¿½ 0:ï¿½ï¿½ï¿½ï¿½)
 	CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)szKnightsName.size());
 	CAPISocket::MP_AddString(byBuff, iOffset, szKnightsName);
 
@@ -289,7 +286,7 @@ void CUIKnightsOperation::MsgSend_KnightsDestroy()
 	uint8_t byBuff[8];
 
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_KNIGHTS_PROCESS);
-	CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_KNIGHTS_DESTROY); // »ý¼º Send - s1(Name Length) str1 | Recv - b1(1:¼º°ø 0:½ÇÆÐ)
+	CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_KNIGHTS_DESTROY); // ï¿½ï¿½ï¿½ï¿½ Send - s1(Name Length) str1 | Recv - b1(1:ï¿½ï¿½ï¿½ï¿½ 0:ï¿½ï¿½ï¿½ï¿½)
 
 	CGameProcedure::s_pSocket->Send(byBuff, iOffset);
 }
@@ -338,7 +335,7 @@ void CUIKnightsOperation::MsgSend_KnightsList(int iPage)
 
 	CGameProcedure::s_pSocket->Send(byBuff, iOffset);
 
-	// ÆäÀÌÁö¸¦ ³Ñ±æ¶§´Â ¹öÆ°µéÀ» ¸·¾Æ ³õ´Â´Ù.
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ±æ¶§ï¿½ï¿½ ï¿½ï¿½Æ°ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Â´ï¿½.
 	this->EnableKnightsUIs(false);
 }
 

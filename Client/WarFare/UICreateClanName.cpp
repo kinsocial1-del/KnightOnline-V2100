@@ -34,10 +34,13 @@ bool CUICreateClanName::Load(HANDLE hFile)
 
 bool CUICreateClanName::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
 		if(pSender->m_szID == "btn_yes")	
 		{
+			if (NULL == m_pEdit_ClanName) return true;
 			m_szClanName = m_pEdit_ClanName->GetString();
 			if(!MakeClan()) return true;
 			SetVisible(false);
@@ -61,7 +64,7 @@ bool CUICreateClanName::MakeClan()
 	std::string szTmp;
 	::_LoadStringFromResource(IDS_CLAN_WARNING_COST, szTmp);
 	char szMsg[80];
-	sprintf(szMsg, szTmp.c_str(), CLAN_COST);
+	snprintf(szMsg, sizeof(szMsg), szTmp.c_str(), CLAN_COST);
 	CGameProcedure::s_pProcMain->MessageBoxPost(szMsg, "", MB_YESNO, BEHAVIOR_KNIGHTS_CREATE);
 	return true;
 }
@@ -83,14 +86,17 @@ void CUICreateClanName::MsgSend_MakeClan()
 
 void CUICreateClanName::Open(int msg)
 {
-	if(msg!=0)
+	if(msg!=0 && m_pText_Title)
 	{
 		std::string szMsg;
 		::_LoadStringFromResource(msg, szMsg);
 		m_pText_Title->SetString(szMsg);
 	}
-	m_pEdit_ClanName->SetString("");
-	m_pEdit_ClanName->SetFocus();
+	if (m_pEdit_ClanName)
+	{
+		m_pEdit_ClanName->SetString("");
+		m_pEdit_ClanName->SetFocus();
+	}
 	SetVisible(true);
 }
 
@@ -100,7 +106,7 @@ void CUICreateClanName::SetVisible(bool bVisible)
 
 	if(!bVisible)
 	{
-		m_pEdit_ClanName->KillFocus();
+		if (m_pEdit_ClanName) m_pEdit_ClanName->KillFocus();
 	}
 
 	CN3UIBase::SetVisible(bVisible);

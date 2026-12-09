@@ -36,6 +36,9 @@ bool CN3Skin::Load(HANDLE hFile)
 	CN3IMesh::Load(hFile);
 
 	DWORD dwRWC = 0;
+	if(m_pSkinVertices == NULL)
+		return false;
+
 	for(int i = 0; i < m_nVC; i++)
 	{
 		ReadFile(hFile, &m_pSkinVertices[i], sizeof(__VertexSkinned), &dwRWC, NULL);
@@ -43,6 +46,12 @@ bool CN3Skin::Load(HANDLE hFile)
 		m_pSkinVertices[i].pfWeights = NULL;
 		
 		int nAffect = m_pSkinVertices[i].nAffect;
+		// A corrupt file can ask for any number of joints; cap it before allocating.
+		if(nAffect < 0 || nAffect > 8)
+		{
+			CLogWriter::Write("CN3Skin::Load: invalid affect count %d in '%s'", nAffect, m_szFileName.c_str());
+			return false;
+		}
 		if(nAffect > 1)
 		{
 			m_pSkinVertices[i].pnJoints = new int[nAffect];
@@ -135,7 +144,7 @@ bool CN3Skin::CheckCollisionPrecisely(const __Vector3 &vPos, const __Vector3 &vD
 	if(pVs == NULL || pwIs == NULL) return false;
 
 	nFC = FaceCount();
-	for(int j = 0; j < nFC; j++) // °¢°¢ÀÇ Face ¸¶´Ù Ãæµ¹Ã¼Å©..
+	for(int j = 0; j < nFC; j++) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Face ï¿½ï¿½ï¿½ï¿½ ï¿½æµ¹Ã¼Å©..
 	{
 		nCI0 = pwIs[j*3+0];
 		nCI1 = pwIs[j*3+1];

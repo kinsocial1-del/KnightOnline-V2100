@@ -105,7 +105,7 @@ bool CUIMessageBox::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 		CGameProcMain* pProcMain = CGameProcedure::s_pProcMain;
 		CGameProcLogIn* pProcLogIn = CGameProcedure::s_pProcLogIn;
 		CGameProcCharacterSelect* pProcChrSelect = CGameProcedure::s_pProcCharacterSelect;
-		CN3Shape* pShape = CGameBase::s_pPlayer->m_pObjectTarget;
+		CN3Shape* pShape = (CGameBase::s_pPlayer) ? CGameBase::s_pPlayer->m_pObjectTarget : NULL;
 
 		if (pSender == m_pBtn_OK || pSender == m_pBtn_Yes)
 		{
@@ -116,7 +116,7 @@ bool CUIMessageBox::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			{
 				case BEHAVIOR_EXIT :
 					{
-						if(CGameProcedure::s_pProcActive == pProcMain) 
+						if(pProcMain && CGameProcedure::s_pProcActive == pProcMain) 
 						{
 							pProcMain->ReleaseSound();
 							::PostQuitMessage(0);
@@ -131,7 +131,7 @@ bool CUIMessageBox::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					break; 
 				case BEHAVIOR_RESTART_GAME :
 					{
-						if(CGameProcedure::s_pProcActive == pProcMain)
+						if(pProcMain && CGameProcedure::s_pProcActive == pProcMain)
 						{
 							std::string szIP = CGameProcedure::s_pSocket->GetCurrentIP();
 							uint32_t dwPort = CGameProcedure::s_pSocket->GetCurrentPort();
@@ -148,33 +148,33 @@ bool CUIMessageBox::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					}
 					break;
 				case BEHAVIOR_REGENERATION :			
-					pProcMain->MsgSend_Regen(); 
+					if (pProcMain) pProcMain->MsgSend_Regen(); 
 					break;
 				case BEHAVIOR_PARTY_PERMIT :			
-					pProcMain->MsgSend_PartyOrForcePermit(0, true); 
+					if (pProcMain) pProcMain->MsgSend_PartyOrForcePermit(0, true); 
 					break;
 				case BEHAVIOR_PARTY_DISBAND :			
-					pProcMain->MsgSend_PartyOrForceLeave(0);
+					if (pProcMain) pProcMain->MsgSend_PartyOrForceLeave(0);
 					break;
 				case BEHAVIOR_FORCE_PERMIT :			
-					pProcMain->MsgSend_PartyOrForcePermit(1, true); 
+					if (pProcMain) pProcMain->MsgSend_PartyOrForcePermit(1, true); 
 					break;
 				case BEHAVIOR_FORCE_DISBAND :			
-					pProcMain->MsgSend_PartyOrForceLeave(1); break;
+					if (pProcMain) pProcMain->MsgSend_PartyOrForceLeave(1); break;
 				case BEHAVIOR_REQUEST_BINDPOINT :		
-					if(pShape) pProcMain->MsgSend_ObjectEvent(pShape->m_iEventID, 0); 	
+					if(pShape && pProcMain) pProcMain->MsgSend_ObjectEvent(pShape->m_iEventID, 0); 	
 					break;
 				case BEHAVIOR_KNIGHTS_CREATE:			
-					pProcMain->m_pUICreateClanName->MsgSend_MakeClan();
+					if (pProcMain && pProcMain->m_pUICreateClanName) pProcMain->m_pUICreateClanName->MsgSend_MakeClan();
 					break;
 				case BEHAVIOR_KNIGHTS_DESTROY :			
-					pProcMain->m_pUIKnightsOp->MsgSend_KnightsDestroy(); 
+					if (pProcMain && pProcMain->m_pUIKnightsOp) pProcMain->m_pUIKnightsOp->MsgSend_KnightsDestroy(); 
 					break; 
 				case BEHAVIOR_KNIGHTS_WITHDRAW :		
-					pProcMain->m_pUIKnightsOp->MsgSend_KnightsWithdraw(); 
+					if (pProcMain && pProcMain->m_pUIKnightsOp) pProcMain->m_pUIKnightsOp->MsgSend_KnightsWithdraw(); 
 					break; 
 				case BEHAVIOR_PERSONAL_TRADE_PERMIT :	
-					pProcMain->m_pSubProcPerTrade->ProcessProceed(PER_TRADE_RESULT_MY_AGREE);	
+					if (pProcMain && pProcMain->m_pSubProcPerTrade) pProcMain->m_pSubProcPerTrade->ProcessProceed(PER_TRADE_RESULT_MY_AGREE);	
 					break;	
 				case BEHAVIOR_MGAME_LOGIN:				
 					/*pProcLogIn->MsgSend_AccountLogIn(LIC_MGAME);*/
@@ -183,11 +183,11 @@ bool CUIMessageBox::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					{
 						std::string szKey;
 						if(m_pEdit_Common) szKey = m_pEdit_Common->GetString();
-						pProcChrSelect->MsgSend_DeleteChr(szKey);
+						if (pProcChrSelect) pProcChrSelect->MsgSend_DeleteChr(szKey);
 					}
 					break;
 				case BEHAVIOR_CLAN_JOIN: 
-					pProcMain->MsgSend_KnightsJoinReq(true);
+					if (pProcMain) pProcMain->MsgSend_KnightsJoinReq(true);
 					break;
 				case BEHAVIOR_PARTY_BBS_REGISTER:			
 					if(pProcMain->m_pUIPartyBBS)pProcMain->m_pUIPartyBBS->MsgSend_Register(); 
@@ -217,15 +217,15 @@ bool CUIMessageBox::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 			switch(m_eBehavior)
 			{
-			case BEHAVIOR_PARTY_PERMIT:				pProcMain->MsgSend_PartyOrForcePermit(0, false); 
+			case BEHAVIOR_PARTY_PERMIT:				if (pProcMain) pProcMain->MsgSend_PartyOrForcePermit(0, false); 
 				break;
-			case BEHAVIOR_FORCE_PERMIT:				pProcMain->MsgSend_PartyOrForcePermit(1, false); 
+			case BEHAVIOR_FORCE_PERMIT:				if (pProcMain) pProcMain->MsgSend_PartyOrForcePermit(1, false); 
 				break;
-			case BEHAVIOR_PERSONAL_TRADE_PERMIT :	pProcMain->m_pSubProcPerTrade->LeavePerTradeState(PER_TRADE_RESULT_MY_DISAGREE);	
+			case BEHAVIOR_PERSONAL_TRADE_PERMIT :	if (pProcMain && pProcMain->m_pSubProcPerTrade) pProcMain->m_pSubProcPerTrade->LeavePerTradeState(PER_TRADE_RESULT_MY_DISAGREE);	
 				break;
-			case BEHAVIOR_PERSONAL_TRADE_FMT_WAIT:	pProcMain->m_pSubProcPerTrade->LeavePerTradeState(PER_TRADE_RESULT_MY_CANCEL);	
+			case BEHAVIOR_PERSONAL_TRADE_FMT_WAIT:	if (pProcMain && pProcMain->m_pSubProcPerTrade) pProcMain->m_pSubProcPerTrade->LeavePerTradeState(PER_TRADE_RESULT_MY_CANCEL);	
 				break;
-			case BEHAVIOR_CLAN_JOIN: pProcMain->MsgSend_KnightsJoinReq(false); break;
+			case BEHAVIOR_CLAN_JOIN: if (pProcMain) pProcMain->MsgSend_KnightsJoinReq(false); break;
 			}
 		}
 		this->SetVisible(false);

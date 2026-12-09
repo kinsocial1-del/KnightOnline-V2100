@@ -83,8 +83,11 @@ BOOL CUIMessageWnd::MoveOffset(int iOffsetX, int iOffsetY)
 	//NOTE: (madpew) Don't stick them together, so chat and info can move freely, but sync with the folded version instead
 	POINT pt = this->GetPos();
 	RECT rc = this->GetRegion();
-	RECT rc2 = CGameProcedure::s_pProcMain->m_pUIMsgDlg2->GetRegion();
-	CGameProcedure::s_pProcMain->m_pUIMsgDlg2->SetPos(pt.x, rc.bottom + (rc2.top - rc2.bottom));
+	if (CGameProcedure::s_pProcMain && CGameProcedure::s_pProcMain->m_pUIMsgDlg2)
+	{
+		RECT rc2 = CGameProcedure::s_pProcMain->m_pUIMsgDlg2->GetRegion();
+		CGameProcedure::s_pProcMain->m_pUIMsgDlg2->SetPos(pt.x, rc.bottom + (rc2.top - rc2.bottom));
+	}
 	
 	return true;
 }
@@ -103,10 +106,10 @@ bool CUIMessageWnd::Load(HANDLE hFile)
 	m_pBtn_Fold = (CN3UIBase*)GetChildByID("btn_off");	
 	__ASSERT(m_pBtn_Fold, "m_pBtn_Fold NULL UI Component!!");
 
-	m_rcChatOutRegion = m_pChatOut->GetRegion();
+	if (m_pChatOut) m_rcChatOutRegion = m_pChatOut->GetRegion();
 	CreateLines();
 
-	__ASSERT(0<m_iChatLineCount,"Ã¤ÆÃÃ¢ÀÌ ³Ê¹« ÀÛ¾Æ¿ä");
+	__ASSERT(0<m_iChatLineCount,"Ã¤ï¿½ï¿½Ã¢ï¿½ï¿½ ï¿½Ê¹ï¿½ ï¿½Û¾Æ¿ï¿½");
 	
 	return true;
 }
@@ -117,6 +120,7 @@ bool CUIMessageWnd::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 
 	if (dwMsg == UIMSG_SCROLLBAR_POS)
 	{
+		if (NULL == m_pScrollbar) return false;
 		int iCurLinePos = m_pScrollbar->GetCurrentPos();
 		SetTopLine(iCurLinePos);
 		return true;
@@ -145,7 +149,7 @@ void CUIMessageWnd::CreateLines()
 		delete [] m_ppUILines; m_ppUILines = NULL;
 	}
 	SIZE size;
-	if (m_pChatOut && m_pChatOut->GetTextExtent("°¡", lstrlen("°¡"), &size) && size.cy>0)
+	if (m_pChatOut && m_pChatOut->GetTextExtent("ï¿½ï¿½", lstrlen("ï¿½ï¿½"), &size) && size.cy>0)
 	{
 		m_iChatLineCount = (m_rcChatOutRegion.bottom - m_rcChatOutRegion.top)/size.cy;
 	}
@@ -172,7 +176,7 @@ void CUIMessageWnd::CreateLines()
 void CUIMessageWnd::AddMsg(const std::string& szString, D3DCOLOR color)
 {
 	const int iStrLen = szString.size();
-	__ASSERT(m_pScrollbar, "");
+	if (NULL == m_pScrollbar) return;
 	if (0 >= iStrLen) return;
 
 	__ChatInfo* pChatInfo = new __ChatInfo;
@@ -224,7 +228,7 @@ void CUIMessageWnd::AddLineBuffer(const std::string& szString, D3DCOLOR color)
 {
 	if(szString.empty()) return;
 
-	__ASSERT(m_pChatOut, "");
+	if (NULL == m_pChatOut) return;
 	const int iStrLen = szString.size();
 
 	SIZE size;
@@ -278,7 +282,7 @@ void CUIMessageWnd::AddLineBuffer(const std::string& szString, D3DCOLOR color)
 				}
 				else
 				{
-					__ASSERT(iRegionWidth>15, "³Ê¹« Á¼¾Æ¼­ ÇÑ±ÛÀÚµµ ÂïÀ» ¼ö°¡ ¾ø´Ù");
+					__ASSERT(iRegionWidth>15, "ï¿½Ê¹ï¿½ ï¿½ï¿½ï¿½Æ¼ï¿½ ï¿½Ñ±ï¿½ï¿½Úµï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 					break;
 				}
 				iLineStart = iCount;
@@ -321,13 +325,18 @@ void CUIMessageWnd::SetTopLine(int iTopLine)
 		ppLineInfos[i] = m_LineBuffer[iCurLine];
 	}
 
-	__ASSERT(m_ppUILines, "null pointer");
+	if (NULL == m_ppUILines)
+	{
+		delete [] ppLineInfos;
+		return;
+	}
+
 	int iRealLine = i;
 	int iRealLineCount = 0;
 	for (i=0; i<iRealLine; ++i)
 	{
 		++iRealLineCount;
-		if (NULL == m_ppUILines[i]) continue;
+		if (NULL == m_ppUILines[i] || NULL == ppLineInfos[i]) continue;
 		m_ppUILines[i]->SetColor(ppLineInfos[i]->color);
 		m_ppUILines[i]->SetString(ppLineInfos[i]->szChat);
 	}
@@ -365,9 +374,11 @@ void CUIMessageWnd::RecalcLineBuffer()
 	int iLineBufferSize = m_LineBuffer.size();
 	int iMaxScrollPos = iLineBufferSize-m_iChatLineCount;
 	if (iMaxScrollPos<0) iMaxScrollPos = 0;
-	m_pScrollbar->SetRange(0, iMaxScrollPos);	// scroll bar range
-
-	m_pScrollbar->SetCurrentPos(iMaxScrollPos);
+	if (m_pScrollbar)
+	{
+		m_pScrollbar->SetRange(0, iMaxScrollPos);	// scroll bar range
+		m_pScrollbar->SetCurrentPos(iMaxScrollPos);
+	}
 
 	SetTopLine(iMaxScrollPos);
 }

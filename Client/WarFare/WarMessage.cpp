@@ -40,6 +40,7 @@ void CWarMessage::InitFont()
 void CWarMessage::Release()
 {
 	if (m_pMessageFont) delete m_pMessageFont; m_pMessageFont = NULL;
+	m_fTime = 0.0f;
 }
 
 void CWarMessage::SetMessage(const std::string& szText, uint32_t dwFlags, uint32_t dwColor)
@@ -71,7 +72,7 @@ void CWarMessage::RenderMessage()
 
 void CWarMessage::Tick()
 {
-	if (m_fTime > 0)
+	if (m_fTime > 0 && m_pMessageFont)
 	{
 		m_fTime -= CN3Base::s_fSecPerFrm;
 

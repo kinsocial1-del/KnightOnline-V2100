@@ -20,22 +20,22 @@ SDL_Window * CN3Base::s_pWindow			= NULL;
 HWND CN3Base::s_hWndBase				= NULL;			
 HWND CN3Base::s_hWndPresent				= NULL;		
 
-D3DPRESENT_PARAMETERS CN3Base::s_DevParam;	// Device »ý¼º Present Parameter
-D3DCAPS9 CN3Base::s_DevCaps;				// Device È£È¯¼º...
+D3DPRESENT_PARAMETERS CN3Base::s_DevParam;	// Device ï¿½ï¿½ï¿½ï¿½ Present Parameter
+D3DCAPS9 CN3Base::s_DevCaps;				// Device È£È¯ï¿½ï¿½...
 std::string CN3Base::s_szPath;
 
 __CameraData CN3Base::s_CameraData;			// Camera Data
 __ResrcInfo CN3Base::s_ResrcInfo;			// Rendering Information
-__Options CN3Base::s_Options;	// °¢Á¾ ¿É¼Çµî...
+__Options CN3Base::s_Options;	// ï¿½ï¿½ï¿½ï¿½ ï¿½É¼Çµï¿½...
 #ifdef _DEBUG
 __RenderInfo CN3Base::s_RenderInfo;			// Rendering Information
 #endif
 
-#ifdef _N3GAME // °ÔÀÓÀÌ ¾Æ´Ñ Åø¿¡¼­´Â ÇÊ¿ä¾ø´Ù...
-CN3SndMgr CN3Base::s_SndMgr;	//»ç¿îµå ¸Þ´ÏÀú.
+#ifdef _N3GAME // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Æ´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½ï¿½ï¿½...
+CN3SndMgr CN3Base::s_SndMgr;	//ï¿½ï¿½ï¿½ï¿½ ï¿½Þ´ï¿½ï¿½ï¿½.
 #endif
-#ifdef _N3TOOL	// ui ¿¡µðÅÍÀÏ¶§´Â ÇÊ¿äÇÏ´Ù.
-CN3SndMgr CN3Base::s_SndMgr;	//»ç¿îµå ¸Þ´ÏÀú.
+#ifdef _N3TOOL	// ui ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï¶ï¿½ï¿½ï¿½ ï¿½Ê¿ï¿½ï¿½Ï´ï¿½.
+CN3SndMgr CN3Base::s_SndMgr;	//ï¿½ï¿½ï¿½ï¿½ ï¿½Þ´ï¿½ï¿½ï¿½.
 #endif
 
 CN3Mng<CN3Texture>		CN3Base::s_MngTex; 
@@ -56,7 +56,7 @@ CLogWriter g_Log;
 
 CN3Base::CN3Base()
 {
-	m_dwType = OBJ_BASE; // "MESH", "CAMERA", "SCENE", "???" .... µîµîµî...
+	m_dwType = OBJ_BASE; // "MESH", "CAMERA", "SCENE", "???" .... ï¿½ï¿½ï¿½ï¿½...
 	m_szName = "";
 }
 
@@ -321,8 +321,13 @@ void CN3Base::RenderLines(const __Vector3 *pvLines, int nCount, D3DCOLOR color)
 		s_lpD3DDev->DrawPrimitiveUP(D3DPT_LINESTRIP, 511, svLines, sizeof(__VertexColor));
 	}
 	int nPC = nCount%512;
-	for(int j = 0; j < nPC+1; j++) svLines[j].Set(pvLines[nRepeat*512+j].x, pvLines[nRepeat*512+j].y, pvLines[nRepeat*512+j].z, color);
-	s_lpD3DDev->DrawPrimitiveUP(D3DPT_LINESTRIP, nPC, svLines, sizeof(__VertexColor)); // Y
+	// An exact multiple of 512 leaves nPC at 0; the old loop still read one
+	// vertex past the array and drew a zero-primitive strip.
+	if(nPC > 0)
+	{
+		for(int j = 0; j < nPC+1; j++) svLines[j].Set(pvLines[nRepeat*512+j].x, pvLines[nRepeat*512+j].y, pvLines[nRepeat*512+j].z, color);
+		s_lpD3DDev->DrawPrimitiveUP(D3DPT_LINESTRIP, nPC, svLines, sizeof(__VertexColor)); // Y
+	}
 
 	if(dwFog) s_lpD3DDev->SetRenderState(D3DRS_FOGENABLE, dwFog);
 	if(dwAlpha) s_lpD3DDev->SetRenderState(D3DRS_ALPHABLENDENABLE, dwAlpha);

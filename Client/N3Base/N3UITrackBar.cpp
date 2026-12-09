@@ -67,6 +67,7 @@ void CN3UITrackBar::SetRegion(const RECT& Rect)
 {
 	CN3UIBase::SetRegion(Rect);
 	if(m_pBkGndImageRef) m_pBkGndImageRef->SetRegion(m_rcRegion);	// 배경이미지는 같은 영역으로
+	if (NULL == m_pThumbImageRef) return;
 	RECT rcThumb = m_pThumbImageRef->GetRegion();
 
 	int iThumbWidth = rcThumb.right - rcThumb.left;		int iThumbHeight = rcThumb.bottom - rcThumb.top;
@@ -76,7 +77,7 @@ void CN3UITrackBar::SetRegion(const RECT& Rect)
 	if ( iThumbWidth<=0 && iThumbHeight<=0 )
 	{	// thumb 이미지는 설정되어 있지 않다면 임으로 적당하게 설정
 		RECT rc;
-		if (UISTYLE_TRACKBAR_VERTICAL == m_dwStyle)
+		if (UISTYLE_TRACKBAR_VERTICAL & m_dwStyle)
 		{	// 세로
 			rc.left = Rect.left;		rc.top = Rect.top + (int)(iBkHeight*0.3f);
 			rc.right = Rect.right;	rc.bottom = rc.top + (int)(iBkHeight*0.3f);
@@ -113,7 +114,7 @@ uint32_t CN3UITrackBar::MouseProc(uint32_t dwFlags, const POINT& ptCur, const PO
 		else if (dwFlags & UI_MOUSE_LBDOWN)
 		{
 			// thumb을 움직인다.
-			if (UISTYLE_TRACKBAR_VERTICAL == m_dwStyle)	UpDownThumbPos(ptCur.y - ptOld.y);
+			if (UISTYLE_TRACKBAR_VERTICAL & m_dwStyle)	UpDownThumbPos(ptCur.y - ptOld.y);
 			else UpDownThumbPos(ptCur.x - ptOld.x);
 			// 부모에게 메세지를 보내자
 			if (m_pParent) m_pParent->ReceiveMessage(this, UIMSG_TRACKBAR_POS);
@@ -125,16 +126,16 @@ uint32_t CN3UITrackBar::MouseProc(uint32_t dwFlags, const POINT& ptCur, const PO
 	{
 		if(dwFlags & UI_MOUSE_LBCLICK)  // 왼쪽버튼 눌르는 순간
 		{
-			if (m_pThumbImageRef->IsIn(ptCur.x, ptCur.y))	// thumb을 눌렀다.
+			if (m_pThumbImageRef && m_pThumbImageRef->IsIn(ptCur.x, ptCur.y))	// thumb을 눌렀다.
 			{
 				SetState(UI_STATE_TRACKBAR_THUMBDRAG);
 				dwRet |= UI_MOUSEPROC_DONESOMETHING;
 				return dwRet;
 			}
-			else	// thumb위부분 또는 아래 부분(좌 또는 우 여백)을 눌렀따.
+			else if (m_pThumbImageRef)
 			{
 				RECT rcThumb = m_pThumbImageRef->GetRegion();
-				if (UISTYLE_TRACKBAR_VERTICAL == m_dwStyle)
+				if (UISTYLE_TRACKBAR_VERTICAL & m_dwStyle)
 				{
 					if (ptCur.y <= rcThumb.top) SetCurrentPos(m_iCurPos-m_iPageSize);// 윗부분 클릭
 					else SetCurrentPos(m_iCurPos+m_iPageSize);// 아래 부분 클릭
@@ -188,7 +189,7 @@ void CN3UITrackBar::UpdateThumbPos()
 	float fPercentage = (float)m_iCurPos/fDiff;
 	RECT rcThumb = m_pThumbImageRef->GetRegion();
 
-	if (UISTYLE_TRACKBAR_VERTICAL == m_dwStyle)
+	if (UISTYLE_TRACKBAR_VERTICAL & m_dwStyle)
 	{
 		int iDY = (int)(fPercentage*((m_rcRegion.bottom - m_rcRegion.top) - (rcThumb.bottom - rcThumb.top)));
 		m_pThumbImageRef->SetPos(	m_rcRegion.left, m_rcRegion.top + iDY);
@@ -206,7 +207,7 @@ void CN3UITrackBar::UpDownThumbPos(int iDiff)
 	if (NULL == m_pThumbImageRef) return;
 	RECT rcThumb = m_pThumbImageRef->GetRegion();
 
-	if (UISTYLE_TRACKBAR_VERTICAL == m_dwStyle)		// 아래 움직일 대
+	if (UISTYLE_TRACKBAR_VERTICAL & m_dwStyle)		// 아래 움직일 대
 	{
 		int iRegionHeight = m_rcRegion.bottom - m_rcRegion.top;
 		int iThumbHeight = rcThumb.bottom - rcThumb.top;

@@ -99,28 +99,28 @@ int CBird::LoadBird(const std::string& szFN)
 	char szRrcName[_MAX_PATH];
 	float	fSpeed = 0.0f;
 
-	int result = fscanf(stream, "ResourceName = %s\n", szRrcName);			
-	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	int result = fscanf(stream, "ResourceName = %259s\n", szRrcName);			
+	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 	
 	result = fscanf(stream, "Pivot = %f %f %f\n", &(m_vPivot.x), &(m_vPivot.y), &(m_vPivot.z));	
-	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 	
 	result = fscanf(stream, "Radius = %f\n", &m_fRadius);					
-	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 	
 	result = fscanf(stream, "RadiusY = %f\n", &m_fRadiusY);					
-	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 	
 	result = fscanf(stream, "Speed = %f\n", &fSpeed);						
-	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 
 	fclose(stream);
 
-	__ASSERT(m_pShape == NULL, "Bird memory leak °¡´É¼º");
+	__ASSERT(m_pShape == NULL, "Bird memory leak ï¿½ï¿½ï¿½É¼ï¿½");
 	m_pShape = new CN3Shape;
 	m_pShape->LoadFromFile(szRrcName);
 
-	m_fRadianSpeed = fSpeed/m_fRadius;
+	m_fRadianSpeed = (m_fRadius > 0.0f) ? fSpeed/m_fRadius : 0.0f;
 
 	m_fFactorSpeed1 = 0.1f + ((rand()%2000)/10000.0f);
 	m_fFactorSpeed2 = 0.02f + ((rand()%4000)/100000.0f);

@@ -35,6 +35,7 @@ CUIPartyBBS::CUIPartyBBS()
 	m_pText_Page			= NULL;
 
 	m_iCurPage				= 0;
+	m_iMaxPage				= 0;
 	m_bProcessing			= false;
 	m_fTime					= 0.0f;
 	m_iCurIndex				= -1;
@@ -194,7 +195,7 @@ void CUIPartyBBS::MsgSend_RefreshData(int iCurPage)
 	uint8_t byBuff[4];
 	int iOffset=0;
 
-	int16_t sPage = m_iCurPage;
+	int16_t sPage = (int16_t)iCurPage;
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_PARTY_BBS);
 	CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_PARTY_BBS_DATA);
 	CAPISocket::MP_AddShort(byBuff, iOffset, sPage);
@@ -239,6 +240,7 @@ void CUIPartyBBS::MsgRecv_RefreshData(Packet& pkt)
 	{
 		__InfoPartyBBS Info;
 		int iNameLen	= pkt.read<int16_t>();
+		if (iNameLen < 0 || iNameLen > 64) iNameLen = 0;
 		pkt.readString(Info.szID, iNameLen);
 		Info.iLevel		= pkt.read<uint8_t>();
 		Info.eClass		= (e_Class)pkt.read<int16_t>();
@@ -312,6 +314,8 @@ void CUIPartyBBS::RefreshPage()
 
 void CUIPartyBBS::PartyStringSet(uint8_t byType)
 {
+	if (NULL == CGameProcedure::s_pPlayer) return;
+
 	switch(byType)
 	{
 	case N3_SP_PARTY_REGISTER:
@@ -333,7 +337,7 @@ void CUIPartyBBS::PartyStringSet(uint8_t byType)
 		char szBuff[128];
 		std::string szMsg;
 		::_LoadStringFromResource(IDS_WANT_PARTY_MEMBER, szMsg);
-		sprintf(szBuff, szMsg.c_str(), iLMin, iLMax);
+		snprintf(szBuff, sizeof(szBuff), szMsg.c_str(), iLMin, iLMax);
 		CGameProcedure::s_pPlayer->InfoStringSet(szBuff, 0xff00ff00);
 		CGameProcedure::s_pProcMain->MsgSend_StateChange(N3_SP_STATE_CHANGE_RECRUIT_PARTY, 0x02);
 	}
@@ -462,7 +466,7 @@ void CUIPartyBBS::SetStringColor(int iIndex, uint32_t dwColor)
 
 void CUIPartyBBS::RequestWhisper()
 {
-	if(m_iCurIndex <= -1)
+	if(m_iCurIndex <= -1 || NULL == CGameProcedure::s_pPlayer)
 		return;
 
 	it_PartyBBS it = m_Datas.begin();
@@ -474,7 +478,7 @@ void CUIPartyBBS::RequestWhisper()
 		{
 			__InfoPartyBBS IPB = (*it);
 			if(0 != lstrcmpi(IPB.szID.c_str(), CGameProcedure::s_pPlayer->m_InfoBase.szID.c_str()))
-			{//³ª ÀÚ½Å¿¡°Ô´Â ±Ó¼Ó¸»À» ¸øÇÏ°Ô ÇÑ´Ù...
+			{//ï¿½ï¿½ ï¿½Ú½Å¿ï¿½ï¿½Ô´ï¿½ ï¿½Ó¼Ó¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ñ´ï¿½...
 				CGameProcedure::s_pProcMain->MsgSend_ChatSelectTarget(IPB.szID);
 			}
 			break;
@@ -484,7 +488,7 @@ void CUIPartyBBS::RequestWhisper()
 
 void CUIPartyBBS::RequestParty()
 {
-	if(m_iCurIndex <= -1)
+	if(m_iCurIndex <= -1 || NULL == CGameProcedure::s_pPlayer)
 		return;
 
 	it_PartyBBS it = m_Datas.begin();
@@ -497,12 +501,12 @@ void CUIPartyBBS::RequestParty()
 			__InfoPartyBBS IPB = (*it);
 
 			if(0 != lstrcmpi(IPB.szID.c_str(), CGameProcedure::s_pPlayer->m_InfoBase.szID.c_str()))
-			{//³ª ÀÚ½Å¿¡°Ô´Â ÆÄÆ¼ ½ÅÃ»À» ¸øÇÏ°Ô ÇÑ´Ù...
+			{//ï¿½ï¿½ ï¿½Ú½Å¿ï¿½ï¿½Ô´ï¿½ ï¿½ï¿½Æ¼ ï¿½ï¿½Ã»ï¿½ï¿½ ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½Ñ´ï¿½...
 				std::string szMsg;
 				if (CGameProcedure::s_pProcMain->MsgSend_PartyOrForceCreate(0, IPB.szID))
-					::_LoadStringFromResource(IDS_PARTY_INVITE, szMsg); // ÆÄÆ¼
+					::_LoadStringFromResource(IDS_PARTY_INVITE, szMsg); // ï¿½ï¿½Æ¼
 				else
-					::_LoadStringFromResource(IDS_PARTY_INVITE_FAILED, szMsg); // ÆÄÆ¼ ÃÊ´ë ½ÇÆÐ
+					::_LoadStringFromResource(IDS_PARTY_INVITE_FAILED, szMsg); // ï¿½ï¿½Æ¼ ï¿½Ê´ï¿½ ï¿½ï¿½ï¿½ï¿½
 				CGameProcedure::s_pProcMain->MsgOutput(IPB.szID + szMsg, 0xffffff00);
 				break;
 			}

@@ -92,6 +92,7 @@ void CN3UIProgress::UpdateFrGndImage()
 	if (NULL == m_pFrGndImgRef) return;
 	int iDiff = m_iMaxValue - m_iMinValue;
 	if (0 == iDiff) return;
+	if (m_rcRegion.right <= m_rcRegion.left || m_rcRegion.bottom <= m_rcRegion.top) return;
 	const float fPercentage = ((float)(m_fCurValue - m_iMinValue)) / ((float)(m_iMaxValue - m_iMinValue));
 
 	RECT			rcRegion;

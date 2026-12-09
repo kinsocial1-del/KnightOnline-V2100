@@ -81,6 +81,11 @@ bool CN3UIStatic::Load(HANDLE hFile)
 	int iSndFNLen = 0;
 	DWORD dwNum;
 	ReadFile(hFile, &iSndFNLen, sizeof(iSndFNLen), &dwNum, NULL);		//	사운드 파일 문자열 길이
+	if (iSndFNLen < 0 || iSndFNLen > 4096)
+	{
+		CLogWriter::Write("UI: bad static sound name length %d in %s", iSndFNLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iSndFNLen>0)
 	{
 		std::vector<char> buffer(iSndFNLen+1, NULL);

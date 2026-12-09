@@ -216,12 +216,17 @@ BOOL CAPISocket::ReceiveProcess()
 
 		if ( PACKET_HEADER == ntohs(*((uint16_t*)pData)) )
 		{
-			int16_t siCore = *((int16_t*)(pData+2));
-			if ( siCore <= iCount )
+			// The length field is unsigned. Reading it as int16_t made a value with
+			// the high bit set negative, which passed the old <= test and then
+			// appended a negative length. The tail belongs to this packet, not to
+			// the end of the whole receive buffer.
+			uint16_t siCore = *((uint16_t*)(pData+2));
+			if ( siCore > 0 && (int)siCore + 6 <= iCount )
 			{
-				if ( PACKET_TAIL == ntohs(*((uint16_t*)(pData+iCount-2))) ) 
+				if ( PACKET_TAIL == ntohs(*((uint16_t*)(pData+4+siCore))) ) 
 				{
 					Packet * pkt = new Packet();
+					bool bValidPacket = true;
 					if (s_bCryptionFlag)
 					{
 						static uint8_t pTBuf[RECEIVE_BUF_SIZE];
@@ -232,8 +237,9 @@ BOOL CAPISocket::ReceiveProcess()
 						if (sig != 0x1EFC)
 						{
 							__ASSERT(0, "Crypt Error");
+							bValidPacket = false;
 						}
-						else
+						else if (siCore > 5)
 						{
 							uint16_t sequence = *(uint16_t*)&pTBuf[2];
 							uint8_t  empty = pTBuf[4];
@@ -241,13 +247,19 @@ BOOL CAPISocket::ReceiveProcess()
 
 							pkt->append(payload, siCore - 5);
 						}
+						else
+							bValidPacket = false;
 					}
 					else
 					{
 						pkt->append(pData + 4, siCore);
 					}
 
-					m_qRecvPkt.push(pkt);
+					if (bValidPacket)
+						m_qRecvPkt.push(pkt);
+					else
+						delete pkt;
+
 					m_CB.HeadIncrease(siCore + 6); 
 					bFoundTail = TRUE;
 #ifdef _DEBUG
@@ -337,4 +349,13 @@ void CAPISocket::Send(uint8_t* pData, int nSize)
 #endif
 
 	m_iSendByteCount += nTotalSize;
+
+#ifdef _CRYPTION
+	// The encrypted copy is temporary; the old code leaked it on every send.
+	if (DP.m_pData)
+	{
+		delete[] DP.m_pData;
+		DP.m_pData = NULL;
+	}
+#endif
 }

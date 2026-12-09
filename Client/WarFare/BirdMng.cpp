@@ -41,14 +41,22 @@ void CBirdMng::LoadFromFile(const std::string& szFN)
 	int i;
 	char szRrcName[_MAX_PATH];
 	int result = fscanf(stream, "count = %d\n", &m_iBirdCount);			
-	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+
+	// A corrupt count must not allocate an unbounded array.
+	if (m_iBirdCount < 0 || m_iBirdCount > 1000)
+	{
+		fclose(stream);
+		m_iBirdCount = 0;
+		return;
+	}
 
 	if(m_iBirdCount>0) m_pBird = new CBird[m_iBirdCount];
 
 	for (i=0; i<m_iBirdCount; i++)
 	{
-		result = fscanf(stream, "%s\n", szRrcName);	
-		__ASSERT(result != EOF, "Àß¸øµÈ bird list ¼¼ÆÃ ÆÄÀÏ");
+		result = fscanf(stream, "%259s\n", szRrcName);	
+		__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ bird list ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 		m_pBird[i].LoadBird(szRrcName);		
 	}
 	fclose(stream);

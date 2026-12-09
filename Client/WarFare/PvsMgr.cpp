@@ -146,10 +146,10 @@ bool CPvsMgr::Load(HANDLE hFile)
 	if (iT != ciVersion)
 		return LoadOldVersion(hFile, iT);
 
-	// N3Scene È­ÀÏ.. ¾È¾´´Ù.. -.-;
+	// N3Scene È­ï¿½ï¿½.. ï¿½È¾ï¿½ï¿½ï¿½.. -.-;
 	std::string strSrc = ReadDecryptString(hFile), strDest;
 
-	// ÀüÃ¼ ÀÌµ¿°ª.. ¾È½¼´Ù.. -.-;
+	// ï¿½ï¿½Ã¼ ï¿½Ìµï¿½ï¿½ï¿½.. ï¿½È½ï¿½ï¿½ï¿½.. -.-;
 	ReadFile(hFile, &iT, sizeof(int), &dwNum, NULL);
 	ReadFile(hFile, &iT, sizeof(int), &dwNum, NULL);	
 	ReadFile(hFile, &iT, sizeof(int), &dwNum, NULL);	
@@ -164,7 +164,7 @@ bool CPvsMgr::Load(HANDLE hFile)
 		ShapeInfo*	pSI = new ShapeInfo;
 		ReadFile(hFile, &pSI->m_iID, sizeof(int), &dwNum, NULL);
 		
-		// ¹®ÀÚ¿­ ±æÀÌ..
+		// ï¿½ï¿½ï¿½Ú¿ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		strSrc = ReadDecryptString(hFile);
 		_splitpath(strSrc.c_str(), szDrive, szDir, szFName, szExt);
 		strDest = szFName;	strDest +=  szExt;
@@ -211,6 +211,8 @@ bool CPvsMgr::Load(HANDLE hFile)
 		{
 			 IDAP = *idapit++;
 			 pVolTo = GetPortalVolPointerByID(IDAP.m_iID);
+			 if (pVolTo == NULL)
+				 continue;
 			 vPP.m_pVol = pVolTo;
 			 vPP.m_iPriority = IDAP.m_iPriority;
 			 pVol->m_pVisiblePvsList.push_back(vPP);
@@ -230,7 +232,7 @@ CPortalVolume* CPvsMgr::GetPortalVolPointerByID(int iID)
 
 	while(it != m_pPvsList.end())
 	{
-		// ÀÚ½ÅÀÇ µ¥ÀÌÅÍ ÀúÀå..
+		// ï¿½Ú½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		pVol = *it++;
 		if (pVol->m_iID == iID)
 			return pVol;
@@ -247,6 +249,9 @@ std::string CPvsMgr::ReadDecryptString(HANDLE hFile)
 	int iCount;
 
 	ReadFile(hFile, &iCount, sizeof(int), &dwNum, NULL);
+	// A corrupt length must not allocate an unbounded buffer or index an empty one.
+	if (iCount <= 0 || iCount > 4096)
+		return std::string();
 	std::vector<char> buffer(iCount);
 
 	ReadFile(hFile, &(buffer[0]), iCount, &dwNum, NULL);				// string
@@ -432,12 +437,12 @@ CN3Shape* CPvsMgr::PickWithShape(int iXScreen, int iYScreen, bool bMustHaveEvent
 	return m_pCurVol->PickWithShape(iXScreen, iYScreen, bMustHaveEvent, pvPick);
 }
 
-bool CPvsMgr::CheckCollisionWithShape(	const __Vector3& vPos,				 // Ãæµ¹ À§Ä¡
-																	const __Vector3& vDir,				   // ¹æÇâ º¤ÅÍ
-																	float fSpeedPerSec,					    // ÃÊ´ç ¿òÁ÷ÀÌ´Â ¼Óµµ
-																	__Vector3* pvCol,						 // Ãæµ¹ ÁöÁ¡
-																	__Vector3* pvNormal,				  // Ãæµ¹ÇÑ¸éÀÇ ¹ý¼±º¤ÅÍ
-																	__Vector3* pVec)						// Ãæµ¹ÇÑ ¸é ÀÇ Æú¸®°ï __Vector3[3]
+bool CPvsMgr::CheckCollisionWithShape(	const __Vector3& vPos,				 // ï¿½æµ¹ ï¿½ï¿½Ä¡
+																	const __Vector3& vDir,				   // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
+																	float fSpeedPerSec,					    // ï¿½Ê´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì´ï¿½ ï¿½Óµï¿½
+																	__Vector3* pvCol,						 // ï¿½æµ¹ ï¿½ï¿½ï¿½ï¿½
+																	__Vector3* pvNormal,				  // ï¿½æµ¹ï¿½Ñ¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½
+																	__Vector3* pVec)						// ï¿½æµ¹ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ __Vector3[3]
 {
 	if (!m_pCurVol)
 		Tick();

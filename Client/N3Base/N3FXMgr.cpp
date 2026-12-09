@@ -44,7 +44,7 @@ void CN3FXMgr::TriggerBundle(int SourceID, int SourceJoint, int FXID, int Target
 	if(!pFX) return;
 
 	char buff[MAX_PATH];
-	sprintf(buff, pFX->fxNamefxb.c_str());
+	snprintf(buff, sizeof(buff), "%s", pFX->fxNamefxb.c_str());
 	_strlwr(buff);
 	std::string strTmp = buff;
 	
@@ -97,7 +97,7 @@ void CN3FXMgr::TriggerBundle(int SourceID, int SourceJoint, int FXID, __Vector3 
 	if(!pFX) return; 
 
 	char buff[MAX_PATH];
-	sprintf(buff, pFX->fxNamefxb.c_str());
+	snprintf(buff, sizeof(buff), "%s", pFX->fxNamefxb.c_str());
 	_strlwr(buff);
 	std::string strTmp = buff;
 
@@ -201,6 +201,8 @@ void CN3FXMgr::SetBundlePos(int FXID, int idx, __Vector3& vPos)
 
 void CN3FXMgr::StopMine()
 {
+	if(CGameBase::s_pPlayer == NULL) return;
+
 	CN3FXBundleGame* pBundle;
 
 	stlLIST_BUNDLEGAME_IT it = m_ListBundle.begin();	
@@ -637,7 +639,8 @@ void CN3FXMgr::Render()
 	stlLIST_BUNDLEGAME_IT itEnd = m_ListBundle.end();
 	stlLIST_BUNDLEGAME_IT it;
 	
-	for(it=itBegin; it!=itEnd; it++) (*it)->Render();
+	for(it=itBegin; it!=itEnd; it++)
+		if(*it) (*it)->Render();
 
 	s_lpD3DDev->SetRenderState( D3DRS_LIGHTING, dwLgt );
 	s_lpD3DDev->SetRenderState( D3DRS_ALPHABLENDENABLE,	dwAlpha );

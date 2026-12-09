@@ -19,10 +19,10 @@ CN3UIList::CN3UIList()
 {
 	m_eType = UI_TYPE_LIST;
 
-	m_iCurSel = 0;		// ÇöÀç ¼±ÅÃ..
+	m_iCurSel = 0;		// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	m_pScrollBarRef = NULL;
 
-	m_szFontName = "±¼¸²Ã¼";
+	m_szFontName = "ï¿½ï¿½ï¿½ï¿½Ã¼";
 	m_dwFontHeight = 10;
 	m_bFontBold = FALSE;
 	m_bFontItalic = FALSE;
@@ -43,11 +43,11 @@ void CN3UIList::Release()
 //		delete (*it);
 //	}
 
-	m_ListString.clear(); // ¾îÂ÷ÇÇ ÀÚ½ÄÀº ´ÙÁö¿ì´Ï±î... ¸®½ºÆ®ÀÇ Æ÷ÀÎÅÍ¸¦ Delete ÇÒ ÇÊ¿ä ¾ø´Ù..
+	m_ListString.clear(); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ú½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ï±ï¿½... ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Í¸ï¿½ Delete ï¿½ï¿½ ï¿½Ê¿ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	m_iCurSel = 0;
 	m_pScrollBarRef = NULL;
 
-	m_szFontName = "±¼¸²Ã¼";
+	m_szFontName = "ï¿½ï¿½ï¿½ï¿½Ã¼";
 	m_dwFontHeight = 10;
 	m_bFontBold = FALSE;
 	m_bFontItalic = FALSE;
@@ -152,14 +152,17 @@ bool CN3UIList::DeleteString(size_t iIndex)
 
 	size_t iSC = m_ListString.size();
 
-	if (m_pScrollBarRef)
+	if (m_pScrollBarRef && iSC > 0)
 	{
 		size_t iScrollPos = m_pScrollBarRef->GetCurrentPos();
 		if(iScrollPos >= iSC)
 			m_pScrollBarRef->SetCurrentPos(iSC - 1);
 	}
 
-	if(m_iCurSel >= iSC) m_iCurSel = iSC - 1;
+	if (iSC == 0)
+		m_iCurSel = (size_t)-1; // empty list: no selection
+	else if (m_iCurSel >= iSC)
+		m_iCurSel = iSC - 1;
 
 	this->UpdateChildRegions();
 	return true;
@@ -192,7 +195,7 @@ bool CN3UIList::SetString(size_t iIndex, const std::string& szString)
 	CN3UIString* pUIString = (*it);
 	pUIString->SetString(szString);
 
-	return false;
+	return true;
 }
 
 CN3UIString* CN3UIList::GetChildStrFromList(std::string str)
@@ -217,7 +220,7 @@ void CN3UIList::UpdateChildRegions()
 	int iScrollPos = 0;
 	if(m_pScrollBarRef)
 	{
-		m_pScrollBarRef->GetCurrentPos();
+		iScrollPos = m_pScrollBarRef->GetCurrentPos();
 		RECT rcTmp = m_pScrollBarRef->GetRegion();
 		rc.right = rcTmp.left;
 	}
@@ -279,11 +282,16 @@ bool CN3UIList::Load(HANDLE hFile)
 {
 	bool bSuccess = CN3UIBase::Load(hFile);
 
-	// font Á¤º¸
+	// font ï¿½ï¿½ï¿½ï¿½
 	DWORD dwNum;
 	int iStrLen = 0;
-	ReadFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);			// font ÀÌ¸§ ±æÀÌ 
+	ReadFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);			// font ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	__ASSERT(iStrLen>0, "No font name");
+	if (iStrLen < 0 || iStrLen > 256)
+	{
+		CLogWriter::Write("UI: bad list font name length %d in %s", iStrLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iStrLen>0)
 	{
 		m_szFontName.assign(iStrLen, ' ');
@@ -294,7 +302,7 @@ bool CN3UIList::Load(HANDLE hFile)
 		ReadFile(hFile, &m_bFontItalic, 4, &dwNum, NULL);	// font flag (bold, italic)
 	}
 
-	// Child Áß¿¡ Scroll Bar °¡ ÀÖ´ÂÁö Ã£¾Æº»´Ù.
+	// Child ï¿½ß¿ï¿½ Scroll Bar ï¿½ï¿½ ï¿½Ö´ï¿½ï¿½ï¿½ Ã£ï¿½Æºï¿½ï¿½ï¿½.
 	for(UIListItor itor = m_Children.begin(); m_Children.end() != itor; ++itor)
 	{
 		CN3UIBase* pUI = *itor;
@@ -308,7 +316,7 @@ bool CN3UIList::Load(HANDLE hFile)
 //			if(	pString->GetFontName != m_szFontName ||
 //				pString->GetFontHeight() != m_dwFontHeight ||
 //				m_bFontBold != (pString->GetFontFlags() & D3DFONT_BOLD) ||
-//				m_bFontItalic != (pString->GetFontFlags() & D3DFONT_ITALIC) ) // ÆùÆ®°¡ ´Ù¸£¸é.. Àû¿ë
+//				m_bFontItalic != (pString->GetFontFlags() & D3DFONT_ITALIC) ) // ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½Ù¸ï¿½ï¿½ï¿½.. ï¿½ï¿½ï¿½ï¿½
 //			{
 //				pString->SetFont(m_szFontName, m_dwFontHeight, m_bFontBold, m_bFontItalic);
 //			}
@@ -325,10 +333,10 @@ bool CN3UIList::Save(HANDLE hFile)
 	
 	DWORD dwNum;
 	
-	// font Á¤º¸
+	// font ï¿½ï¿½ï¿½ï¿½
 	int iStrLen = m_szFontName.size();
 	__ASSERT(iStrLen>0, "No font name");
-	WriteFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);			// font ÀÌ¸§ ±æÀÌ 
+	WriteFile(hFile, &iStrLen, sizeof(iStrLen), &dwNum, NULL);			// font ï¿½Ì¸ï¿½ ï¿½ï¿½ï¿½ï¿½ 
 	if (iStrLen>0)
 	{
 		WriteFile(hFile, m_szFontName.c_str(), iStrLen, &dwNum, NULL);				// string
@@ -360,7 +368,7 @@ uint32_t CN3UIList::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POINT&
 	uint32_t dwRet = UI_MOUSEPROC_NONE;
 	if (!m_bVisible || UI_STATE_LIST_DISABLE == m_eState) return dwRet;
 
-	// Æ¯Á¤ ÀÌº¥Æ®¿¡ ´ëÇØ ¸Þ½ÃÁö Àü¼Û..
+	// Æ¯ï¿½ï¿½ ï¿½Ìºï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½Þ½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	if(IsIn(ptCur.x, ptCur.y) && ((dwFlags & UI_MOUSE_LBCLICK) || (dwFlags & UI_MOUSE_LBDBLCLK)) )	
 	{
 		RECT rc = this->GetRegion(), rcStr;
@@ -383,12 +391,12 @@ uint32_t CN3UIList::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POINT&
 				m_iCurSel = i;
 				if(dwFlags & UI_MOUSE_LBCLICK)
 				{
-					if(m_pParent) m_pParent->ReceiveMessage(this, UIMSG_LIST_SELCHANGE); // ºÎ¸ð¿¡°Ô ¹öÆ° Å¬¸¯ ÅëÁö..
+					if(m_pParent) m_pParent->ReceiveMessage(this, UIMSG_LIST_SELCHANGE); // ï¿½Î¸ð¿¡°ï¿½ ï¿½ï¿½Æ° Å¬ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 					dwRet |= UIMSG_LIST_SELCHANGE;
 				}
 				else
 				{
-					if(m_pParent) m_pParent->ReceiveMessage(this, UIMSG_LIST_DBLCLK); // ºÎ¸ð¿¡°Ô ¹öÆ° Å¬¸¯ ÅëÁö..
+					if(m_pParent) m_pParent->ReceiveMessage(this, UIMSG_LIST_DBLCLK); // ï¿½Î¸ð¿¡°ï¿½ ï¿½ï¿½Æ° Å¬ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 					dwRet |= UIMSG_LIST_DBLCLK;
 				}
 				dwRet |= UI_MOUSEPROC_DONESOMETHING;
@@ -412,7 +420,7 @@ void CN3UIList::Render()
 		CN3UIString* pStr = *it;
 		if(pStr)
 		{
-			RECT rc = pStr->GetRegion(); // ¼±ÅÃ Ç¥½Ã
+			RECT rc = pStr->GetRegion(); // ï¿½ï¿½ï¿½ï¿½ Ç¥ï¿½ï¿½
 		
 			__VertexTransformedColor vLines[5];
 			vLines[0].Set((float)rc.left, (float)rc.top, UI_DEFAULT_Z, UI_DEFAULT_RHW, 0xff00ff00);

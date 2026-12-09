@@ -32,6 +32,11 @@ std::string CUIMessageBoxManager::MessageBoxPost(const std::string& szMsg, const
 			return szMsg;
 
 		pTblUI = CGameBase::file_Tbl_UI.Find(NATION_ELMORAD);
+		if (pTblUI == NULL)
+		{
+			delete pMB;
+			return szMsg;
+		}
 
 		pMB->LoadFromFile(pTblUI->Co_MessageBox_us);
 		pMB->SetVisible(false);

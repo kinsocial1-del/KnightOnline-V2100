@@ -107,6 +107,8 @@ bool CUIPartyOrForce::Load(HANDLE hFile)
 
 bool CUIPartyOrForce::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if( dwMsg == UIMSG_BUTTON_CLICK )
 	{
 		__InfoPartyOrForce* pIP = NULL;
@@ -195,7 +197,7 @@ const __InfoPartyOrForce* CUIPartyOrForce::MemberInfoGetByID(int iID, int& iInde
 const __InfoPartyOrForce* CUIPartyOrForce::MemberInfoGetByIndex(size_t iIndex)
 {
 	if(m_Members.empty()
-		|| iIndex > m_Members.size())
+		|| iIndex >= m_Members.size())
 		return NULL;
 
 	auto it = m_Members.begin();
@@ -207,7 +209,7 @@ const __InfoPartyOrForce* CUIPartyOrForce::MemberInfoGetByIndex(size_t iIndex)
 CPlayerOther* CUIPartyOrForce::MemberGetByNearst(const __Vector3& vPosPlayer)
 {
 	if(m_Members.empty()) 
-		return false;
+		return NULL;
 
 	float fDistMin = FLT_MAX, fDistTmp = 0;
 	CPlayerOther* pTarget = NULL;
@@ -355,9 +357,12 @@ void CUIPartyOrForce::MemberHPChange(int iID, int iHP, int iHPMax)
 			pIP->iHP = iHP;
 			pIP->iHPMax = iHPMax;
 
-			if(m_pProgress_HPs[i])		m_pProgress_HPs[i]->SetCurValue(pIP->iHP * 100 / pIP->iHPMax, 0.7f, 50.0f);
-			if(m_pProgress_HPReduce[i]) m_pProgress_HPReduce[i]->SetCurValue(pIP->iHP * 100 / pIP->iHPMax, 0.7f, 50.0f);
-			if(m_pProgress_ETC[i])		m_pProgress_ETC[i]->SetCurValue(pIP->iHP * 100 / pIP->iHPMax, 0.7f, 50.0f);
+			if (pIP->iHPMax > 0)
+			{
+				if(m_pProgress_HPs[i])		m_pProgress_HPs[i]->SetCurValue(pIP->iHP * 100 / pIP->iHPMax, 0.7f, 50.0f);
+				if(m_pProgress_HPReduce[i]) m_pProgress_HPReduce[i]->SetCurValue(pIP->iHP * 100 / pIP->iHPMax, 0.7f, 50.0f);
+				if(m_pProgress_ETC[i])		m_pProgress_ETC[i]->SetCurValue(pIP->iHP * 100 / pIP->iHPMax, 0.7f, 50.0f);
+			}
 			break;
 		}
 	}

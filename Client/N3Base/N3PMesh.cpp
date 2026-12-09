@@ -173,9 +173,9 @@ bool CN3PMesh::Load(HANDLE hFile)
 
 	if (m_iNumCollapses>0)
 	{
-		m_pCollapses = new __EdgeCollapse[m_iNumCollapses+1];	// +1À» ÇÑ ÀÌÀ¯ : PMeshInstance::SplitOne() ÇÔ¼ö¿¡¼­ ºÎµæÀÌÇÏ°Ô Æ÷ÀÎÅÍ°¡ °æ°è¼±À» °¡¸£Å°°Ô ÇØ¾ß ÇÏ´Â °æ¿ì°¡ ÀÖ¾î¼­.
+		m_pCollapses = new __EdgeCollapse[m_iNumCollapses+1];	// +1ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ : PMeshInstance::SplitOne() ï¿½Ô¼ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Í°ï¿½ ï¿½ï¿½è¼±ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Å°ï¿½ï¿½ ï¿½Ø¾ï¿½ ï¿½Ï´ï¿½ ï¿½ï¿½ì°¡ ï¿½Ö¾î¼­.
 		ReadFile(hFile, m_pCollapses, m_iNumCollapses*sizeof(__EdgeCollapse), &dwNum, NULL);
-		ZeroMemory(m_pCollapses + m_iNumCollapses, sizeof(__EdgeCollapse));	// À§ÀÇ +1À» ÇÑÀÌÀ¯¿Í °°À½. ¸¸¾àÀ» ´ëºñÇØ ¸¶Áö¸· µ¥ÀÌÅ¸¸¦ ÃÊ±âÈ­ ÇØµÒ
+		ZeroMemory(m_pCollapses + m_iNumCollapses, sizeof(__EdgeCollapse));	// ï¿½ï¿½ï¿½ï¿½ +1ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Å¸ï¿½ï¿½ ï¿½Ê±ï¿½È­ ï¿½Øµï¿½
 
 		bool bFixed = false;
 		for(int i = 0; i < m_iNumCollapses; i++)
@@ -188,7 +188,7 @@ bool CN3PMesh::Load(HANDLE hFile)
 		}
 #ifdef _DEBUG
 		if(bFixed)
-			::MessageBox(s_hWndBase, "Àß¸øµÈ Progressive Mesh ¼öÁ¤", m_szName.c_str(), MB_OK);
+			::MessageBox(s_hWndBase, "ï¿½ß¸ï¿½ï¿½ï¿½ Progressive Mesh ï¿½ï¿½ï¿½ï¿½", m_szName.c_str(), MB_OK);
 #endif
 	}
 	if (m_iTotalIndexChanges>0)
@@ -199,6 +199,12 @@ bool CN3PMesh::Load(HANDLE hFile)
 
 	__ASSERT(m_pLODCtrlValues == NULL && m_iLODCtrlValueCount == 0, "Invalid Level of detail control value");
 	ReadFile(hFile, &m_iLODCtrlValueCount, sizeof(m_iLODCtrlValueCount), &dwNum, NULL);
+	if (m_iLODCtrlValueCount < 0 || m_iLODCtrlValueCount > 10000)
+	{
+		CLogWriter::Write("CN3PMesh::Load: implausible LOD control count %d in '%s'", m_iLODCtrlValueCount, m_szFileName.c_str());
+		m_iLODCtrlValueCount = 0;
+		return false;
+	}
 	if (m_iLODCtrlValueCount>0)
 	{
 		m_pLODCtrlValues = new __LODCtrlValue[m_iLODCtrlValueCount];
@@ -251,7 +257,7 @@ bool CN3PMesh::Save(HANDLE hFile)
 	if (m_iNumCollapses>0)
 	{
 		for(int i = 0; i < m_iNumCollapses; i++)
-			if(m_pCollapses[i].iIndexChanges < 0) m_pCollapses[i].iIndexChanges = 0; // ÀúÀå..
+			if(m_pCollapses[i].iIndexChanges < 0) m_pCollapses[i].iIndexChanges = 0; // ï¿½ï¿½ï¿½ï¿½..
 		WriteFile(hFile, m_pCollapses, m_iNumCollapses*sizeof(__EdgeCollapse), &dwNum, NULL);
 	}
 	if (m_iTotalIndexChanges>0) WriteFile(hFile, m_pAllIndexChanges, m_iTotalIndexChanges*sizeof(m_pAllIndexChanges[0]), &dwNum, NULL);
@@ -273,7 +279,7 @@ void CN3PMesh::FindMinMax()
 		return;
 	}
 
-	// ÃÖ¼Ò, ÃÖ´ë Á¡À» Ã£´Â´Ù.
+	// ï¿½Ö¼ï¿½, ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ Ã£ï¿½Â´ï¿½.
 	m_vMin.Set(FLT_MAX, FLT_MAX, FLT_MAX);
 	m_vMax.Set(-FLT_MAX, -FLT_MAX, -FLT_MAX);
 
@@ -306,7 +312,7 @@ void CN3PMesh::FindMinMax()
 	}
 #endif
 
-	// ÃÖ´ë ÃÖ¼Ò°ªÀ» °®°í ¹ÝÁö¸§ °è»êÇÑ´Ù..
+	// ï¿½Ö´ï¿½ ï¿½Ö¼Ò°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ñ´ï¿½..
 	m_fRadius  = (m_vMax - m_vMin).Magnitude() * 0.5f;
 }
 
@@ -339,9 +345,9 @@ void CN3PMesh::CopyMesh(CN3PMesh* pSrcPMesh)
 
 	if (m_iNumCollapses>0)
 	{
-		m_pCollapses = new __EdgeCollapse[m_iNumCollapses+1];	// +1À» ÇÑ ÀÌÀ¯ : PMeshInstance::SplitOne() ÇÔ¼ö¿¡¼­ ºÎµæÀÌÇÏ°Ô Æ÷ÀÎÅÍ°¡ °æ°è¼±À» °¡¸£Å°°Ô ÇØ¾ß ÇÏ´Â °æ¿ì°¡ ÀÖ¾î¼­.
+		m_pCollapses = new __EdgeCollapse[m_iNumCollapses+1];	// +1ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ : PMeshInstance::SplitOne() ï¿½Ô¼ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Îµï¿½ï¿½ï¿½ï¿½Ï°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Í°ï¿½ ï¿½ï¿½è¼±ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Å°ï¿½ï¿½ ï¿½Ø¾ï¿½ ï¿½Ï´ï¿½ ï¿½ï¿½ì°¡ ï¿½Ö¾î¼­.
 		CopyMemory(m_pCollapses, pSrcPMesh->m_pCollapses, sizeof(__EdgeCollapse)*m_iNumCollapses);
-		ZeroMemory(m_pCollapses + m_iNumCollapses, sizeof(__EdgeCollapse));	// À§ÀÇ +1À» ÇÑÀÌÀ¯¿Í °°À½. ¸¸¾àÀ» ´ëºñÇØ ¸¶Áö¸· µ¥ÀÌÅ¸¸¦ ÃÊ±âÈ­ ÇØµÒ
+		ZeroMemory(m_pCollapses + m_iNumCollapses, sizeof(__EdgeCollapse));	// ï¿½ï¿½ï¿½ï¿½ +1ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Å¸ï¿½ï¿½ ï¿½Ê±ï¿½È­ ï¿½Øµï¿½
 	}
 
 	hr = Create(m_iMaxNumVertices, m_iMaxNumIndices);
@@ -412,8 +418,8 @@ HRESULT CN3PMesh::Create(int iNumVertices, int iNumIndices)
 		if (FAILED(hr)) return hr;
 	}
 #else
-	if (m_pVertices) {delete m_pVertices; m_pVertices = NULL;}
-	if (m_pIndices) {delete m_pIndices; m_pIndices = NULL;}
+	if (m_pVertices) {delete[] m_pVertices; m_pVertices = NULL;}
+	if (m_pIndices) {delete[] m_pIndices; m_pIndices = NULL;}
 
 	if (m_iMaxNumVertices>0)
 	{
@@ -488,7 +494,7 @@ void CN3PMesh::LODCtrlSet(__LODCtrlValue *pLODCtrls, int nCount)
 		m_pLODCtrlValues = new __LODCtrlValue[nCount];
 		memcpy(m_pLODCtrlValues, pLODCtrls, sizeof(__LODCtrlValue) * nCount);
 
-		// °Å¸®¿¡ µû¶ó Á¤·Ä
+		// ï¿½Å¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		qsort(m_pLODCtrlValues, m_iLODCtrlValueCount, sizeof(__LODCtrlValue), SortByDistance);
 	}
 }
@@ -512,7 +518,7 @@ void CN3PMesh::ReGenerateSmoothNormal()
 	if(m_iMaxNumVertices <= 0) return;
 
 	CN3PMeshInstance PMI(this);
-	PMI.SetLODByNumVertices(m_iMaxNumVertices); // ÃÖ´ë Á¡À¸·Î ¼¼ÆÃÇÏ°í..
+	PMI.SetLODByNumVertices(m_iMaxNumVertices); // ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½..
 	int nIC = PMI.GetNumIndices(); // Index Count...
 	uint16_t* pwIndices = PMI.GetIndices(); // Index ...
 
@@ -536,7 +542,7 @@ void CN3PMesh::ReGenerateSmoothNormal()
 				m_pVertices[i] == v1 ||
 				m_pVertices[i] == v2 )
 			{
-				vN.Cross(v1 - v0, v2 - v1); // Normal °ªÀ» °è»êÇÏ°í...
+				vN.Cross(v1 - v0, v2 - v1); // Normal ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï°ï¿½...
 				vN.Normalize();
 
 				pnNs[i]++;
@@ -558,7 +564,7 @@ void CN3PMesh::ReGenerateSharpNormal()
 	if(m_iMaxNumVertices <= 0) return;
 
 	CN3PMeshInstance PMI(this);
-	PMI.SetLODByNumVertices(m_iMaxNumVertices); // ÃÖ´ë Á¡À¸·Î ¼¼ÆÃÇÏ°í..
+	PMI.SetLODByNumVertices(m_iMaxNumVertices); // ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ï°ï¿½..
 	int nIC = PMI.GetNumIndices(); // Index Count...
 	uint16_t* pwIndices = PMI.GetIndices(); // Index ...
 
@@ -570,7 +576,7 @@ void CN3PMesh::ReGenerateSharpNormal()
 		v1 = m_pVertices[pwIndices[j*3+1]];
 		v2 = m_pVertices[pwIndices[j*3+2]];
 
-		vN.Cross(v1 - v0, v2 - v1); // Normal °ªÀ» °è»êÇÏ°í...
+		vN.Cross(v1 - v0, v2 - v1); // Normal ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï°ï¿½...
 		vN.Normalize();
 
 		m_pVertices[pwIndices[j*3+0]].n = vN;

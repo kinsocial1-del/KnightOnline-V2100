@@ -932,6 +932,7 @@ void CN3Terrain::LoadGrassInfo()
 	if(strcmp(Buff, "GrassInfoFile")!=0) { CloseHandle(hFile); return; }
 
 	if(!ReadFile(hFile, &m_iNumGrass, sizeof(int), &dwRWC, NULL)) { CloseHandle(hFile); return; }
+	if(m_iNumGrass < 0 || m_iNumGrass > 1024) { CloseHandle(hFile); return; }
 
 	int id;
 	char FileName[MAX_PATH];
@@ -942,9 +943,13 @@ void CN3Terrain::LoadGrassInfo()
 		if(!ReadFile(hFile, FileName, MAX_PATH, &dwRWC, NULL)) { CloseHandle(hFile); return; }
 
 		char szDxtFullPath[_MAX_PATH];
-		sprintf(szDxtFullPath, ".\\%s\\%s", szGrassDir, FileName); //_makepath(szDxtFullPath, szDrive, szGrassDir, FileName, NULL);
+		snprintf(szDxtFullPath, sizeof(szDxtFullPath), ".\\%s\\%s", szGrassDir, FileName); //_makepath(szDxtFullPath, szDrive, szGrassDir, FileName, NULL);
 
-		strcpy(m_pGrassTextureName[Log2(id)], szDxtFullPath);
+		// Log2(256) is 8, one past the 8 grass slots; a bad id must not write there.
+		int iGrassSlot = Log2(id);
+		if(iGrassSlot < 0 || iGrassSlot >= MAX_GRASS) continue;
+		strncpy(m_pGrassTextureName[iGrassSlot], szDxtFullPath, MAX_PATH - 1);
+		m_pGrassTextureName[iGrassSlot][MAX_PATH - 1] = 0;
 
 		//loading bar...
 		int iLoading = (i+1) * 100 / m_iNumGrass;

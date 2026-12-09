@@ -37,13 +37,21 @@ void CN3Cloak::Release()
 		delete[] m_pIndex, m_pIndex = NULL;
 	if (m_pVertex)
 		delete[] m_pVertex, m_pVertex = NULL;
+
+	m_nLOD = -1;
+	m_nVertexCount = m_nIndexCount = 0;
+	m_pTex = NULL;
+	m_pPMesh = NULL;
 }
 
 void CN3Cloak::Init(CN3CPlug_Cloak *pPlugCloak)
 {
+	if (pPlugCloak == NULL) return;
+
 	m_pTex = pPlugCloak->Tex();
 	m_pPMesh = pPlugCloak->PMesh();
 	__ASSERT(m_pPMesh && m_pTex, "IN CN3Cloak, PMesh or m_pTex is null");
+	if (m_pPMesh == NULL || m_pTex == NULL) return;
 
 	SetLOD(0);
 
@@ -96,7 +104,7 @@ void CN3Cloak::Tick(int nLOD)
 
 void CN3Cloak::Render(__Matrix44 &mtx)
 {
-	if (m_nLOD < 0)	return;
+	if (m_nLOD < 0 || m_pTex == NULL || m_pVertex == NULL || m_pIndex == NULL)	return;
 
 	s_lpD3DDev->SetTransform( D3DTS_WORLD, &mtx);
 	DWORD dwCull, dwLight;
@@ -299,6 +307,7 @@ void CN3Cloak::ApplyForce()
 void CN3Cloak::SetLOD(int nLevel)
 {
 	if (nLevel == m_nLOD)	return;
+	if (m_pPMesh == NULL) return;
 
 	if (m_pIndex)
 		delete[] m_pIndex, m_pIndex = NULL;
@@ -405,7 +414,7 @@ void CN3Cloak::ApplyOffset(D3DXVECTOR3	&vDif)
 		m_fOffsetRecoveryTime = 1.4f;
 	}
 	else
-	{	// offset ÀÌ Àû¿ëµÇ¾î ÀÖ´Â »óÅÂ.
+	{	// offset ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ç¾ï¿½ ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½.
 		m_fOffsetRecoveryTime -= s_fSecPerFrm;
 		if (m_fOffsetRecoveryTime < 0.0f)
 		{	// Recovery process
@@ -465,7 +474,6 @@ void CN3Cloak::TickByPlayerMotion()
 		if (m_eAnchorPattern == AMP_NONE && m_fAnchorPreserveTime < 0.0f)
 			MoveAnchorLine(AMP_MOVEXZ, 2.0f);
 		//m_GravityForce.y = (rand()%2+1)*-0.0015f;
-		printf("Apply force %f\n", m_Force.z);
 		break;
 	case PSM_RUN:
 		m_Force.z = 0.0009f;
@@ -473,7 +481,6 @@ void CN3Cloak::TickByPlayerMotion()
 		if (m_eAnchorPattern == AMP_NONE && m_fAnchorPreserveTime < 0.0f)
 			MoveAnchorLine(AMP_MOVEXZ2, 2.0f);
 		//m_GravityForce.y = (rand()%2+1)*-0.0015f;
-		printf("Apply force %f\n", m_Force.z);
 		break;
 	case PSM_WALK_BACKWARD:
 		break;

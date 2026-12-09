@@ -54,7 +54,7 @@ void CMachineBase::ReCalcMatrix4AnimatedPart()
 
 void CMachineBase::ReCalcMatrix()
 {
-//	CN3Transform::ReCalcMatrix(); // Transfomr Matrix ¸¦ °è»ê ÇØÁÖ°í..
+//	CN3Transform::ReCalcMatrix(); // Transfomr Matrix ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ö°ï¿½..
 /*
 	static __Matrix44 mtx1;	static __Matrix44 mtx2;
 	mtx1.Scale(m_vScale);	mtx2.Rotation(0, m_fDirRadian, 0);
@@ -66,16 +66,16 @@ void CMachineBase::ReCalcMatrix()
 	__Vector3 vPos2 = m_vBalancePoint[1]*mtx1;
 	vPos1.y = pTerrain->GetHeight(vPos1.x, vPos1.z);
 	vPos2.y = pTerrain->GetHeight(vPos2.x, vPos2.z);
-	if (vPos1.y != -FLT_MAX && vPos2.y != -FLT_MAX) fPitch = asinf((vPos2.y - vPos1.y)/(vPos1-vPos2).Magnitude());	// ÁöÇü¹üÀ§ ¾ÈÀÏ¶§ °è»ê
+	if (vPos1.y != -FLT_MAX && vPos2.y != -FLT_MAX) fPitch = asinf((vPos2.y - vPos1.y)/(vPos1-vPos2).Magnitude());	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï¶ï¿½ ï¿½ï¿½ï¿½
 	vPos1 = m_vBalancePoint[2]*mtx1;
 	vPos2 = m_vBalancePoint[3]*mtx1;
 	vPos1.y = pTerrain->GetHeight(vPos1.x, vPos1.z);
 	vPos2.y = pTerrain->GetHeight(vPos2.x, vPos2.z);
-	if (vPos1.y != -FLT_MAX && vPos2.y != -FLT_MAX) fRoll = asinf((vPos2.y - vPos1.y)/(vPos1-vPos2).Magnitude());	// ÁöÇü¹üÀ§ ¾ÈÀÏ¶§¸¸ °è»ê
+	if (vPos1.y != -FLT_MAX && vPos2.y != -FLT_MAX) fRoll = asinf((vPos2.y - vPos1.y)/(vPos1-vPos2).Magnitude());	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï¶ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½
 
-	// machineÀÇ ½ºÄÉÀÏ, È¸Àü, À§Ä¡ °è»ê
+	// machineï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½, È¸ï¿½ï¿½, ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½
 	D3DXMatrixRotationYawPitchRoll(&mtx1, -m_fDirRadian, fPitch, fRoll);
-	// -m_fDirRadian : -¸¦ ºÙ¿©ÁÖ´Â ÀÌÀ¯´Â N3Base¿¡ Á¤ÀÇµÈ matrix¿¬»ê°ú d3dÀÇ ¿¬»êÀÌ ¹Ý´ë·Î µÇ¾î ÀÖ¾î¼­.. 
+	// -m_fDirRadian : -ï¿½ï¿½ ï¿½Ù¿ï¿½ï¿½Ö´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ N3Baseï¿½ï¿½ ï¿½ï¿½ï¿½Çµï¿½ matrixï¿½ï¿½ï¿½ï¿½ï¿½ d3dï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ý´ï¿½ï¿½ ï¿½Ç¾ï¿½ ï¿½Ö¾î¼­.. 
 
 	m_Matrix.Scale(m_vScale);
 	m_Matrix *= mtx1;
@@ -83,7 +83,7 @@ void CMachineBase::ReCalcMatrix()
 
 	ReCalcMatrix4AnimatedPart();
 
-	// Animate µÇÁö ¾Ê´Â ³ª¸ÓÁö ÆÄÆ®ÀÇ ¸ÅÆ®¸¯½º¸¦ ´Ù½Ã °è»ê.
+	// Animate ï¿½ï¿½ï¿½ï¿½ ï¿½Ê´ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ù½ï¿½ ï¿½ï¿½ï¿½.
 	int iPC = m_Parts.size();
 	for(int i = 0; i < iPC; i++)
 	{
@@ -96,7 +96,12 @@ void CMachineBase::ReCalcMatrix()
 void CMachineBase::Render()
 {
 	CN3Shape::Render();
-	if (m_bSkipCalcPartMtx) ZeroMemory(m_bSkipCalcPartMtx, sizeof(m_bSkipCalcPartMtx[0])*PartCount());		// ±×¸°ÈÄ part matrix°è»ê ÇÃ·¡±× ÃÊ±âÈ­
+	if (m_bSkipCalcPartMtx)
+	{
+		int iCount = PartCount();
+		if (iCount < NUM_WHEEL) iCount = NUM_WHEEL;
+		ZeroMemory(m_bSkipCalcPartMtx, sizeof(m_bSkipCalcPartMtx[0])*iCount);
+	}		// ï¿½×¸ï¿½ï¿½ï¿½ part matrixï¿½ï¿½ï¿½ ï¿½Ã·ï¿½ï¿½ï¿½ ï¿½Ê±ï¿½È­
 }
 
 void CMachineBase::Tick(float fFrm)
@@ -104,8 +109,8 @@ void CMachineBase::Tick(float fFrm)
 /*	CN3Shape::Tick(fFrm);
 	if (m_bDontRender) return;
 
-	// È¸Àü °è»ê
-	if (!((m_dwMachineState & MS_TURNRIGHT) && (m_dwMachineState & MS_TURNLEFT)))	// ÁÂ¿ì µ¿½Ã°¡ ¾Æ´Ï¸é
+	// È¸ï¿½ï¿½ ï¿½ï¿½ï¿½
+	if (!((m_dwMachineState & MS_TURNRIGHT) && (m_dwMachineState & MS_TURNLEFT)))	// ï¿½Â¿ï¿½ ï¿½ï¿½ï¿½Ã°ï¿½ ï¿½Æ´Ï¸ï¿½
 	{
 		float fAddRadian = 0.0f;
 		if (m_dwMachineState & MS_TURNRIGHT)
@@ -120,7 +125,7 @@ void CMachineBase::Tick(float fFrm)
 			m_fDirRadian += fAddRadian;
 			if (m_fDirRadian > (2 * D3DX_PI)) m_fDirRadian -= (2 * D3DX_PI);
 		}
-		// ¹ÙÄû È¸Àü°¢ °è»ê.
+		// ï¿½ï¿½ï¿½ï¿½ È¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½.
 		int i;
 		for (i=0; i<NUM_WHEEL; ++i)
 		{
@@ -132,8 +137,8 @@ void CMachineBase::Tick(float fFrm)
 	__Vector3 vDir;	vDir.Set(cosf(f90d+m_fDirRadian), 0, sinf(f90d+m_fDirRadian));
 	__Vector3 vPosDiff;	vPosDiff.Set(0,0,0);
 
-	// ÀüÈÄ ÀÌµ¿ °è»ê.
-	if (!((m_dwMachineState & MS_FORWARD) && (m_dwMachineState & MS_BACKWARD)))	// ¾ÕµÚ µ¿½Ã°¡ ¾Æ´Ï¸é
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½Ìµï¿½ ï¿½ï¿½ï¿½.
+	if (!((m_dwMachineState & MS_FORWARD) && (m_dwMachineState & MS_BACKWARD)))	// ï¿½Õµï¿½ ï¿½ï¿½ï¿½Ã°ï¿½ ï¿½Æ´Ï¸ï¿½
 	{
 		float fDistance = 0.0f;
 		if (m_dwMachineState & MS_FORWARD) fDistance = (m_fSpeed*s_fSecPerFrm);
@@ -143,12 +148,12 @@ void CMachineBase::Tick(float fFrm)
 		{
 			vPosDiff = vDir*fDistance;
 
-			// ÁöÇü¿¡ µû¸¥ yÁÂÇ¥ °è»ê
+			// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ yï¿½ï¿½Ç¥ ï¿½ï¿½ï¿½
 			__Vector3 vPos = m_vPos + vPosDiff;
 			vPos.y = CN3GameBase::s_pArith->m_pTerrain->GetHeight(vPos.x, vPos.z);
 			m_vPos = vPos;
 
-			// ¹ÙÄû È¸Àü°¢ °è»ê.
+			// ï¿½ï¿½ï¿½ï¿½ È¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½.
 			int i;
 			for (i=0; i<NUM_WHEEL; ++i)
 			{
@@ -157,7 +162,7 @@ void CMachineBase::Tick(float fFrm)
 		}
 	}
 
-	// ¹ÙÄû È¸Àü°¢ 0~2pi »çÀÌ·Î Á¶Á¤
+	// ï¿½ï¿½ï¿½ï¿½ È¸ï¿½ï¿½ï¿½ï¿½ 0~2pi ï¿½ï¿½ï¿½Ì·ï¿½ ï¿½ï¿½ï¿½ï¿½
 	int i;
 	for (i=0; i<NUM_WHEEL; ++i)
 	{
@@ -165,10 +170,10 @@ void CMachineBase::Tick(float fFrm)
 		else if (m_Wheel[i].fRadian < 0.0f)	m_Wheel[i].fRadian += (D3DX_PI*2);
 	}
 
-	// Rotate °è»ê
+	// Rotate ï¿½ï¿½ï¿½
 //	m_vRot.y = m_fDirRadian;
 
-	// ÀÌµ¿ ÈÄ matrix°è»ê.
+	// ï¿½Ìµï¿½ ï¿½ï¿½ matrixï¿½ï¿½ï¿½.
 	ReCalcMatrix();
 */
 }
@@ -193,59 +198,72 @@ void CMachineBase::LoadMachine(FILE* stream)
 	if (stream == NULL) return;
 
 	Release();
-	char szSrcName[_MAX_PATH];	// shape sourceÆÄÀÏ ÀÌ¸§
-	char szWheel[NUM_WHEEL][_MAX_PATH];	// ¹ÙÄû pmeshÀÌ¸§
+	char szSrcName[_MAX_PATH];	// shape sourceï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½
+	char szWheel[NUM_WHEEL][_MAX_PATH];	// ï¿½ï¿½ï¿½ï¿½ pmeshï¿½Ì¸ï¿½
 
 	int result;
-	result = fscanf(stream, "Speed = %f\n", &m_fSpeed);	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "RotateSpeed = %f\n", &m_fRotateSpeed);	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Shape_Name = %s\n", szSrcName);					__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Wheel_FL = %s\n", szWheel[WHEEL_FL]);			__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Wheel_FR = %s\n", szWheel[WHEEL_FR]);			__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Wheel_BL = %s\n", szWheel[WHEEL_BL]);			__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Wheel_BR = %s\n", szWheel[WHEEL_BR]);			__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-//	result = fscanf(stream, "WheelRadius_FL = %f\n", &(m_Wheel[WHEEL_FL].fRadius));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-//	result = fscanf(stream, "WheelRadius_FR = %f\n", &(m_Wheel[WHEEL_FR].fRadius));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-//	result = fscanf(stream, "WheelRadius_BL = %f\n", &(m_Wheel[WHEEL_BL].fRadius));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-//	result = fscanf(stream, "WheelRadius_BR = %f\n", &(m_Wheel[WHEEL_BR].fRadius));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	result = fscanf(stream, "Speed = %f\n", &m_fSpeed);	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "RotateSpeed = %f\n", &m_fRotateSpeed);	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+		result = fscanf(stream, "Shape_Name = %259s\n", szSrcName);				__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Wheel_FL = %259s\n", szWheel[WHEEL_FL]);			__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Wheel_FR = %259s\n", szWheel[WHEEL_FR]);			__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Wheel_BL = %259s\n", szWheel[WHEEL_BL]);			__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Wheel_BR = %259s\n", szWheel[WHEEL_BR]);			__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+//	result = fscanf(stream, "WheelRadius_FL = %f\n", &(m_Wheel[WHEEL_FL].fRadius));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+//	result = fscanf(stream, "WheelRadius_FR = %f\n", &(m_Wheel[WHEEL_FR].fRadius));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+//	result = fscanf(stream, "WheelRadius_BL = %f\n", &(m_Wheel[WHEEL_BL].fRadius));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+//	result = fscanf(stream, "WheelRadius_BR = %f\n", &(m_Wheel[WHEEL_BR].fRadius));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 
-	// shape loadÇÏ±â
+	// shape loadï¿½Ï±ï¿½
 	this->Load(szSrcName);
 
-	__ASSERT(m_bSkipCalcPartMtx == NULL, "Machine¿¡¼­ ¸Þ¸ð¸® ¸¯ °¡´É¼º");
+	__ASSERT(m_bSkipCalcPartMtx == NULL, "Machineï¿½ï¿½ï¿½ï¿½ ï¿½Þ¸ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½É¼ï¿½");
 	int iPartCount = PartCount();
-	if (iPartCount>0) m_bSkipCalcPartMtx = new BOOL[iPartCount];
-	ZeroMemory(m_bSkipCalcPartMtx, sizeof(m_bSkipCalcPartMtx[0])*iPartCount);
+	// ReCalcMatrix4AnimatedPart indexes this array with the wheel number, so it
+	// must hold at least NUM_WHEEL entries even when the shape has fewer parts.
+	int iSkipCount = (iPartCount > NUM_WHEEL) ? iPartCount : NUM_WHEEL;
+	m_bSkipCalcPartMtx = new BOOL[iSkipCount];
+	ZeroMemory(m_bSkipCalcPartMtx, sizeof(m_bSkipCalcPartMtx[0])*iSkipCount);
 
-	// °¢°¢ÀÇ ¹ÙÄû CN3SPart Æ÷ÀÎÅÍ Ã£±â
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ CN3SPart ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Ã£ï¿½ï¿½
 	int i;
 	for (i=0; i<NUM_WHEEL; ++i)
 	{
 		m_Wheel[i].pPart = GetPartByPMeshName(szWheel[i]);
-		__ASSERT(m_Wheel[i].pPart, "MachineÀÇ ¹ÙÄû ÆÄÆ®°¡ NULLÀÔ´Ï´Ù.");
-		// ¹ÙÄû ¹ÝÁö¸§ ±¸ÇÏ±â
+		__ASSERT(m_Wheel[i].pPart, "Machineï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Æ®ï¿½ï¿½ NULLï¿½Ô´Ï´ï¿½.");
+		if (m_Wheel[i].pPart == NULL)
+			continue;
+		// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï±ï¿½
 		CN3PMesh* pPMesh = m_Wheel[i].pPart->Mesh();
-		__ASSERT(pPMesh, "machine ¹ÙÄûÀÇ PMesh°¡ ¾ø¾î¿ä.");
+		__ASSERT(pPMesh, "machine ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ PMeshï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½.");
+		if (pPMesh == NULL)
+			continue;
 		m_Wheel[i].fRadius = (pPMesh->Max().y - pPMesh->Min().y)/2.0f;
 	}
 
-	// machineÀÌ 1.0f(rad)È¸ÀüÇÒ¶§ ¹ÙÄû°¡ µ¹¾Æ°¡´Â °¢µµ(rad) Á¤µµ °è»êÇÏ±â
+	// machineï¿½ï¿½ 1.0f(rad)È¸ï¿½ï¿½ï¿½Ò¶ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Æ°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½(rad) ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï±ï¿½
 	for (i=0; i<NUM_WHEEL; ++i)
 	{
+		if (m_Wheel[i].pPart == NULL || m_Wheel[i].fRadius == 0.0f)
+			continue;
 		if (i == WHEEL_FL || i == WHEEL_BL)
 			m_Wheel[i].fRotateRatio = m_Wheel[i].pPart->m_vPivot.Magnitude() / m_Wheel[i].fRadius;
 		else
 			m_Wheel[i].fRotateRatio = -m_Wheel[i].pPart->m_vPivot.Magnitude() / m_Wheel[i].fRadius;
 	}
 
-	// ±ÕÇüÀ» Àâ±âÀ§ÇÑ Á¡ °è»êÇÏ±â
-	m_vBalancePoint[0] =	m_Wheel[WHEEL_FL].pPart->m_vPivot +				// Àü
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Ï±ï¿½
+	if (m_Wheel[WHEEL_FL].pPart == NULL || m_Wheel[WHEEL_FR].pPart == NULL
+		|| m_Wheel[WHEEL_BL].pPart == NULL || m_Wheel[WHEEL_BR].pPart == NULL)
+		return;
+
+	m_vBalancePoint[0] =	m_Wheel[WHEEL_FL].pPart->m_vPivot +				// ï¿½ï¿½
 							0.5*(m_Wheel[WHEEL_FR].pPart->m_vPivot - m_Wheel[WHEEL_FL].pPart->m_vPivot);
-	m_vBalancePoint[1] =	m_Wheel[WHEEL_BL].pPart->m_vPivot +				// ÈÄ
+	m_vBalancePoint[1] =	m_Wheel[WHEEL_BL].pPart->m_vPivot +				// ï¿½ï¿½
 							0.5*(m_Wheel[WHEEL_BR].pPart->m_vPivot - m_Wheel[WHEEL_BL].pPart->m_vPivot);
-	m_vBalancePoint[2] =	m_Wheel[WHEEL_FL].pPart->m_vPivot +				// ÁÂ
+	m_vBalancePoint[2] =	m_Wheel[WHEEL_FL].pPart->m_vPivot +				// ï¿½ï¿½
 							0.5*(m_Wheel[WHEEL_BL].pPart->m_vPivot - m_Wheel[WHEEL_FL].pPart->m_vPivot);
-	m_vBalancePoint[3] =	m_Wheel[WHEEL_FR].pPart->m_vPivot +				// ¿ì
+	m_vBalancePoint[3] =	m_Wheel[WHEEL_FR].pPart->m_vPivot +				// ï¿½ï¿½
 							0.5*(m_Wheel[WHEEL_BR].pPart->m_vPivot - m_Wheel[WHEEL_FR].pPart->m_vPivot);
 }
 

@@ -42,8 +42,8 @@ void CCatapult::ReCalcMatrix4AnimatedPart()
 void CCatapult::Render()
 {
 	CMachineBase::Render();
-	__ASSERT(m_Thrower.pStone, "Åõ¼®±â¿¡ µ¹¸ÍÀÌ ¾øÀ½");
-	if (m_Thrower.bDontRenderStone == FALSE ) m_Thrower.pStone->Render();
+	__ASSERT(m_Thrower.pStone, "ï¿½ï¿½ï¿½ï¿½ï¿½â¿¡ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	if (m_Thrower.pStone && m_Thrower.bDontRenderStone == FALSE ) m_Thrower.pStone->Render();
 }
 
 void CCatapult::Tick(float fFrm)
@@ -55,36 +55,36 @@ void CCatapult::Tick(float fFrm)
 	}
 
 	BOOL IsStoneThrown = FALSE;
-	if (m_Thrower.bFire == TRUE)	// ¹ß»ç »óÅÂÀÌ¸é
+	if (m_Thrower.bFire == TRUE)	// ï¿½ß»ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½
 	{
 		m_Thrower.fTime += s_fSecPerFrm;
 		float fReloadTime = m_Thrower.fTime - (m_Thrower.fReleaseTime + m_Thrower.fReloadDelayTime);
-		if (fReloadTime<0)	// ¹ß»çÁßÀÌ°Å³ª delay»óÅÂÁß..
+		if (fReloadTime<0)	// ï¿½ß»ï¿½ï¿½ï¿½ï¿½Ì°Å³ï¿½ delayï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 		{
 			float fVibrationTime = m_Thrower.fTime - m_Thrower.fReleaseTime;
 			if (fVibrationTime<0)
 			{
 				m_Thrower.fCurRadian = -m_Thrower.fRadianAccel*(m_Thrower.fTime*m_Thrower.fTime);
 			}
-			else // ¹ß»çÈÄ ¹Ýµ¿À¸·Î ÀÎÇØ Áøµ¿Áß 
+			else // ï¿½ß»ï¿½ï¿½ï¿½ ï¿½Ýµï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ 
 			{
 				if (m_Thrower.bDontRenderStone == FALSE)
 				{
-					m_Thrower.bDontRenderStone = TRUE;	// µ¹µ¢ÀÌ ¾È±×¸®±â
+					m_Thrower.bDontRenderStone = TRUE;	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½È±×¸ï¿½ï¿½ï¿½
 
-					// µ¹ ³¯¸®´Â ¸Þ¼¼Áö ¹ß»ý ÇØ¾ß ÇÑ´Ù.(ÇÑ¹ø¸¸)
+					// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¼ï¿½ï¿½ï¿½ ï¿½ß»ï¿½ ï¿½Ø¾ï¿½ ï¿½Ñ´ï¿½.(ï¿½Ñ¹ï¿½ï¿½ï¿½)
 					IsStoneThrown = TRUE;
 				}
 
 				float fFactor = fVibrationTime*20.0f;
-				// Áøµ¿ 5¹ø¸¸..
+				// ï¿½ï¿½ï¿½ï¿½ 5ï¿½ï¿½ï¿½ï¿½..
 				if ( fFactor < D3DX_PI*8) m_Thrower.fCurRadian = -m_Thrower.fLimitRadian - sinf(fFactor) * (m_Thrower.fRecoilRadian/(10*(1.0f+fVibrationTime)*(1.0f+fVibrationTime)));
 				else m_Thrower.fCurRadian = -m_Thrower.fLimitRadian;
 			}
 		}
 		else
 		{
-			m_Thrower.bDontRenderStone = TRUE;	// µ¹µ¢ÀÌ ¾È±×¸®±â
+			m_Thrower.bDontRenderStone = TRUE;	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½È±×¸ï¿½ï¿½ï¿½
 
 			m_Thrower.fCurRadian = -(m_Thrower.fLimitRadian - fReloadTime*m_Thrower.fRadianSpeed2Reload);
 			if (m_Thrower.fCurRadian > 0)
@@ -98,7 +98,7 @@ void CCatapult::Tick(float fFrm)
 	}
 	CMachineBase::Tick(fFrm);
 
-	// µ¹µ¢ÀÌ À§Ä¡ °è»ê
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ä¡ ï¿½ï¿½ï¿½
 	if (m_Thrower.bDontRenderStone == FALSE)
 	{
 		__Matrix44& mtx = m_Thrower.pStone->m_Matrix;
@@ -112,14 +112,14 @@ void CCatapult::Tick(float fFrm)
 
 	if (IsStoneThrown)
 	{
-		__Matrix44 mtx; // È¸Àü Çà·Ä ±¸ÇÏ±â..
+		__Matrix44 mtx; // È¸ï¿½ï¿½ ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ï±ï¿½..
 		mtx.Identity();
 		mtx.RotationX(m_Thrower.fLimitRadian);
 		mtx.PosSet(m_Thrower.pThrowerPart->m_vPivot);
 		mtx *= m_Matrix;
 
-		// µ¹ ³¯¸®´Â ¸Þ¼¼Áö ¹ß»ý
-		// tigger - 08.25 Á÷Á¢ ¸Þ½ÃÁö¸¦ ¸¸µé¾î¼­ ³¯¸°´Ù..
+		// ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Þ¼ï¿½ï¿½ï¿½ ï¿½ß»ï¿½
+		// tigger - 08.25 ï¿½ï¿½ï¿½ï¿½ ï¿½Þ½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½î¼­ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..
 		LocalMsg Msg;
 		Msg.s_MagicNum			= MAGIC_NUM;
 		Msg.s_iAddressLen		= CN3GameBase::s_pMsgRouter->GetThisClassLevel(ID_FX_MGR);
@@ -128,14 +128,14 @@ void CCatapult::Tick(float fFrm)
 		Msg.s_ipAddress[1]		= ID_FX_MGR;
 
 		Msg.s_iGameID			= ID_THROW_STONE;
-		Msg.s_vPos				= m_Thrower.vStoneOffset * mtx; // À§Ä¡
-		__Vector3 vVel; vVel.Set(0, sinf(m_fFireRadian), cosf(m_fFireRadian)); // ¹æÇâ °è»ê.
+		Msg.s_vPos				= m_Thrower.vStoneOffset * mtx; // ï¿½ï¿½Ä¡
+		__Vector3 vVel; vVel.Set(0, sinf(m_fFireRadian), cosf(m_fFireRadian)); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½.
 		mtx = m_Matrix;	mtx.PosSet(0,0,0);
-		Msg.s_vDir= vVel*mtx; Msg.s_vDir.Normalize();// ¹æÇâ
-		Msg.s_fVelocity			= m_fFireSpeed; // ³¯¾Æ°¡´Â ½ºÇÇµå..
-		Msg.s_pShape			= m_Thrower.pStone; // µ¹ Shape
+		Msg.s_vDir= vVel*mtx; Msg.s_vDir.Normalize();// ï¿½ï¿½ï¿½ï¿½
+		Msg.s_fVelocity			= m_fFireSpeed; // ï¿½ï¿½ï¿½Æ°ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Çµï¿½..
+		Msg.s_pShape			= m_Thrower.pStone; // ï¿½ï¿½ Shape
 		
-		CN3GameBase::s_pMsgRouter->m_cMsgQueue.RouteLocalMsg(Msg); // Message º¸³¿..
+		CN3GameBase::s_pMsgRouter->m_cMsgQueue.RouteLocalMsg(Msg); // Message ï¿½ï¿½ï¿½ï¿½..
 	}
 */
 }
@@ -146,29 +146,30 @@ void CCatapult::LoadMachine(FILE* stream)
 	Release();
 	CMachineBase::LoadMachine(stream);
 
-	char szThrowerName[_MAX_PATH];	// Thrower pmeshÆÄÀÏ ÀÌ¸§
-	char szStoneShapeName[_MAX_PATH];	// stone shapeÀÇ ÀÌ¸§
+	char szThrowerName[_MAX_PATH];	// Thrower pmeshï¿½ï¿½ï¿½ï¿½ ï¿½Ì¸ï¿½
+	char szStoneShapeName[_MAX_PATH];	// stone shapeï¿½ï¿½ ï¿½Ì¸ï¿½
 
 	int result;
 	float x, y, z;
-	result = fscanf(stream, "Thrower_Name = %s\n", &szThrowerName);						__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_LimitRadian = %f\n", &(m_Thrower.fLimitRadian));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_RadianAccel = %f\n", &(m_Thrower.fRadianAccel));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_RadianSpeed2Reload = %f\n", &(m_Thrower.fRadianSpeed2Reload));	__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_ReloadDelayTime = %f\n", &(m_Thrower.fReloadDelayTime));		__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_RecoilRadian = %f\n", &(m_Thrower.fRecoilRadian));				__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_StoneShapeName = %s\n", szStoneShapeName);						__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
-	result = fscanf(stream, "Thrower_StoneOffset = %f %f %f\n", &x, &y, &z);						__ASSERT(result != EOF, "Àß¸øµÈ Machine ¼¼ÆÃ ÆÄÀÏ");
+	result = fscanf(stream, "Thrower_Name = %259s\n", szThrowerName);						__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_LimitRadian = %f\n", &(m_Thrower.fLimitRadian));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_RadianAccel = %f\n", &(m_Thrower.fRadianAccel));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_RadianSpeed2Reload = %f\n", &(m_Thrower.fRadianSpeed2Reload));	__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_ReloadDelayTime = %f\n", &(m_Thrower.fReloadDelayTime));		__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_RecoilRadian = %f\n", &(m_Thrower.fRecoilRadian));				__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_StoneShapeName = %259s\n", szStoneShapeName);						__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
+	result = fscanf(stream, "Thrower_StoneOffset = %f %f %f\n", &x, &y, &z);						__ASSERT(result != EOF, "ï¿½ß¸ï¿½ï¿½ï¿½ Machine ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½");
 
-	__ASSERT(m_Thrower.pStone == NULL, "catapult memory leak °¡´É¼º Á¸Àç");
+	__ASSERT(m_Thrower.pStone == NULL, "catapult memory leak ï¿½ï¿½ï¿½É¼ï¿½ ï¿½ï¿½ï¿½ï¿½");
 	m_Thrower.pStone = new CN3Shape;
 	m_Thrower.pStone->Load(szStoneShapeName);
 	m_Thrower.vStoneOffset.Set(x, y, z);
 
-	// ¹ß»ç¿¡ °É¸®´Â ½Ã°£ °è»ê
-	m_Thrower.fReleaseTime = sqrtf(m_Thrower.fLimitRadian/m_Thrower.fRadianAccel);
+	// ï¿½ß»ç¿¡ ï¿½É¸ï¿½ï¿½ï¿½ ï¿½Ã°ï¿½ ï¿½ï¿½ï¿½
+	m_Thrower.fReleaseTime = (m_Thrower.fRadianAccel > 0.0f)
+		? sqrtf(m_Thrower.fLimitRadian/m_Thrower.fRadianAccel) : 0.0f;
 
-	// Thrower Ã£±â
+	// Thrower Ã£ï¿½ï¿½
 	m_Thrower.pThrowerPart = GetPartByPMeshName(szThrowerName);
 }
 

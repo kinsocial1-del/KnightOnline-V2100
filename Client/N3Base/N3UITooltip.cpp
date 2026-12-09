@@ -73,7 +73,7 @@ void CN3UITooltip::Render()
 			pIB, D3DFMT_INDEX16, pVB, sizeof(__VertexTransformedColor));	// 테두리 칠하기
 
 		// 글씨 그리기
-		m_pBuffOutRef->Render();
+		if (m_pBuffOutRef) m_pBuffOutRef->Render();
 	}
 	else CN3UIStatic::Render();
 }

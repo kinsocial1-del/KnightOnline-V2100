@@ -12,7 +12,7 @@ CDungeonManager::~CDungeonManager()
 
 bool CDungeonManager::InitWorld(int iZoneID, const __Vector3& vPosPlayer)
 {
-	_TBL_TABLE_ZONE* pZone = file_Tbl_Zones.Find(s_pPlayer->m_InfoExt.iZoneCur);
+	_TBL_TABLE_ZONE* pZone = file_Tbl_Zones.Find(iZoneID);
 	if(NULL == pZone)
 	{
 		CLogWriter::Write("Null Zone data : %d", iZoneID);

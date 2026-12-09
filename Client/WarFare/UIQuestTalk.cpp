@@ -48,6 +48,9 @@ void CUIQuestTalk::Open(Packet& pkt)
 		}
 	}
 
+	if (m_pTextTalk == NULL)
+		return;
+
 	m_pTextTalk->SetString(m_szTalk[m_iCurTalk]);
 	SetVisible(true);
 }
@@ -127,7 +130,8 @@ bool CUIQuestTalk::OnKeyPress(int iKey)
 		SetVisible(false);
 		return true;
 	case SDL_SCANCODE_RETURN://DIK_RETURN:
-		ReceiveMessage(m_pBtnOk, UIMSG_BUTTON_CLICK);
+		if (m_pBtnOk)
+			ReceiveMessage(m_pBtnOk, UIMSG_BUTTON_CLICK);
 		return true;
 	}
 	return CN3UIBase::OnKeyPress(iKey);

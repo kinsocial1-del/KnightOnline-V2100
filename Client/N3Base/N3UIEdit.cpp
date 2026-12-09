@@ -99,6 +99,11 @@ BOOL CN3UIEdit::CreateEditWindow(HWND hParent, RECT rect)
 
 	s_hWndParent = hParent;
 	s_hWndEdit = CreateWindow("EDIT", "EditWindow", WS_CHILD|WS_TABSTOP|ES_LEFT|ES_WANTRETURN, rect.left, rect.top, rect.right-rect.left, rect.bottom-rect.top, hParent, NULL, NULL, NULL);
+	if (NULL == s_hWndEdit)
+	{
+		s_hWndParent = NULL;
+		return FALSE;
+	}
 	s_lpfnEditProc = (WNDPROC)SetWindowLong(s_hWndEdit, GWL_WNDPROC, (uint32_t)(CN3UIEdit::EditWndProc));
 
 	// Set the edit control's text size to the maximum.
@@ -142,7 +147,7 @@ LRESULT APIENTRY CN3UIEdit::EditWndProc(HWND hWnd, uint16_t Message, WPARAM wPar
 			}
 			return 0;
 		}
-		(CallWindowProc(s_lpfnEditProc, hWnd, Message, wParam, lParam));
+		if (s_lpfnEditProc) (CallWindowProc(s_lpfnEditProc, hWnd, Message, wParam, lParam));
 		if(s_pFocusedEdit) CN3UIEdit::UpdateCaretPosFromEditCtrl();
 		return 0;
 		//break;
@@ -415,7 +420,8 @@ LRESULT APIENTRY CN3UIEdit::EditWndProc(HWND hWnd, uint16_t Message, WPARAM wPar
 
 
 
-	return (CallWindowProc(s_lpfnEditProc, hWnd, Message, wParam, lParam));
+	if (s_lpfnEditProc) return (CallWindowProc(s_lpfnEditProc, hWnd, Message, wParam, lParam));
+	return 0;
 }
 
 CN3UIEdit::CN3Caret CN3UIEdit::s_Caret;
@@ -544,6 +550,7 @@ void CN3UIEdit::SetCaretPos(UINT nPos)
 	if (nPos > m_iMaxStrLen) nPos = m_iMaxStrLen;	// 최대 길이보다 길경우 작게 세팅
 	m_nCaretPos = nPos;
 
+	if (NULL == m_pBuffOutRef) return;
 	const std::string& szBuff = m_pBuffOutRef->GetString();
 	__ASSERT(szBuff.empty() || -1 == szBuff.find('\n'), "multiline edit");	// 지금은 multiline은 지원하지 않는다.
 	SIZE size = {0,0};
@@ -686,6 +693,11 @@ bool CN3UIEdit::Load(HANDLE hFile)
 	DWORD dwNum;
 
 	ReadFile(hFile, &iSndFNLen, sizeof(iSndFNLen), &dwNum, NULL);		//	사운드 파일 문자열 길이
+	if (iSndFNLen < 0 || iSndFNLen > 4096)
+	{
+		CLogWriter::Write("UI: bad edit sound name length %d in %s", iSndFNLen, m_szFileName.c_str());
+		return false;
+	}
 	if (iSndFNLen>0)
 	{
 		std::vector<char> buffer(iSndFNLen+1, NULL);

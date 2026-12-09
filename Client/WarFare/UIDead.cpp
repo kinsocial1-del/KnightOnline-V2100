@@ -58,19 +58,24 @@ bool CUIDead::Load(HANDLE hFile)
 	_TBL_TABLE_UI*	pTblUI	= NULL;
 	pTblUI = CGameBase::file_Tbl_UI.Find(NATION_ELMORAD);
 
-	m_MsgBox.LoadFromFile(pTblUI->Co_MessageBox_us);
+	if (pTblUI)
+	{
+		m_MsgBox.LoadFromFile(pTblUI->Co_MessageBox_us);
 
-	RECT rt = m_MsgBox.GetRegion();
-	POINT pt;
-	pt.x = (CN3Base::s_CameraData.vp.Width - (rt.right - rt.left)) / 2;
-	pt.y = (CN3Base::s_CameraData.vp.Height - (rt.bottom - rt.top)) / 2;
-	m_MsgBox.SetPos(pt.x, pt.y);
+		RECT rt = m_MsgBox.GetRegion();
+		POINT pt;
+		pt.x = (CN3Base::s_CameraData.vp.Width - (rt.right - rt.left)) / 2;
+		pt.y = (CN3Base::s_CameraData.vp.Height - (rt.bottom - rt.top)) / 2;
+		m_MsgBox.SetPos(pt.x, pt.y);
+	}
 
 	return true;
 }
 
 bool CUIDead::ReceiveMessage(CN3UIBase *pSender, uint32_t dwMsg)
 {
+	if (NULL == CGameProcedure::s_pPlayer) return false;
+
 	if( dwMsg == UIMSG_STRING_LCLICK )
 	{
 		if(pSender == m_pTextAlive)
@@ -221,6 +226,7 @@ void CUIDead::CallBackProc(int iID, uint32_t dwFlag)
 
 void CUIDead::MsgSend_Revival(uint8_t byType)
 {
+	if (NULL == CGameProcedure::s_pPlayer) return;
 	if(m_bProcessing) return;
 
 	if(CGameProcedure::s_pPlayer->m_iSendRegeneration >= 2) return; 
@@ -241,6 +247,8 @@ void CUIDead::MsgSend_Revival(uint8_t byType)
 void CUIDead::MsgRecv_Revival(Packet& pkt)
 {
 	m_bProcessing = false;
+
+	if (NULL == CGameProcedure::s_pProcMain || NULL == CGameProcedure::s_pPlayer) return;
 
 	__Vector3 vPosPlayer;
 	vPosPlayer.x = (pkt.read<uint16_t>())/10.0f;
@@ -263,10 +271,13 @@ void CUIDead::MsgRecv_Revival(Packet& pkt)
 	CLogWriter::Write("Receive Regeneration");
 
 	int iID = CGameProcedure::s_pPlayer->IDNumber();
-	if(CGameProcedure::s_pPlayer->Nation()==NATION_KARUS) 
-		CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_REGEN_KARUS, iID, -1);
-	else if(CGameProcedure::s_pPlayer->Nation()==NATION_ELMORAD) 
-		CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_REGEN_ELMORAD, iID, -1);
+	if (CGameProcedure::s_pFX)
+	{
+		if(CGameProcedure::s_pPlayer->Nation()==NATION_KARUS) 
+			CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_REGEN_KARUS, iID, -1);
+		else if(CGameProcedure::s_pPlayer->Nation()==NATION_ELMORAD) 
+			CGameProcedure::s_pFX->TriggerBundle(iID, -1, FXID_REGEN_ELMORAD, iID, -1);
+	}
 
 	SetVisible(false);
 }

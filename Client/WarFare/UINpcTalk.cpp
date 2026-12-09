@@ -33,6 +33,8 @@ bool CUINpcTalk::Load(HANDLE hFile)
 
 bool CUINpcTalk::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == pSender) return false;
+
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
 		if(pSender->m_szID == "btn_0")

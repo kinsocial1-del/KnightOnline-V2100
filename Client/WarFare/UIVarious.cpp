@@ -42,8 +42,8 @@ CUIState::CUIState()
 	m_pText_HP = NULL;
 	m_pText_MP = NULL;
 	m_pText_Exp = NULL;
-	m_pText_AP = NULL;	// °ø°Ý = NULL·Â
-	m_pText_GP = NULL;			// ¹æ¾î = NULL·Â
+	m_pText_AP = NULL;	// ï¿½ï¿½ï¿½ï¿½ = NULLï¿½ï¿½
+	m_pText_GP = NULL;			// ï¿½ï¿½ï¿½ = NULLï¿½ï¿½
 	m_pText_Weight = NULL;
 
 	
@@ -94,8 +94,8 @@ void CUIState::Release()
 	m_pText_HP = NULL;
 	m_pText_MP = NULL;
 	m_pText_Exp = NULL;
-	m_pText_AP = NULL;	// °ø°Ý = NULL·Â
-	m_pText_GP = NULL;			// ¹æ¾î = NULL·Â
+	m_pText_AP = NULL;	// ï¿½ï¿½ï¿½ï¿½ = NULLï¿½ï¿½
+	m_pText_GP = NULL;			// ï¿½ï¿½ï¿½ = NULLï¿½ï¿½
 	m_pText_Weight = NULL;
 
 	
@@ -176,7 +176,7 @@ bool CUIState::Load(HANDLE hFile)
 	return true;
 }
 
-void CUIState::UpdateBonusPointAndButtons(int iBonusPointRemain) // º¸³Ê½º Æ÷ÀÎÆ® Àû¿ëÀÌ °¡´ÉÇÑ°¡??
+void CUIState::UpdateBonusPointAndButtons(int iBonusPointRemain) // ï¿½ï¿½ï¿½Ê½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ°ï¿½??
 {
 	bool bEnable = false;
 	if(iBonusPointRemain > 0) bEnable = true;
@@ -184,7 +184,7 @@ void CUIState::UpdateBonusPointAndButtons(int iBonusPointRemain) // º¸³Ê½º Æ÷ÀÎÆ
 
 	if(m_pText_BonusPoint) m_pText_BonusPoint->SetStringAsInt(iBonusPointRemain);
 
-	if(m_pBtn_Strength)		m_pBtn_Strength->SetVisible(bEnable); // °æÇèÄ¡ Ã¼ÀÎÁö..
+	if(m_pBtn_Strength)		m_pBtn_Strength->SetVisible(bEnable); // ï¿½ï¿½ï¿½ï¿½Ä¡ Ã¼ï¿½ï¿½ï¿½ï¿½..
 	if(m_pBtn_Stamina)		m_pBtn_Stamina->SetVisible(bEnable);
 	if(m_pBtn_Dexterity)	m_pBtn_Dexterity->SetVisible(bEnable);
 	if(m_pBtn_Intelligence)	m_pBtn_Intelligence->SetVisible(bEnable);
@@ -203,14 +203,14 @@ void CUIState::UpdateLevel(int iVal)
 	m_pText_Level->SetStringAsInt(iVal);
 }
 
-void CUIState::UpdateRealmPoint(int iLoyalty, int iLoyaltyMonthly) // ±¹°¡ ±â¿©µµ´Â 10À» ³ª´©¾î¼­ Ç¥½Ã
+void CUIState::UpdateRealmPoint(int iLoyalty, int iLoyaltyMonthly) // ï¿½ï¿½ï¿½ï¿½ ï¿½â¿©ï¿½ï¿½ï¿½ï¿½ 10ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½î¼­ Ç¥ï¿½ï¿½
 {
 	if(NULL == m_pText_RealmPoint) return;
 
 	// Edited by @Demircivi while integrating monthly np system.
 	char szBuf[32];
 	sprintf(szBuf, "%d / %d", iLoyalty, iLoyaltyMonthly);
-	m_pText_RealmPoint->SetString(szBuf); // ±¹°¡ ±â¿©µµ´Â 10À» ³ª´©¾î¼­ Ç¥½Ã
+	m_pText_RealmPoint->SetString(szBuf); // ï¿½ï¿½ï¿½ï¿½ ï¿½â¿©ï¿½ï¿½ï¿½ï¿½ 10ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½î¼­ Ç¥ï¿½ï¿½
 }
 
 void CUIState::UpdateHP(int iVal, int iValMax)
@@ -485,7 +485,7 @@ bool CUIState::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
-		if(pSender == m_pBtn_Strength) // °æÇèÄ¡ Ã¼ÀÎÁö..
+		if(pSender == m_pBtn_Strength) // ï¿½ï¿½ï¿½ï¿½Ä¡ Ã¼ï¿½ï¿½ï¿½ï¿½..
 			this->MsgSendAblityPointChange(0x01, +1);
 		else if(pSender == m_pBtn_Stamina)
 			this->MsgSendAblityPointChange(0x02, +1);
@@ -506,7 +506,7 @@ void CUIState::MsgSendAblityPointChange(uint8_t byType, int16_t siValueDelta)
 	int iOffset = 0;
 	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_POINT_CHANGE);
 	CAPISocket::MP_AddByte(byBuff, iOffset, byType);
-	CAPISocket::MP_AddShort(byBuff, iOffset, siValueDelta); // 0x00 - Á¡Â÷ ´Ã¾î³ª°Ô²û.. 0x01 - Áï½Ã ¾÷µ¥ÀÌÆ®..
+	CAPISocket::MP_AddShort(byBuff, iOffset, siValueDelta); // 0x00 - ï¿½ï¿½ï¿½ï¿½ ï¿½Ã¾î³ªï¿½Ô²ï¿½.. 0x01 - ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 
 	CGameProcedure::s_pSocket->Send(byBuff, iOffset);
 }
@@ -579,11 +579,12 @@ void CUIKnights::Clear()
 	UpdatePageNumber(1);
 	UpdateMemberCount(0);
 
-	m_pText_Name->SetString("");
-	m_pText_Duty->SetString("");
-	m_pText_MemberCount->SetString("0");
+	if (m_pText_Name) m_pText_Name->SetString("");
+	if (m_pText_Duty) m_pText_Duty->SetString("");
+	if (m_pText_MemberCount) m_pText_MemberCount->SetString("0");
 
-	this->ChangeUIByDuty(CGameProcedure::s_pPlayer->m_InfoExt.eKnightsDuty);
+	if (CGameProcedure::s_pPlayer)
+		this->ChangeUIByDuty(CGameProcedure::s_pPlayer->m_InfoExt.eKnightsDuty);
 }
 
 void CUIKnights::SetVisible(bool bVisible)
@@ -626,9 +627,9 @@ bool CUIKnights::Load(HANDLE hFile)
 #pragma region Configuration
 	UpdatePageNumber(1);
 
-	m_pList_CharGrades->SetState(UI_STATE_LIST_DISABLE);
-	m_pList_CharLevels->SetState(UI_STATE_LIST_DISABLE);
-	m_pList_CharJobs->SetState(UI_STATE_LIST_DISABLE);
+	if (m_pList_CharGrades) m_pList_CharGrades->SetState(UI_STATE_LIST_DISABLE);
+	if (m_pList_CharLevels) m_pList_CharLevels->SetState(UI_STATE_LIST_DISABLE);
+	if (m_pList_CharJobs) m_pList_CharJobs->SetState(UI_STATE_LIST_DISABLE);
 #pragma endregion
 	return true;
 }
@@ -642,14 +643,14 @@ void CUIKnights::UpdatePageNumber(int nNewPageNr) // @Demircivi: default value f
 
 	char tmp[4];
 	sprintf(tmp, "%d", m_iPageCur);
-	m_pText_Page->SetString(tmp);
+	if (m_pText_Page) m_pText_Page->SetString(tmp);
 }
 
 void CUIKnights::UpdateMemberCount(int nMemberCount)
 {
 	char tmp[4];
 	sprintf(tmp, "%d", nMemberCount); // TODO: @Demircivi: it should be %d/%d, second %d is clan max member count.
-	m_pText_MemberCount->SetString(tmp);
+	if (m_pText_MemberCount) m_pText_MemberCount->SetString(tmp);
 }
 #pragma endregion
 
@@ -714,6 +715,9 @@ void CUIKnights::RefreshButtonHandler(bool blBypassTime)
 
 void CUIKnights::WhisperButtonHandler()
 {
+	if (m_pList_CharIDs == NULL)
+		return;
+
 	int index = m_pList_CharIDs->GetCurSel();
 
 	if (index == -1)
@@ -742,6 +746,9 @@ void CUIKnights::RemoveButtonHandler() // TODO: @Demircivi, maybe add confirmati
 
 	m_fTimeLimit_Remove = 0.0f;
 
+	if (m_pList_CharIDs == NULL)
+		return;
+
 	int index = m_pList_CharIDs->GetCurSel();
 	if (index == -1)
 		return;
@@ -758,6 +765,9 @@ void CUIKnights::AppointButtonHandler()
 
 	m_fTimeLimit_Appoint = 0.0f;
 
+	if (m_pList_CharIDs == NULL)
+		return;
+
 	int index = m_pList_CharIDs->GetCurSel();
 	if (index == -1)
 		return;
@@ -771,14 +781,18 @@ void CUIKnights::AppointButtonHandler()
 #pragma region List Actions
 void CUIKnights::ClearLists()
 {
-	m_pList_CharGrades->ResetContent();
-	m_pList_CharIDs->ResetContent();
-	m_pList_CharLevels->ResetContent();
-	m_pList_CharJobs->ResetContent();
+	if (m_pList_CharGrades) m_pList_CharGrades->ResetContent();
+	if (m_pList_CharIDs) m_pList_CharIDs->ResetContent();
+	if (m_pList_CharLevels) m_pList_CharLevels->ResetContent();
+	if (m_pList_CharJobs) m_pList_CharJobs->ResetContent();
 }
 
 void CUIKnights::RefreshList()
 {
+	if (m_pList_CharGrades == NULL || m_pList_CharIDs == NULL
+		|| m_pList_CharLevels == NULL || m_pList_CharJobs == NULL)
+		return;
+
 	ClearLists();
 
 	it_KMI it = m_MemberList.begin();
@@ -863,7 +877,8 @@ void CUIKnights::MemberListSort()
 
 		if (kmi.eDuty == KNIGHTS_DUTY_VICECHIEF)
 		{
-			ViceChief[iViceChiefCount] = kmi;
+			if (iViceChiefCount < 3)
+				ViceChief[iViceChiefCount] = kmi;
 			it = m_MemberList.erase(it);
 			iViceChiefCount++;
 			continue;
@@ -901,13 +916,16 @@ bool CUIKnights::MsgRecv_MemberInfo(Packet& pkt)
 	pkt.read<int16_t>(); // @Demircivi: packet sizes, which are unused.
 
 	int iMemberCount = pkt.read<int16_t>();
+	if (iMemberCount < 0 || iMemberCount > 100)
+		return false;
 
 	UpdateMemberCount(iMemberCount);
 
 	for (int i = 0; i < iMemberCount; i++)
 	{
 		int iNameLength = pkt.read<int16_t>();
-		__ASSERT(iNameLength > 0, "iNameLength was below 0!");
+		if (iNameLength <= 0 || iNameLength > 20)
+			return false;
 
 		__KnightsMemberInfo KMI;
 
@@ -923,7 +941,7 @@ bool CUIKnights::MsgRecv_MemberInfo(Packet& pkt)
 
 	UpdatePageNumber(1);
 
-	this->MemberListUpdate(); // List ¿¡ ´Ù ³Ö¾úÀ¸¸é UI Update!!
+	this->MemberListUpdate(); // List ï¿½ï¿½ ï¿½ï¿½ ï¿½Ö¾ï¿½ï¿½ï¿½ï¿½ï¿½ UI Update!!
 	
 	return true;
 }
@@ -970,8 +988,11 @@ void CUIKnights::UpdateKnightsRank(int iVal)
 	// TODO: @Demircivi.
 }
 
-void CUIKnights::ChangeUIByDuty(e_KnightsDuty eDuty) // ±ÇÇÑ¿¡ µû¶ó UI º¯°æ..
+void CUIKnights::ChangeUIByDuty(e_KnightsDuty eDuty) // ï¿½ï¿½ï¿½Ñ¿ï¿½ ï¿½ï¿½ï¿½ï¿½ UI ï¿½ï¿½ï¿½ï¿½..
 {
+	if (m_pBtn_Admit == NULL || m_pBtn_Appoint == NULL || m_pBtn_Remove == NULL)
+		return;
+
 	if (KNIGHTS_DUTY_CHIEF == eDuty)
 	{
 		m_pBtn_Admit->SetVisible(true);
@@ -1026,7 +1047,7 @@ CUIFriends::CUIFriends()
 
 CUIFriends::~CUIFriends()
 {
-	this->SaveListToTextFile(""); // ¸ù¶¥ ÀúÀå..
+	this->SaveListToTextFile(""); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 }
 
 bool CUIFriends::Load(HANDLE hFile)
@@ -1045,12 +1066,12 @@ bool CUIFriends::Load(HANDLE hFile)
 	m_pBtn_Add			= (CN3UIButton*)this->GetChildByID("Btn_Add");		__ASSERT(m_pBtn_Add, "NULL UI Component!!");
 	m_pBtn_Delete		= (CN3UIButton*)this->GetChildByID("Btn_Delete");	__ASSERT(m_pBtn_Delete, "NULL UI Component!!");
 
-	std::string szFN = CGameProcedure::s_szAccount + "_" + CGameProcedure::s_szServer + ".txt"; // ÆÄÀÏÀÌ¸§Àº °èÁ¤_¼­¹ö.txt ·Î ÇÑ´Ù.
+	std::string szFN = CGameProcedure::s_szAccount + "_" + CGameProcedure::s_szServer + ".txt"; // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½ï¿½.txt ï¿½ï¿½ ï¿½Ñ´ï¿½.
 	FILE* pFile = fopen(szFN.c_str(), "r");
 	if (pFile)
 	{
 		char szLine[256] = "";
-		char* pszResult = fgets(szLine, 256, pFile); // ÁÙÀ» ÀÐ°í..
+		char* pszResult = fgets(szLine, 256, pFile); // ï¿½ï¿½ï¿½ï¿½ ï¿½Ð°ï¿½..
 		while(pszResult)
 		{
 			int iLen = lstrlen(szLine);
@@ -1065,7 +1086,7 @@ bool CUIFriends::Load(HANDLE hFile)
 				if(!szTmp.empty())
 					this->MemberAdd(szTmp, -1, false, false);
 			}
-			pszResult = fgets(szLine, 256, pFile); // Ã¹Â° ÁÙÀ» ÀÐ°í..
+			pszResult = fgets(szLine, 256, pFile); // Ã¹Â° ï¿½ï¿½ï¿½ï¿½ ï¿½Ð°ï¿½..
 		}
 		fclose(pFile);
 
@@ -1075,12 +1096,12 @@ bool CUIFriends::Load(HANDLE hFile)
 	return true;
 }
 
-void CUIFriends::SaveListToTextFile(const std::string& szID) // ¹®ÀÚ¿­ÀÌ ÀÖÀ¸¸é Ãß°¡ÇÏ°í.. ¾øÀ¸¸é ¸ù¶¥ ÀúÀå..
+void CUIFriends::SaveListToTextFile(const std::string& szID) // ï¿½ï¿½ï¿½Ú¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ß°ï¿½ï¿½Ï°ï¿½.. ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 {
 	// TEMP: to avoid the "_.txt" file in the data directory
 	return;
 
-	std::string szFN = CGameProcedure::s_szAccount + "_" + CGameProcedure::s_szServer + ".txt"; // ÆÄÀÏÀÌ¸§Àº °èÁ¤_¼­¹ö.txt ·Î ÇÑ´Ù.
+	std::string szFN = CGameProcedure::s_szAccount + "_" + CGameProcedure::s_szServer + ".txt"; // ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½_ï¿½ï¿½ï¿½ï¿½.txt ï¿½ï¿½ ï¿½Ñ´ï¿½.
 	char szFlags[4] = "w";
 	if(!szID.empty()) lstrcpy(szFlags, "a");
 	FILE* pFile = fopen(szFN.c_str(), szFlags);
@@ -1136,61 +1157,65 @@ bool CUIFriends::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 				if(m_iPageCur >= iPageMax) m_iPageCur = iPageMax - 1;
 			}
 			
-			if(iPagePrev != m_iPageCur) // ÆäÀÌÁö°¡ º¯°æµÉ¶§ 
+			if(iPagePrev != m_iPageCur) // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½É¶ï¿½ 
 			{
 				this->UpdateList();
 				this->MsgSend_MemberInfo(false);
 			}
 		}
-		else if(pSender == m_pBtn_Refresh) // »õ È­¸éÀ¸·Î °»½Å...
+		else if(pSender == m_pBtn_Refresh) // ï¿½ï¿½ È­ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½...
 		{
 			this->MsgSend_MemberInfo(true);
 		}
-		else if(pSender == m_pBtn_Add) // Ãß°¡.
+		else if(pSender == m_pBtn_Add) // ï¿½ß°ï¿½.
 		{
 			CPlayerOther* pUPC = CGameProcedure::s_pOPMgr->UPCGetByID(CGameProcedure::s_pPlayer->m_iIDTarget, false);
 			if(pUPC)
 			{
-				if(this->MemberAdd(pUPC->IDString(), pUPC->IDNumber(), true, false)) // Ãß°¡ ¼º°øÀÌ¸é..
+				if(this->MemberAdd(pUPC->IDString(), pUPC->IDNumber(), true, false)) // ï¿½ß°ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½..
 				{
-					this->SaveListToTextFile(pUPC->IDString()); // ÆÄÀÏ¿¡ Ãß°¡ ÀúÀå..
+					this->SaveListToTextFile(pUPC->IDString()); // ï¿½ï¿½ï¿½Ï¿ï¿½ ï¿½ß°ï¿½ ï¿½ï¿½ï¿½ï¿½..
 					this->MsgSend_MemberInfo(pUPC->IDString());
 				}
 			}
 		}
-		else if(pSender == m_pBtn_Delete) // ¸â¹ö »èÁ¦
+		else if(pSender == m_pBtn_Delete) // ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½
 		{
 			if(m_pList_Friends)
 			{
 				int iSel = m_pList_Friends->GetCurSel();
+				if (iSel < 0) return false;
 				std::string szID;
 				m_pList_Friends->GetString(iSel, szID);
 
 				if(this->MemberDelete(szID))
-					this->UpdateList(); // ¸®½ºÆ® ¾÷µ¥ÀÌÆ®..
+					this->UpdateList(); // ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 			}
 		}
-		else if(pSender == m_pBtn_Whisper) // ±Ó¼Ó¸»
+		else if(pSender == m_pBtn_Whisper) // ï¿½Ó¼Ó¸ï¿½
 		{
 			if(m_pList_Friends)
 			{
 				int iSel = m_pList_Friends->GetCurSel();
+				if (iSel < 0) return false;
 				std::string szID;
 				m_pList_Friends->GetString(iSel, szID);
 				pProcMain->MsgSend_ChatSelectTarget(szID);
 			}
 		}
-		else if(pSender == m_pBtn_Party) // ÆÄÆ¼ ½ÅÃ»
+		else if(pSender == m_pBtn_Party) // ï¿½ï¿½Æ¼ ï¿½ï¿½Ã»
 		{
+			if (m_pList_Friends == NULL) return false;
 			int iSel = m_pList_Friends->GetCurSel();
+			if (iSel < 0) return false;
 			std::string szID;
 			m_pList_Friends->GetString(iSel, szID);
 			it_FI it = m_MapFriends.find(szID);
 			if(it != m_MapFriends.end())
 			{
 				std::string szMsg;
-				if (pProcMain->MsgSend_PartyOrForceCreate(0, szID)) ::_LoadStringFromResource(IDS_PARTY_INVITE, szMsg); // ÆÄÆ¼
-				else  ::_LoadStringFromResource(IDS_PARTY_INVITE_FAILED, szMsg); // ÆÄÆ¼ ÃÊ´ë ½ÇÆÐ
+				if (pProcMain->MsgSend_PartyOrForceCreate(0, szID)) ::_LoadStringFromResource(IDS_PARTY_INVITE, szMsg); // ï¿½ï¿½Æ¼
+				else  ::_LoadStringFromResource(IDS_PARTY_INVITE_FAILED, szMsg); // ï¿½ï¿½Æ¼ ï¿½Ê´ï¿½ ï¿½ï¿½ï¿½ï¿½
 				pProcMain->MsgOutput(it->second.szName + szMsg, 0xffffff00);
 			}
 		}
@@ -1244,7 +1269,7 @@ void CUIFriends::UpdateList()
 	size_t iSkip = m_iPageCur * iLinePerPage;
 	if(iSkip >= m_MapFriends.size()) return;
 
-	if(m_pText_Page) m_pText_Page->SetStringAsInt(m_iPageCur+1); // ÆäÀÌÁö Ç¥½Ã..
+	if(m_pText_Page) m_pText_Page->SetStringAsInt(m_iPageCur+1); // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ Ç¥ï¿½ï¿½..
 
 	auto it = m_MapFriends.begin();
 	std::advance(it, iSkip);
@@ -1265,7 +1290,7 @@ void CUIFriends::UpdateList()
 		m_pList_Friends->SetFontColor(iIndex, crStatus);		
 	}
 
-	m_pList_Friends->SetCurSel(iSelPrev); // ÀüÀÇ ¼±ÅÃÀ¸·Î µ¹¸®±â..	
+	m_pList_Friends->SetCurSel(iSelPrev); // ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..	
 }
 
 void CUIFriends::MsgSend_MemberInfo(bool bDisableInterval)
@@ -1285,7 +1310,7 @@ void CUIFriends::MsgSend_MemberInfo(bool bDisableInterval)
 	int iOffset = 0;
 	std::vector<uint8_t> buffers(iFC * 32, 0);
 
-	CAPISocket::MP_AddByte(&(buffers[0]), iOffset, WIZ_FRIEND_PROCESS); // Ä£±¸ Á¤º¸.. Send s1(ÀÌ¸§±æÀÌ), str1(À¯ÀúÀÌ¸§) | Receive s1(ÀÌ¸§±æÀÌ), str1(À¯ÀúÀÌ¸§), s1(ID), b2(Á¢¼Ó, ÆÄÆ¼)
+	CAPISocket::MP_AddByte(&(buffers[0]), iOffset, WIZ_FRIEND_PROCESS); // Ä£ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.. Send s1(ï¿½Ì¸ï¿½ï¿½ï¿½ï¿½ï¿½), str1(ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½) | Receive s1(ï¿½Ì¸ï¿½ï¿½ï¿½ï¿½ï¿½), str1(ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½), s1(ID), b2(ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½Æ¼)
 	CAPISocket::MP_AddShort(&(buffers[0]), iOffset, iFC);
 	for(int i = 0; i < iFC; i++)
 	{
@@ -1306,7 +1331,7 @@ void CUIFriends::MsgSend_MemberInfo(const std::string& szID)
 	int iOffset = 0;
 	uint8_t byBuff[32];
 
-	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_FRIEND_PROCESS); // Ä£±¸ Á¤º¸.. Send s1(ÀÌ¸§±æÀÌ), str1(À¯ÀúÀÌ¸§) | Receive s1(ÀÌ¸§±æÀÌ), str1(À¯ÀúÀÌ¸§), s1(ID), b2(Á¢¼Ó, ÆÄÆ¼)
+	CAPISocket::MP_AddByte(byBuff, iOffset, WIZ_FRIEND_PROCESS); // Ä£ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.. Send s1(ï¿½Ì¸ï¿½ï¿½ï¿½ï¿½ï¿½), str1(ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½) | Receive s1(ï¿½Ì¸ï¿½ï¿½ï¿½ï¿½ï¿½), str1(ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½), s1(ID), b2(ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½Æ¼)
 	CAPISocket::MP_AddShort(byBuff, iOffset, iFC);
 
 	CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)szID.size());
@@ -1325,7 +1350,7 @@ void CUIFriends::MsgRecv_MemberInfo(Packet& pkt)
 	int iFC = pkt.read<int16_t>(); 
 	for(int i = 0; i < iFC; i++)
 	{
-		iLen = pkt.read<int16_t>(); // Ä£±¸ Á¤º¸.. Send s1(ÀÌ¸§±æÀÌ), str1(À¯ÀúÀÌ¸§) | Receive s1(ÀÌ¸§±æÀÌ), str1(À¯ÀúÀÌ¸§), s1(ID), b2(Á¢¼Ó, ÆÄÆ¼)
+		iLen = pkt.read<int16_t>(); // Ä£ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½.. Send s1(ï¿½Ì¸ï¿½ï¿½ï¿½ï¿½ï¿½), str1(ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½) | Receive s1(ï¿½Ì¸ï¿½ï¿½ï¿½ï¿½ï¿½), str1(ï¿½ï¿½ï¿½ï¿½ï¿½Ì¸ï¿½), s1(ID), b2(ï¿½ï¿½ï¿½ï¿½, ï¿½ï¿½Æ¼)
 		pkt.readString(szID, iLen);
 		iID = pkt.read<int16_t>(); 
 		bStatus = pkt.read<uint8_t>();
@@ -1375,9 +1400,9 @@ CUIVarious::CUIVarious()
 	m_pPageQuest = NULL;
 	m_pPageFriends = NULL;
 
-	m_bOpenningNow = false; // ¿­¸®°í ÀÖ´Ù..
-	m_bClosingNow = false;	// ´ÝÈ÷°í ÀÖ´Ù..
-	m_fMoveDelta = 0; // ºÎµå·´°Ô ¿­¸®°í ´ÝÈ÷°Ô ¸¸µé±â À§ÇØ¼­ ÇöÀçÀ§Ä¡ °è»ê¿¡ ºÎµ¿¼Ò¼öÁ¡À» ¾´´Ù..
+	m_bOpenningNow = false; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
+	m_bClosingNow = false;	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
+	m_fMoveDelta = 0; // ï¿½Îµå·´ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¡ ï¿½ï¿½ê¿¡ ï¿½Îµï¿½ï¿½Ò¼ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 }
 
 CUIVarious::~CUIVarious()
@@ -1399,9 +1424,9 @@ void CUIVarious::Release()
 	m_pPageQuest = NULL;
 	m_pPageFriends = NULL;
 
-	m_bOpenningNow = false; // ¿­¸®°í ÀÖ´Ù..
-	m_bClosingNow = false;	// ´ÝÈ÷°í ÀÖ´Ù..
-	m_fMoveDelta = 0; // ºÎµå·´°Ô ¿­¸®°í ´ÝÈ÷°Ô ¸¸µé±â À§ÇØ¼­ ÇöÀçÀ§Ä¡ °è»ê¿¡ ºÎµ¿¼Ò¼öÁ¡À» ¾´´Ù..
+	m_bOpenningNow = false; // ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
+	m_bClosingNow = false;	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ö´ï¿½..
+	m_fMoveDelta = 0; // ï¿½Îµå·´ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø¼ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ä¡ ï¿½ï¿½ê¿¡ ï¿½Îµï¿½ï¿½Ò¼ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 }
 
 bool CUIVarious::Load(HANDLE hFile)
@@ -1414,7 +1439,7 @@ bool CUIVarious::Load(HANDLE hFile)
 	m_pBtn_Friends = (CN3UIButton*)(this->GetChildByID("Btn_Friends"));		__ASSERT(m_pBtn_Friends, "NULL UI Component!!");
 	m_pBtn_Close =	(CN3UIButton*)(this->GetChildByID("Btn_Close"));		__ASSERT(m_pBtn_Close, "NULL UI Component!!");
 
-	// ¾ÆÁ÷ UI °¡ ¾ÈµÇ¾î ÀÖÀ¸´Ï ¸·ÀÚ..
+	// ï¿½ï¿½ï¿½ï¿½ UI ï¿½ï¿½ ï¿½ÈµÇ¾ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 	if(m_pBtn_Quest) m_pBtn_Quest->SetState(UI_STATE_BUTTON_DISABLE);
 	if(m_pBtn_Friends) m_pBtn_Friends->SetState(UI_STATE_BUTTON_DISABLE);
 
@@ -1445,10 +1470,10 @@ bool CUIVarious::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
 	if (dwMsg == UIMSG_BUTTON_CLICK)					
 	{
-		if(pSender == m_pBtn_Close)			this->Close(); // ´Ý´Â´Ù..
+		if(pSender == m_pBtn_Close)			this->Close(); // ï¿½Ý´Â´ï¿½..
 		else if(pSender == m_pBtn_State)	this->UpdatePageButtons(m_pBtn_State);
-		else if(pSender == m_pBtn_Quest)	this->UpdatePageButtons(m_pBtn_Quest);		// Äù½ºÆ®...
-		else if(pSender == m_pBtn_Knights)	this->UpdatePageButtons(m_pBtn_Knights);	// ±â»ç´Ü... Àá½Ã ¸·ÀÚ..
+		else if(pSender == m_pBtn_Quest)	this->UpdatePageButtons(m_pBtn_Quest);		// ï¿½ï¿½ï¿½ï¿½Æ®...
+		else if(pSender == m_pBtn_Knights)	this->UpdatePageButtons(m_pBtn_Knights);	// ï¿½ï¿½ï¿½ï¿½... ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½..
 		else if(pSender == m_pBtn_Friends)	this->UpdatePageButtons(m_pBtn_Friends);
 	}
 
@@ -1481,12 +1506,12 @@ void CUIVarious::UpdatePageButtons(CN3UIButton* pButtonToActive)
 	}
 
 	if(pButtonToActive == m_pBtn_Friends && m_pPageFriends)
-		m_pPageFriends->MsgSend_MemberInfo(false); // ÀÌ·¯¸é Ä£±¸¸®½ºÆ®¸¦ ¾÷µ¥ÀÌÆ®ÇÑ´Ù..
+		m_pPageFriends->MsgSend_MemberInfo(false); // ï¿½Ì·ï¿½ï¿½ï¿½ Ä£ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®ï¿½Ñ´ï¿½..
 }
 
 void CUIVarious::Open()
 {
-	// ½º¸£¸¤ ¿­¸°´Ù!!
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½!!
 	this->SetVisible(true);
 	RECT rc = this->GetRegion();
 	this->SetPos(-(rc.right - rc.left), 80);
@@ -1494,26 +1519,26 @@ void CUIVarious::Open()
 	m_bOpenningNow = true;
 	m_bClosingNow = false;
 
-	// ±â»ç´Ü ¸®½ºÆ®°¡ ¾øÀ¸¸é ¿äÃ»ÇØ¼­ ¹Þ´Â´Ù.
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ®ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½Ã»ï¿½Ø¼ï¿½ ï¿½Þ´Â´ï¿½.
 //	__InfoPlayerMySelf*	pInfoExt = &(CGameBase::s_pPlayer->m_InfoExt);
 //	if(m_pPageKnights->NeedMemberListRequest() && pInfoExt->iKnightsID > 0)
 //	{
 //		m_pPageKnights->MsgSend_MemberInfoOnline(0);
 //	}
-//	// ±â»ç´ÜÀåÀÌ°Å³ª °£ºÎ±ÞÀÌ¸é...UI °¡ ´Þ¶ó¾ß ÇÑ´Ù..
-//	m_pPageKnights->ChangeUIByDuty(pInfoExt->eKnightsDuty); // ±ÇÇÑ¿¡ µû¶ó UI º¯°æ..
+//	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Ì°Å³ï¿½ ï¿½ï¿½ï¿½Î±ï¿½ï¿½Ì¸ï¿½...UI ï¿½ï¿½ ï¿½Þ¶ï¿½ï¿½ ï¿½Ñ´ï¿½..
+//	m_pPageKnights->ChangeUIByDuty(pInfoExt->eKnightsDuty); // ï¿½ï¿½ï¿½Ñ¿ï¿½ ï¿½ï¿½ï¿½ï¿½ UI ï¿½ï¿½ï¿½ï¿½..
 }
 
 void CUIVarious::Close()
 {
-	// ½º¸£¸¤ ´ÝÈù´Ù..!!
-//	SetVisible(false); // ´Ù ´ÝÈ÷°í ³ª¼­ ÇØÁØ´Ù..
+	// ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..!!
+//	SetVisible(false); // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½Ø´ï¿½..
 	this->SetPos(0, 80);
 	m_fMoveDelta = 0;
 	m_bOpenningNow = false;
 	m_bClosingNow = true;
 
-	if(m_pSnd_CloseUI) m_pSnd_CloseUI->Play(); // ´Ý´Â ¼Ò¸®..
+	if(m_pSnd_CloseUI) m_pSnd_CloseUI->Play(); // ï¿½Ý´ï¿½ ï¿½Ò¸ï¿½..
 }
 
 void CUIVarious::Tick()
@@ -1526,7 +1551,7 @@ void CUIVarious::Tick()
 		m_pPageKnights->m_fTimeLimit_Remove += CN3Base::s_fSecPerFrm;
 	}
 
-	if(m_bOpenningNow) // ¿À¸¥ÂÊ¿¡¼­ ¿ÞÂÊÀ¸·Î ½º¸£¸¤...¿­·Á¾ß ÇÑ´Ù¸é..
+	if(m_bOpenningNow) // ï¿½ï¿½ï¿½ï¿½ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½...ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ´Ù¸ï¿½..
 	{
 		POINT ptCur = this->GetPos();
 		RECT rc = this->GetRegion();
@@ -1539,7 +1564,7 @@ void CUIVarious::Tick()
 
 		int iXLimit = 0;
 		ptCur.x = (int)(m_fMoveDelta - fWidth);
-		if(ptCur.x >= iXLimit) // ´Ù¿­·È´Ù!!
+		if(ptCur.x >= iXLimit) // ï¿½Ù¿ï¿½ï¿½È´ï¿½!!
 		{
 			ptCur.x = iXLimit;
 			m_bOpenningNow = false;
@@ -1547,7 +1572,7 @@ void CUIVarious::Tick()
 
 		this->SetPos(ptCur.x, ptCur.y);
 	}
-	else if(m_bClosingNow) // ¿À¸¥ÂÊ¿¡¼­ ¿ÞÂÊÀ¸·Î ½º¸£¸¤...¿­·Á¾ß ÇÑ´Ù¸é..
+	else if(m_bClosingNow) // ï¿½ï¿½ï¿½ï¿½ï¿½Ê¿ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½...ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Ñ´Ù¸ï¿½..
 	{
 		POINT ptCur = this->GetPos();
 		RECT rc = this->GetRegion();
@@ -1560,12 +1585,12 @@ void CUIVarious::Tick()
 
 		int iXLimit = (int)-fWidth;
 		ptCur.x = (int)-m_fMoveDelta;
-		if(ptCur.x <= iXLimit) // ´Ù ´ÝÇû´Ù..!!
+		if(ptCur.x <= iXLimit) // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½..!!
 		{
 			ptCur.x = iXLimit;
 			m_bClosingNow = false;
 
-			this->SetVisibleWithNoSound(false, false, true); // ´Ù ´ÝÇûÀ¸´Ï ´«¿¡¼­ ¾Èº¸ÀÌ°Ô ÇÑ´Ù.
+			this->SetVisibleWithNoSound(false, false, true); // ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½Èºï¿½ï¿½Ì°ï¿½ ï¿½Ñ´ï¿½.
 			CGameProcedure::s_pUIMgr->ReFocusUI();//this_ui
 		}
 
@@ -1577,17 +1602,17 @@ void CUIVarious::Tick()
 
 void CUIVarious::UpdateAllStates(const __InfoPlayerBase* pInfoBase, const __InfoPlayerMySelf* pInfoExt)
 {
-	if(NULL == pInfoBase || NULL == pInfoExt) return;
+	if(NULL == pInfoBase || NULL == pInfoExt || NULL == m_pPageState) return;
 	
 	std::string szVal;
 	
-	if(m_pPageState->m_pText_Class) // Á÷¾÷
+	if(m_pPageState->m_pText_Class) // ï¿½ï¿½ï¿½ï¿½
 	{
 		CGameProcedure::GetTextByClass(pInfoBase->eClass, szVal);
 		m_pPageState->m_pText_Class->SetString(szVal);
 	}
 
-	// Á¾Á·
+	// ï¿½ï¿½ï¿½ï¿½
 	if(m_pPageState->m_pText_Race) 
 	{
 		CGameProcedure::GetTextByRace(pInfoBase->eRace, szVal);
@@ -1617,7 +1642,7 @@ void CUIVarious::UpdateAllStates(const __InfoPlayerBase* pInfoBase, const __Info
 	
 	m_pPageState->UpdateAttackPoint(pInfoExt->iAttack, pInfoExt->iAttack_Delta);
 	m_pPageState->UpdateGuardPoint(pInfoExt->iGuard, pInfoExt->iGuard_Delta);
-	m_pPageState->UpdateBonusPointAndButtons(pInfoExt->iBonusPointRemain);  // º¸³Ê½º Æ÷ÀÎÆ® Àû¿ëÀÌ °¡´ÉÇÑ°¡??
+	m_pPageState->UpdateBonusPointAndButtons(pInfoExt->iBonusPointRemain);  // ï¿½ï¿½ï¿½Ê½ï¿½ ï¿½ï¿½ï¿½ï¿½Æ® ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½Ñ°ï¿½??
 	
 	m_pPageState->UpdateStrength(pInfoExt->iStrength, pInfoExt->iStrength_Delta);
 	m_pPageState->UpdateStamina(pInfoExt->iStamina, pInfoExt->iStamina_Delta);
@@ -1632,10 +1657,10 @@ void CUIVarious::UpdateAllStates(const __InfoPlayerBase* pInfoBase, const __Info
 	m_pPageState->UpdateRegistLight(pInfoExt->iRegistLight, pInfoExt->iRegistLight_Delta);
 	m_pPageState->UpdateRegistPoison(pInfoExt->iRegistPoison, pInfoExt->iRegistPoison_Delta);
 
-	// ±â»ç´Ü °ü·Ã Á¤º¸ ¾÷µ¥ÀÌÆ®...
-	m_pPageState->UpdateRealmPoint(pInfoExt->iRealmPoint, pInfoExt->iRealmPointMonthly); // Edited by @Demircivi while integrating monthly np system.  // ±¹°¡ ±â¿©µµ´Â 10À» ³ª´©¾î¼­ Ç¥½Ã
+	// ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®...
+	m_pPageState->UpdateRealmPoint(pInfoExt->iRealmPoint, pInfoExt->iRealmPointMonthly); // Edited by @Demircivi while integrating monthly np system.  // ï¿½ï¿½ï¿½ï¿½ ï¿½â¿©ï¿½ï¿½ï¿½ï¿½ 10ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½î¼­ Ç¥ï¿½ï¿½
 
-	// Ä³¸¯ÅÍ ´É·ÂÄ¡ Æ÷ÀÎÆ® ÀÌ¹ÌÁö ¾÷µ¥ÀÌÆ®..
+	// Ä³ï¿½ï¿½ï¿½ï¿½ ï¿½É·ï¿½Ä¡ ï¿½ï¿½ï¿½ï¿½Æ® ï¿½Ì¹ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ï¿½ï¿½Æ®..
 	if (m_pPageState->m_pImg_Str) m_pPageState->m_pImg_Str->SetVisible(false);
 	if (m_pPageState->m_pImg_Sta) m_pPageState->m_pImg_Sta->SetVisible(false);
 	if (m_pPageState->m_pImg_Dex) m_pPageState->m_pImg_Dex->SetVisible(false);

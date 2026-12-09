@@ -88,6 +88,11 @@ void CUIClassChange::Open(int iCode)
 
 	SetVisible(true);
 
+	if (NULL == CGameBase::s_pPlayer) return;
+	if (!m_pBtn_Ok || !m_pBtn_Cancel || !m_pBtn_Class0 || !m_pBtn_Class1
+		|| !m_pText_Warning || !m_pText_Info0 || !m_pText_Info1 || !m_pText_Message)
+		return;
+
 	__InfoPlayerBase*	pInfoBase = &(CGameBase::s_pPlayer->m_InfoBase);
 	__InfoPlayerMySelf*	pInfoExt = &(CGameBase::s_pPlayer->m_InfoExt);
 
@@ -176,6 +181,8 @@ void CUIClassChange::Open(int iCode)
 
 bool CUIClassChange::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 {
+	if (NULL == CGameBase::s_pPlayer) return false;
+
 	__InfoPlayerBase*	pInfoBase = &(CGameBase::s_pPlayer->m_InfoBase);
 	__InfoPlayerMySelf*	pInfoExt = &(CGameBase::s_pPlayer->m_InfoExt);
 
@@ -222,7 +229,8 @@ bool CUIClassChange::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 					break;
 			}
 
-			CGameProcedure::s_pProcMain->m_pUIVar->UpdateAllStates(pInfoBase, pInfoExt); 
+			if (CGameProcedure::s_pProcMain && CGameProcedure::s_pProcMain->m_pUIVar)
+				CGameProcedure::s_pProcMain->m_pUIVar->UpdateAllStates(pInfoBase, pInfoExt); 
 
 			uint8_t byBuff[4];
 			int iOffset = 0;
@@ -230,8 +238,13 @@ bool CUIClassChange::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			CAPISocket::MP_AddByte(byBuff, iOffset, N3_SP_CLASS_CHANGE_REQ);
 			CAPISocket::MP_AddShort(byBuff, iOffset, (int16_t)pInfoBase->eClass);
 			CGameProcedure::s_pSocket->Send(byBuff, iOffset);
-			CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->InitIconUpdate();
-			CGameProcedure::s_pProcMain->m_pUIHotKeyDlg->ClassChangeHotkeyFlush();
+			if (CGameProcedure::s_pProcMain)
+			{
+				if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg)
+					CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->InitIconUpdate();
+				if (CGameProcedure::s_pProcMain->m_pUIHotKeyDlg)
+					CGameProcedure::s_pProcMain->m_pUIHotKeyDlg->ClassChangeHotkeyFlush();
+			}
 			Close();
 		}
 
@@ -253,17 +266,25 @@ void CUIClassChange::Close()
 
 void CUIClassChange::RestorePrevClass()
 {
+	if (NULL == CGameBase::s_pPlayer || NULL == CGameProcedure::s_pProcMain) return;
+
 	__InfoPlayerBase*	pInfoBase = &(CGameBase::s_pPlayer->m_InfoBase);
 	__InfoPlayerMySelf*	pInfoExt = &(CGameBase::s_pPlayer->m_InfoExt);
 
 	pInfoBase->eClass = m_eClass;
-	CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->InitIconUpdate();
+	if (CGameProcedure::s_pProcMain->m_pUISkillTreeDlg)
+		CGameProcedure::s_pProcMain->m_pUISkillTreeDlg->InitIconUpdate();
 
-	CGameProcedure::s_pProcMain->m_pUIVar->UpdateAllStates(pInfoBase, pInfoExt);
+	if (CGameProcedure::s_pProcMain->m_pUIVar)
+		CGameProcedure::s_pProcMain->m_pUIVar->UpdateAllStates(pInfoBase, pInfoExt);
 }
 
 void CUIClassChange::ChangeToWarningState()
 {
+	if (!m_pBtn_Ok || !m_pBtn_Cancel || !m_pBtn_Class0 || !m_pBtn_Class1
+		|| !m_pText_Warning || !m_pText_Info0 || !m_pText_Info1 || !m_pText_Message)
+		return;
+
 	m_eClassChangeState	= UISTATE_WARNING;
 
 	m_pBtn_Ok->SetVisible(true);
@@ -279,6 +300,10 @@ void CUIClassChange::ChangeToWarningState()
 
 void CUIClassChange::ChangeToNormalState()
 {
+	if (!m_pBtn_Ok || !m_pBtn_Cancel || !m_pBtn_Class0 || !m_pBtn_Class1
+		|| !m_pText_Warning || !m_pText_Info0 || !m_pText_Info1 || !m_pText_Message)
+		return;
+
 	m_eClassChangeState	= UISTATE_NORMAL;
 
 	m_pBtn_Ok->SetVisible(false);

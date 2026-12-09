@@ -361,6 +361,15 @@ BOOL CN3TableBase<Type>::Load(HANDLE hFile)
 
 	std::vector<int> offsets;
 	__ASSERT(iDataTypeCount>0, "Data Type ÀÌ 0 ÀÌÇÏÀÔ´Ï´Ù.");
+	// A corrupt header can ask for millions of columns; the table never has
+	// more than a few dozen.
+	if (iDataTypeCount < 0 || iDataTypeCount > 256)
+	{
+#ifdef _N3GAME
+		CLogWriter::Write("CN3TableBase: bad column count %d", iDataTypeCount);
+#endif
+		return FALSE;
+	}
 	if (iDataTypeCount>0)
 	{
 		m_DataTypes.insert(m_DataTypes.begin(), iDataTypeCount, DT_NONE);

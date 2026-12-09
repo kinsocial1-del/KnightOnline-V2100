@@ -211,7 +211,7 @@ void CN3TerrainPatch::Tick()
 				m_pTileTexIndx[1][TileCount] = MapData.Tex2Idx;
 				m_pIsTileFull[TileCount] = MapData.bIsTileFull;
 
-				if( m_pTileTexIndx[0][TileCount]>m_pRefTerrain->m_NumTileTex || m_pIsTileFull[TileCount]==false)	// Å¸ÀÏÀÌ ¾ø´Â °æ¿ì..ÄÃ·¯¸ÊÀ» Âï¾î¾ß µÅ...
+				if( m_pTileTexIndx[0][TileCount]>m_pRefTerrain->m_NumTileTex || m_pIsTileFull[TileCount]==false)	// Å¸ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½..ï¿½Ã·ï¿½ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½ï¿½ï¿½ ï¿½ï¿½...
 				{
 					u1[0] = u1[1] = UVConvert((float)(tx%UNITUV) / (float)UNITUV);
 					u1[2] = u1[3] = UVConvert(u1[0] + (1.0f/(float)UNITUV));
@@ -342,7 +342,7 @@ void CN3TerrainPatch::Tick()
 				cx = ix*m_CellSize + HalfCell + m_ti_LBPoint.x;
 				cz = iz*m_CellSize + HalfCell + m_ti_LBPoint.y;
 
-				//cellÀÇ °¡¿îµ¥ Á¡...
+				//cellï¿½ï¿½ ï¿½ï¿½ï¿½îµ¥ ï¿½ï¿½...
 				tx = cx;
 				tz = cz;
 
@@ -501,7 +501,7 @@ void CN3TerrainPatch::Tick()
 		return;
 	}
 
-	if(m_iLevel>2)	// level3 ÀÌ»ó..	
+	if(m_iLevel>2)	// level3 ï¿½Ì»ï¿½..	
 	{
 		m_FanInfoList.clear();
 		__VertexT1* pVertices;
@@ -519,7 +519,7 @@ void CN3TerrainPatch::Tick()
 				cx = ix*m_CellSize + HalfCell + m_ti_LBPoint.x;
 				cz = iz*m_CellSize + HalfCell + m_ti_LBPoint.y;
 
-				//cellÀÇ °¡¿îµ¥ Á¡...
+				//cellï¿½ï¿½ ï¿½ï¿½ï¿½îµ¥ ï¿½ï¿½...
 				tx = cx;
 				tz = cz;
 
@@ -690,7 +690,7 @@ void CN3TerrainPatch::Render()
 		CN3Base::s_lpD3DDev->SetStreamSource( 0, m_pVB, 0, sizeof(__VertexT1) );
 		CN3Base::s_lpD3DDev->SetFVF(FVF_VNT1);
 
-		if(m_pRefColorTex->Get()) hr = CN3Base::s_lpD3DDev->SetTexture( 0, m_pRefColorTex->Get() );
+		if(m_pRefColorTex && m_pRefColorTex->Get()) hr = CN3Base::s_lpD3DDev->SetTexture( 0, m_pRefColorTex->Get() );
 		else hr = CN3Base::s_lpD3DDev->SetTexture( 0, NULL );
 
 		FIIt it;
@@ -702,7 +702,7 @@ void CN3TerrainPatch::Render()
 			hr = CN3Base::s_lpD3DDev->DrawPrimitive( D3DPT_TRIANGLEFAN, vc, fc);
 			vc += it->NumVertex;
 #if _DEBUG
-			CN3Base::s_RenderInfo.nTerrain_Polygon += it->NumVertex; // Rendering Information °»½Å..
+			CN3Base::s_RenderInfo.nTerrain_Polygon += it->NumVertex; // Rendering Information ï¿½ï¿½ï¿½ï¿½..
 #endif			
 		}		
 		return;
@@ -732,7 +732,7 @@ void CN3TerrainPatch::Render()
 			bool bTile1 = m_pRefTerrain->m_pTileTex && m_pTileTexIndx[1][i] < m_pRefTerrain->m_NumTileTex
 				&& NULL != m_pRefTerrain->m_pTileTex[m_pTileTexIndx[1][i]].Get();
 
-			if( !bTile0 || (m_pIsTileFull[i]==false) )	// 0: ÄÃ·¯¸Ê, 1:¹«´Ì or 0:ºÎºÐÅ¸ÀÏ 1:NONE...
+			if( !bTile0 || (m_pIsTileFull[i]==false) )	// 0: ï¿½Ã·ï¿½ï¿½ï¿½, 1:ï¿½ï¿½ï¿½ï¿½ or 0:ï¿½Îºï¿½Å¸ï¿½ï¿½ 1:NONE...
 			{
 				hr = CN3Base::s_lpD3DDev->SetTexture( 0, m_pRefColorTex->Get());
 				hr = CN3Base::s_lpD3DDev->SetTexture( 1, m_pRefTerrain->m_pBaseTex.Get());
@@ -808,7 +808,7 @@ void CN3TerrainPatch::Render()
 		}
 
 #if _DEBUG
-		CN3Base::s_RenderInfo.nTerrain_Tile_Polygon += TotalTile * 2; // Rendering Information °»½Å..
+		CN3Base::s_RenderInfo.nTerrain_Tile_Polygon += TotalTile * 2; // Rendering Information ï¿½ï¿½ï¿½ï¿½..
 #endif
 
 		// Render Light Map...
@@ -833,6 +833,7 @@ void CN3TerrainPatch::Render()
 		
 		for(int i=0;i<m_NumLightMapTex;i++)
 		{
+			if(m_pRefLightMapTex[i] == NULL) continue;
 			s_lpD3DDev->SetTexture( 0, m_pRefLightMapTex[i]->Get());
 			hr = s_lpD3DDev->DrawPrimitive( D3DPT_TRIANGLEFAN, (i<<2), 2);
 		}

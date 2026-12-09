@@ -1,15 +1,15 @@
 //////////////////////////////////////////////////
 //	Commented By : Lynus
-//	Commented On 2001-04-12 ¿ÀÈÄ 1:52:29
+//	Commented On 2001-04-12 ï¿½ï¿½ï¿½ï¿½ 1:52:29
 //
 //	CWave class(wave.cpp)
 //
-//	End Of Comment (By Lynus On 2001-04-12 ¿ÀÈÄ 1:52:29 )
+//	End Of Comment (By Lynus On 2001-04-12 ï¿½ï¿½ï¿½ï¿½ 1:52:29 )
 //////////////////////////////////////////////////
 
 //////////////////////////////////////////////////
 //	Coded By : Lynus
-//	Coded On 2001-04-12 ¿ÀÈÄ 1:52:49
+//	Coded On 2001-04-12 ï¿½ï¿½ï¿½ï¿½ 1:52:49
 //
 
 #include "WaveFile.h"
@@ -225,12 +225,12 @@ HRESULT CWaveFile::ReadMMIO()
         m_pwfx->cbSize = cbExtraBytes;
 
         // Now, read those extra bytes into the structure, if cbExtraAlloc != 0.
-        if( mmioRead( m_hmmio, (CHAR*)(((uint8_t*)&(m_pwfx->cbSize))+sizeof(uint16_t)),
+        		if( mmioRead( m_hmmio, (CHAR*)(((uint8_t*)&(m_pwfx->cbSize))+sizeof(uint16_t)),
                       cbExtraBytes ) != cbExtraBytes )
         {
 			if(m_pwfx)
 			{
-				delete m_pwfx;
+				delete[] (CHAR*)m_pwfx; // allocated with new CHAR[]
 				m_pwfx = NULL;
 			}
             return E_FAIL;
@@ -238,11 +238,11 @@ HRESULT CWaveFile::ReadMMIO()
     }
 
     // Ascend the input file out of the 'fmt ' chunk.
-    if( 0 != mmioAscend( m_hmmio, &ckIn, 0 ) )
+    	if( 0 != mmioAscend( m_hmmio, &ckIn, 0 ) )
     {
 		if(m_pwfx)
 		{
-			delete m_pwfx;
+			delete[] (CHAR*)m_pwfx; // allocated with new CHAR[]
 			m_pwfx = NULL;
 		}
         return E_FAIL;
@@ -550,5 +550,5 @@ HRESULT CWaveFile::Write( UINT nSizeToWrite, uint8_t* pbSrcData, UINT* pnSizeWro
     return S_OK;
 }
 
-//	End Of Code (By Lynus On 2001-04-12 ¿ÀÈÄ 1:52:49 )
+//	End Of Code (By Lynus On 2001-04-12 ï¿½ï¿½ï¿½ï¿½ 1:52:49 )
 //////////////////////////////////////////////////

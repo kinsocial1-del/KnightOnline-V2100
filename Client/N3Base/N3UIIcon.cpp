@@ -36,6 +36,7 @@ uint32_t CN3UIIcon::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POINT&
 	uint32_t dwRet = UI_MOUSEPROC_NONE;
 
 	if (!m_bVisible) return dwRet;
+	if (NULL == m_pParent) return CN3UIBase::MouseProc(dwFlags, ptCur, ptOld);
 	if ( (m_pParent->GetState() == UI_STATE_COMMON_NONE) || (m_pParent->GetState() == UI_STATE_ICON_MOVING) ) 
 		SetStyle(GetStyle() & (~UISTYLE_ICON_HIGHLIGHT));	
 
@@ -128,6 +129,7 @@ void CN3UIIcon::Render()
 {
 	if (!IsVisible()) return;
 
+	if (NULL == CN3UIWndBase::m_pSelectionImage) return;
 	CN3UIWndBase::m_pSelectionImage->SetVisible(false);
 
 /*	if ( m_dwStyle & UISTYLE_ICON_HIGHLIGHT )
