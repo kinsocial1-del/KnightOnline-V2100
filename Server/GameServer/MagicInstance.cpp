@@ -374,7 +374,10 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 			&& (pSkill->sRange > 0 
 			//&& pSkill->sUseStanding == 1
 			&& (pSkillCaster->GetDistanceSqrt(pSkillTarget) >= (float)pSkill->sRange)))  // Skill Range Check for Casting
+		{
+			m_szFailReason = string_format("skill %u: target is out of range for casting", pSkill->iNum);
 			return SkillUseFail;
+		}
 		else
 			return SkillUseOK;
 	}
@@ -427,7 +430,10 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 					&& (pSkillCaster->GetDistanceSqrt(pSkillTarget) >= (float)pSkill->sRange))  // Skill Range Check
 					|| (pCaster->isInSafetyArea() && nSkillID < 400000) // Disable Skill in Safety Area 
 					|| (pCaster->isInTempleEventZone() &&  !pCaster->isSameEventRoom(pSkillTarget))) // If EventRoom is not same disable Skill.
+				{
+					m_szFailReason = string_format("skill %u: target is out of range, in a safety area, or in another event room", pSkill->iNum);
 					return SkillUseFail;
+				}
 			}
 
 			// Skill Cooldown Checks...
@@ -438,7 +444,10 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 				int64_t DiffrentMilliseconds = (int64_t(UNIXTIME) * 1000) - (int64_t(itr->second) * 1000);
 
 				if (DiffrentMilliseconds > 0 && DiffrentMilliseconds < int32_t(pSkill->sReCastTime * 100) && pSkill->bType[0] != 9 && !bIsRecastingSavedMagic)
+				{
+					m_szFailReason = string_format("skill %u is still cooling down", pSkill->iNum);
 					return SkillUseFail;
+				}
 				else
 					pCaster->m_CoolDownList.erase(nSkillID);
 			}
@@ -472,7 +481,10 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 				itr = pCaster->m_MagicTypeCooldownList.find(pSkill->bType[0]);
 
 				if ((GetTickCount64() - itr->second) < PLAYER_SKILL_REQUEST_INTERVAL_MS)
+				{
+					m_szFailReason = string_format("skill %u: same skill type used less than 0.7 s ago", pSkill->iNum);
 					return SkillUseFail;
+				}
 				else
 					pCaster->m_MagicTypeCooldownList.erase(pSkill->bType[0]);
 			} 
@@ -490,7 +502,10 @@ SkillUseResult MagicInstance::CheckSkillPrerequisites()
 				itr = pCaster->m_MagicTypeCooldownList.find(pSkill->bType[1]);
 
 				if ((GetTickCount64() - itr->second) < PLAYER_SKILL_REQUEST_INTERVAL_MS)
+				{
+					m_szFailReason = string_format("skill %u: same skill type used less than 0.7 s ago", pSkill->iNum);
 					return SkillUseFail;
+				}
 				else
 					pCaster->m_MagicTypeCooldownList.erase(pSkill->bType[1]);
 			}

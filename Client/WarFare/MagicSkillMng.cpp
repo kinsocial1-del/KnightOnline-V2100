@@ -236,6 +236,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 	{
 		if(Class==CLASS_REPRESENT_WARRIOR || Class==CLASS_REPRESENT_ROGUE)
 		{
+			CLogWriter::Write("[SKILL] can-use %d %s refused: not enough SP (need %d, have %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), pSkill->iExhaustMSP, pInfoExt->iMSP);
 			return false;
 		}
 	}
@@ -363,6 +364,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_PROTECTOR:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -377,6 +379,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_ASSASIN:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -391,6 +394,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_ENCHANTER:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -405,6 +409,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_DRUID:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -415,6 +420,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_BLADE:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -425,6 +431,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_PROTECTOR:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -435,6 +442,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_RANGER:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -445,6 +453,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_ASSASIN:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -455,6 +464,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_MAGE:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -465,6 +475,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_ENCHANTER:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -475,6 +486,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_CLERIC:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -485,6 +497,7 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 							case CLASS_ELMORAD_DRUID:
 								break;
 							default:
+								CLogWriter::Write("[SKILL] can-use %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 								return false;
 						}
 						break;
@@ -506,34 +519,49 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedStrength;
 
-			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iStrength < iNeedValue )		
-				return false;
+			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iStrength < iNeedValue )
+				{
+					CLogWriter::Write("[SKILL] can-use %d %s refused: item needs strength %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iStrength);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedStamina;
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedStamina;
 
-			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iStamina < iNeedValue )		
-				return false;
+			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iStamina < iNeedValue )
+				{
+					CLogWriter::Write("[SKILL] can-use %d %s refused: item needs health %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iStamina);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedDexterity;
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedDexterity;
 
-			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iDexterity < iNeedValue )		
-				return false;
+			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iDexterity < iNeedValue )
+				{
+					CLogWriter::Write("[SKILL] can-use %d %s refused: item needs dexterity %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iDexterity);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedInteli;
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedInteli;
 
-			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iIntelligence < iNeedValue )	
-				return false;
+			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iIntelligence < iNeedValue )
+				{
+					CLogWriter::Write("[SKILL] can-use %d %s refused: item needs intelligence %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iIntelligence);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedMagicAttack;
 
-			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iMagicAttak < iNeedValue )				
-				return false;
+			if( iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iMagicAttak < iNeedValue )
+				{
+					CLogWriter::Write("[SKILL] can-use %d %s refused: item needs magic power %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iMagicAttak);
+					return false;
+				}
 		}
 	}
 
@@ -762,7 +790,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 
 			default:
 				if (pItem->byNeedRace != CGameBase::s_pPlayer->m_InfoBase.eRace)
-					return false;
+					{
+						CLogWriter::Write("[SKILL] condition %d %s refused: item race %d, player race %d", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)pItem->byNeedRace, (int)CGameBase::s_pPlayer->m_InfoBase.eRace);
+						return false;
+					}
 				break;
 			}
 
@@ -781,7 +812,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_PROTECTOR:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -796,7 +830,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_ASSASIN:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -811,7 +848,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_ENCHANTER:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -826,7 +866,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_DRUID:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -837,7 +880,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_BLADE:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -848,7 +894,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_PROTECTOR:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -859,7 +908,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_RANGER:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -870,7 +922,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_ASSASIN:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -881,7 +936,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_MAGE:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -892,7 +950,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_ENCHANTER:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -903,7 +964,10 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_CLERIC:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
@@ -914,19 +978,28 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 					case CLASS_ELMORAD_DRUID:
 						break;
 					default:
-						return false;
+						{
+							CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs kind %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
+							return false;
+						}
 					}
 					break;
 
 				default:
 					if (CGameBase::s_pPlayer->m_InfoBase.eClass != pItem->byNeedClass)
+					{
+						CLogWriter::Write("[SKILL] condition %d %s refused: wrong class (player %d, item needs %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), (int)CGameBase::s_pPlayer->m_InfoBase.eClass, (int)pItem->byNeedClass);
 						return false;
+					}
 					break;
 				}
 			}
 
 			if (CGameBase::s_pPlayer->m_InfoBase.iLevel < pItem->cNeedLevel + pItemExt->siNeedLevel)
+			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: item needs level %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), pItem->cNeedLevel + pItemExt->siNeedLevel, CGameBase::s_pPlayer->m_InfoBase.iLevel);
 				return false;
+			}
 
 			int iNeedValue;
 			iNeedValue = pItem->byNeedStrength;
@@ -934,33 +1007,48 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 				iNeedValue += pItemExt->siNeedStrength;
 
 			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iStrength < iNeedValue)
-				return false;
+				{
+					CLogWriter::Write("[SKILL] condition %d %s refused: item needs strength %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iStrength);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedStamina;
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedStamina;
 
 			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iStamina < iNeedValue)
-				return false;
+				{
+					CLogWriter::Write("[SKILL] condition %d %s refused: item needs health %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iStamina);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedDexterity;
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedDexterity;
 
 			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iDexterity < iNeedValue)
-				return false;
+				{
+					CLogWriter::Write("[SKILL] condition %d %s refused: item needs dexterity %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iDexterity);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedInteli;
 			if (iNeedValue != 0)
 				iNeedValue += pItemExt->siNeedInteli;
 
 			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iIntelligence < iNeedValue)
-				return false;
+				{
+					CLogWriter::Write("[SKILL] condition %d %s refused: item needs intelligence %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iIntelligence);
+					return false;
+				}
 
 			iNeedValue = pItem->byNeedMagicAttack;
 
 			if (iNeedValue > 0 && CGameBase::s_pPlayer->m_InfoExt.iMagicAttak < iNeedValue)
-				return false;
+				{
+					CLogWriter::Write("[SKILL] condition %d %s refused: item needs magic power %d, player %d", pSkill->SkllNum, pSkill->szEngName.c_str(), iNeedValue, CGameBase::s_pPlayer->m_InfoExt.iMagicAttak);
+					return false;
+				}
 		}
 	}
 
@@ -981,7 +1069,11 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 			std::multimap<int, uint32_t>::iterator it, itend;
 			itend = m_ListBuffTypeID.end();
 			it = m_ListBuffTypeID.find(key);
-			if (it != itend) return false;
+			if (it != itend)
+			{
+				CLogWriter::Write("[SKILL] condition %d %s refused: that buff is already active", pSkill->SkllNum, pSkill->szEngName.c_str());
+				return false;
+			}
 		}
 	}
 
@@ -1159,11 +1251,11 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 
 bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pSkill)
 {
-	if(s_pPlayer->IsDead()) 
+	if(!pSkill)
+	{
+		CLogWriter::Write("[SKILL] refused: no skill table row (target=%d)", iTargetID);
 		return false;
-
-	if(!pSkill) 
-		return false;
+	}
 
 	// One recast entry per skill, shared by animated and non-action skills.
 	// A single global timer blocked every other skill for the whole cooldown
@@ -1171,9 +1263,23 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 	std::map<uint32_t, float>::iterator itRecast = m_RecastTimes.find(pSkill->SkllNum);
 	bool bOnRecast = (itRecast != m_RecastTimes.end() && itRecast->second > 0.0f);
 
+	CLogWriter::Write("[SKILL] press %d %s target=%d dead=%d recast=%.1f casting=%d",
+		pSkill->SkllNum, pSkill->szEngName.c_str(), iTargetID,
+		s_pPlayer->IsDead() ? 1 : 0, bOnRecast ? itRecast->second : 0.0f, IsCasting() ? 1 : 0);
+
+	if(s_pPlayer->IsDead())
+	{
+		CLogWriter::Write("[SKILL] refused %d %s: player is dead", pSkill->SkllNum, pSkill->szEngName.c_str());
+		return false;
+	}
+
 	if(pSkill->iSelfAnimID1 >= 0)
 	{
-		if(bOnRecast) return false;
+		if(bOnRecast)
+		{
+			CLogWriter::Write("[SKILL] refused %d %s: still cooling down, %.1f s left", pSkill->SkllNum, pSkill->szEngName.c_str(), itRecast->second);
+			return false;
+		}
 		if(IsCasting())
 		{
 			// The icon is grey only for its own recast, so a press during the
@@ -1184,13 +1290,22 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 				m_dwQueuedSkillID = pSkill->SkllNum;
 				m_iQueuedTarget = iTargetID;
 				m_fQueuedTime = 0.0f;
+				CLogWriter::Write("[SKILL] queued %d %s: another skill is playing, it will send after the animation", pSkill->SkllNum, pSkill->szEngName.c_str());
+			}
+			else
+			{
+				CLogWriter::Write("[SKILL] refused %d %s: another skill is casting", pSkill->SkllNum, pSkill->szEngName.c_str());
 			}
 			return false;
 		}
 	}
 	else
 	{
-		if( m_dwCastingStateNonAction != 0 || bOnRecast ) return false;
+		if( m_dwCastingStateNonAction != 0 || bOnRecast )
+		{
+			CLogWriter::Write("[SKILL] refused %d %s: non-action cast busy or cooling down", pSkill->SkllNum, pSkill->szEngName.c_str());
+			return false;
+		}
 	}
 	
 	CLogWriter::Write("[SKILL] send %d %s target=%d", pSkill->SkllNum, pSkill->szEngName.c_str(), iTargetID);
@@ -1338,6 +1453,8 @@ bool CMagicSkillMng::MsgSend_MagicProcess(int iTargetID, _TB_TABLE_UPC_SKILL* pS
 		break;
 	}
 
+	CLogWriter::Write("[SKILL] refused %d %s target=%d: no valid target for target type %d (target found=%d)",
+		pSkill->SkllNum, pSkill->szEngName.c_str(), iTargetID, pSkill->iTarget, pTarget ? 1 : 0);
 	return false;
 }
 
@@ -1385,6 +1502,8 @@ bool CMagicSkillMng::CheckValidDistance(_TB_TABLE_UPC_SKILL* pSkill, __Vector3 v
 	sprintf(szBuff, szFmt.c_str(), pSkill->szName.c_str());
 	m_pGameProcMain->MsgOutput(szBuff, 0xffffff00);
 
+	CLogWriter::Write("[SKILL] refused %d %s: target out of range (distance %.1f m, allowed %d)",
+		pSkill->SkllNum, pSkill->szEngName.c_str(), fDist, pSkill->iValidDist);
 	return false;
 }
 
