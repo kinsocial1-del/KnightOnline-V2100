@@ -901,18 +901,6 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 		ERROR_EXCEPTION
 
-		if( /*(spItem->pItemBasic->byAttachPoint == ITEM_LIMITED_EXHAUST) &&*/ spItem->pItemBasic->cNeedLevel+spItem->pItemExt->siNeedLevel > 1)
-		{
-			::_LoadStringFromResource(IDS_TOOLTIP_NEEDLEVEL, szStr);
-			if (SetTooltipTextColor(CGameBase::s_pPlayer->m_InfoBase.iLevel, spItem->pItemBasic->cNeedLevel+spItem->pItemExt->siNeedLevel))
-				m_pStr[iIndex]->SetColor(m_CWhite);
-			else
-				m_pStr[iIndex]->SetColor(m_CRed);
-			sprintf(szBuff, szStr.c_str(), spItem->pItemBasic->cNeedLevel+spItem->pItemExt->siNeedLevel);
-			m_pstdstr[iIndex] = szBuff;
-			iIndex++;
-		}
-		ERROR_EXCEPTION
 
 		if( spItem->pItemBasic->byNeedRank+spItem->pItemExt->siNeedRank > 0)
 		{
@@ -942,137 +930,6 @@ int	CUIImageTooltipDlg::CalcTooltipStringNumAndWrite(__IconItemSkill* spItem, bo
 		}
 		ERROR_EXCEPTION
 
-		int iNeedValue;
-		iNeedValue = spItem->pItemBasic->byNeedStrength;
-		if (iNeedValue != 0)
-			iNeedValue += spItem->pItemExt->siNeedStrength;
-		if( iNeedValue > 0)
-		{
-			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
-			::_LoadStringFromResource(IDS_TOOLTIP_NEEDSTRENGTH, szStr);
-			if (SetTooltipTextColor(pInfoExt->iStrength, spItem->pItemBasic->byNeedStrength+spItem->pItemExt->siNeedStrength))
-				m_pStr[iIndex]->SetColor(m_CWhite);
-			else
-				m_pStr[iIndex]->SetColor(m_CRed);
-
-			std::string szReduce;
-			if (spItem->pItemExt->siNeedStrength < 0)
-			{
-				if (spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE_REVERSE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE_REVERSE)
-					::_LoadStringFromResource(IDS_TOOLTIP_REDUCE, szReduce);
-			}
-
-			sprintf(szBuff, szStr.c_str(), spItem->pItemBasic->byNeedStrength + spItem->pItemExt->siNeedStrength, szReduce.c_str());
-			m_pstdstr[iIndex] = szBuff;
-			iIndex++;
-		}
-		ERROR_EXCEPTION
-
-		iNeedValue = spItem->pItemBasic->byNeedStamina;
-		if (iNeedValue != 0)
-			iNeedValue += spItem->pItemExt->siNeedStamina;
-		if( iNeedValue > 0)		
-		{
-			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
-			::_LoadStringFromResource(IDS_TOOLTIP_NEEDSTAMINA, szStr);
-			if (SetTooltipTextColor(pInfoExt->iStamina, spItem->pItemBasic->byNeedStamina+spItem->pItemExt->siNeedStamina)) 
-				m_pStr[iIndex]->SetColor(m_CWhite);
-			else
-				m_pStr[iIndex]->SetColor(m_CRed);
-
-			std::string szReduce;
-			if (spItem->pItemExt->siNeedStamina < 0)
-			{
-				if (spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE_REVERSE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE_REVERSE)
-					::_LoadStringFromResource(IDS_TOOLTIP_REDUCE, szReduce);
-			}
-
-			sprintf(szBuff, szStr.c_str(), spItem->pItemBasic->byNeedStamina + spItem->pItemExt->siNeedStamina, szReduce.c_str());
-
-			m_pstdstr[iIndex] = szBuff;
-			iIndex++;
-		}
-		ERROR_EXCEPTION
-
-		iNeedValue = spItem->pItemBasic->byNeedDexterity;
-		if (iNeedValue != 0)
-			iNeedValue += spItem->pItemExt->siNeedDexterity;
-		if( iNeedValue > 0)		
-		{
-			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
-			::_LoadStringFromResource(IDS_TOOLTIP_NEEDDEXTERITY, szStr);
-			if (SetTooltipTextColor(pInfoExt->iDexterity, spItem->pItemBasic->byNeedDexterity+spItem->pItemExt->siNeedDexterity))
-				m_pStr[iIndex]->SetColor(m_CWhite);
-			else
-				m_pStr[iIndex]->SetColor(m_CRed);
-
-			std::string szReduce;
-			if (spItem->pItemExt->siNeedDexterity < 0)
-			{
-				if (spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE_REVERSE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE_REVERSE)
-					::_LoadStringFromResource(IDS_TOOLTIP_REDUCE, szReduce);
-			}
-
-			sprintf(szBuff, szStr.c_str(), spItem->pItemBasic->byNeedDexterity + spItem->pItemExt->siNeedDexterity, szReduce.c_str());
-
-			m_pstdstr[iIndex] = szBuff;
-			iIndex++;
-		}
-		ERROR_EXCEPTION
-
-		iNeedValue = spItem->pItemBasic->byNeedInteli;
-		if (iNeedValue != 0)
-			iNeedValue += spItem->pItemExt->siNeedInteli;
-		if( iNeedValue > 0)			
-		{
-			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
-			::_LoadStringFromResource(IDS_TOOLTIP_NEEDINTELLI, szStr);
-			if (SetTooltipTextColor(pInfoExt->iIntelligence, spItem->pItemBasic->byNeedInteli+spItem->pItemExt->siNeedInteli))
-				m_pStr[iIndex]->SetColor(m_CWhite);
-			else
-				m_pStr[iIndex]->SetColor(m_CRed);
-
-			std::string szReduce;
-			if (spItem->pItemExt->siNeedInteli < 0)
-			{
-				if (spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UNIQUE_REVERSE
-					|| spItem->pItemExt->byMagicOrRare == ITEM_ATTRIB_UPGRADE_REVERSE)
-					::_LoadStringFromResource(IDS_TOOLTIP_REDUCE, szReduce);
-			}
-
-			sprintf(szBuff, szStr.c_str(), spItem->pItemBasic->byNeedInteli + spItem->pItemExt->siNeedInteli, szReduce.c_str());
-			m_pstdstr[iIndex] = szBuff;
-			iIndex++;
-		}
-		ERROR_EXCEPTION
-
-		// The extension table has no Cha column; Cha comes from the base row.
-		iNeedValue = spItem->pItemBasic->byNeedMagicAttack;
-		if( iNeedValue > 0)			
-		{
-			m_pStr[iIndex]->SetStyle(UI_STR_TYPE_HALIGN, UISTYLE_STRING_ALIGNLEFT);
-			::_LoadStringFromResource(IDS_TOOLTIP_NEEDMAGICATTACK, szStr);
-			if (SetTooltipTextColor(pInfoExt->iMagicAttak, iNeedValue))
-				m_pStr[iIndex]->SetColor(m_CWhite);
-			else
-				m_pStr[iIndex]->SetColor(m_CRed);
-
-			sprintf(szBuff, szStr.c_str(), iNeedValue, "");
-			m_pstdstr[iIndex] = szBuff;
-			iIndex++;
-		}
-		ERROR_EXCEPTION
 
 exceptions:;
 
@@ -1104,7 +961,7 @@ exceptions:;
 		}
 
 		for( int i = iIndex; i < MAX_TOOLTIP_COUNT; i++ )
-			m_pstdstr[iIndex] = "";
+			m_pstdstr[i] = "";
 	}
 
 	return iIndex;	// �ӽ�..	�ݵ�� 1���� ũ��..
