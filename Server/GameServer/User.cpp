@@ -190,22 +190,28 @@ void CUser::OnDisconnect()
 	{
 		UserInOut(INOUT_OUT);
 
-		if (isInParty())
+				if (isInParty())
+		{
 			if (isPartyLeader())
 			{
-			_PARTY_GROUP * pParty = g_pMain->GetPartyPtr(GetPartyID());
-			PartyPromote(pParty->uid[1]);
+				_PARTY_GROUP * pParty = g_pMain->GetPartyPtr(GetPartyID());
+				if (pParty != nullptr)
+					PartyPromote(pParty->uid[1]);
 			}
 			PartyRemove(GetSocketID());
+		}
 
 		if (isInClan())
 		{
 			CKnights *pKnights = g_pMain->GetClanPtr(GetClanID());
-			_KNIGHTS_ALLIANCE *pAllianceKnights = g_pMain->GetAlliancePtr(pKnights->GetAllianceID());
-			if (pAllianceKnights != nullptr)
-				pKnights->OnLogoutAlliance(this);
-			else if (pKnights != nullptr)
-				pKnights->OnLogout(this);
+			if (pKnights != nullptr)
+			{
+				_KNIGHTS_ALLIANCE *pAllianceKnights = g_pMain->GetAlliancePtr(pKnights->GetAllianceID());
+				if (pAllianceKnights != nullptr)
+					pKnights->OnLogoutAlliance(this);
+				else
+					pKnights->OnLogout(this);
+			}
 		}
 
 		ResetWindows();
@@ -800,8 +806,6 @@ uint8_t CUser::GetRankReward(bool isMonthly)
 		itr = g_pMain->m_UserKnightsRankMap.find(strUserID);
 		nRank = itr != g_pMain->m_UserKnightsRankMap.end() ? int8_t(itr->second->nRank) : -1;
 	}
-
-	nRank = 1;
 
 	if (nRank > 0 && nRank <= 100)
 	{
@@ -2005,11 +2009,13 @@ void CUser::HpChange(int amount, Unit *pAttacker /*= nullptr*/, bool bSendToAI /
 			_PARTY_GROUP *pParty = nullptr;
 			CUser *pUser = nullptr;
 			mirrorDamage = (m_byMirrorAmount * amount) / 100;
-			amount -= mirrorDamage;
 			pParty = g_pMain->GetPartyPtr(GetPartyID());
+			bool bMirrored = false;
 			if (pParty != nullptr)
 			{
-				mirrorDamage = mirrorDamage / (GetPartyMemberAmount(pParty) - 1);
+				int nPartyMembers = GetPartyMemberAmount(pParty);
+				if (nPartyMembers > 1)
+					mirrorDamage = mirrorDamage / (nPartyMembers - 1);
 				for (int i = 0; i < MAX_PARTY_USERS; i++)
 				{
 					pUser = g_pMain->GetUserPtr(pParty->uid[i]);
@@ -2017,8 +2023,13 @@ void CUser::HpChange(int amount, Unit *pAttacker /*= nullptr*/, bool bSendToAI /
 						continue;
 
 					pUser->HpChange(mirrorDamage);
+					bMirrored = true;
 				}
 			}
+
+			// Only reduce our own damage when another member really took the share.
+			if (bMirrored)
+				amount -= mirrorDamage;
 		}
 
 		// Handle mana absorb skills
@@ -2529,10 +2540,7 @@ void CUser::ItemGet(Packet & pkt)
 	_LOOT_ITEM * pItem = nullptr;
 	CRegion* pRegion = GetRegion();
 	CUser * pReceiver = nullptr;
-
-	// Lock the array while we process this request
-	// to prevent any race conditions between getting/removing the items...
-	Guard lock(pRegion->m_RegionItemArray.m_lock);
+	std::unique_lock<std::recursive_mutex> regionLock;
 
 	// Are we in any region?
 	if (pRegion == nullptr
@@ -2543,6 +2551,10 @@ void CUser::ItemGet(Packet & pkt)
 		// Are we close enough to the bundle?
 		|| !isInRange(pBundle->x, pBundle->z, MAX_LOOT_RANGE))
 		goto fail_return;
+
+	// Lock the array while we process this request
+	// to prevent any race conditions between getting/removing the items...
+	regionLock = std::unique_lock<std::recursive_mutex>(pRegion->m_RegionItemArray.m_lock);
 
 	// Does the specified item we're looting exist in the bundle?
 	foreach (itr, pBundle->Items)

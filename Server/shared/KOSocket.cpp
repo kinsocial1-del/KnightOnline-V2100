@@ -127,8 +127,8 @@ bool KOSocket::DecryptPacket(uint8_t *in_stream, Packet & pkt)
 
 	if (isCryptoEnabled())
 	{
-		// Invalid packet (all encrypted packets need a CRC32 checksum!)
-		if (m_remaining < 4 
+		// Invalid packet (sequence ID + opcode + CRC32 checksum is the minimum).
+		if (m_remaining < 9 
 			// Invalid checksum 
 				|| m_crypto.JvDecryptionWithCRC32(m_remaining, in_stream, in_stream) < 0 
 				// Invalid sequence ID
@@ -152,7 +152,9 @@ bool KOSocket::DecryptPacket(uint8_t *in_stream, Packet & pkt)
 
 bool KOSocket::Send(Packet * pkt) 
 {
-	if (!IsConnected() || pkt->size() > GetWriteBuffer().GetAllocatedSize())
+	// The length field is 16-bit, so a larger packet cannot be framed.
+	if (!IsConnected() || pkt->size() > GetWriteBuffer().GetAllocatedSize()
+		|| pkt->size() > 0xFFFF - 5)
 		return false;
 
 	bool r;
@@ -219,6 +221,13 @@ bool KOSocket::BuildCompressed(const Packet * pkt, Packet & result)
 		return false;
 
 	uint8_t * outBuffer = Compression::CompressWithCRC32(pkt->contents(), inLength, &outLength, &crc);
+
+	// Compression can fail or make the packet bigger; send it uncompressed then.
+	if (outBuffer == nullptr || outLength == 0 || outLength >= inLength)
+	{
+		delete[] outBuffer;
+		return false;
+	}
 
 	result << uint16_t(outLength) << uint16_t(inLength) << crc;
 	result.append(outBuffer, outLength);

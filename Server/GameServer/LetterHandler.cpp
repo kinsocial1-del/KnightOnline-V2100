@@ -170,7 +170,7 @@ void CUser::ReqLetterSend(Packet & pkt)
 		// Invalid item (ID doesn't exist)
 		if (pTable == nullptr
 			// Invalid slot ID
-				|| bSrcPos > HAVE_MAX
+				|| bSrcPos >= HAVE_MAX
 				// Item doesn't match what the server sees.
 				|| (pItem = GetItem(SLOT_MAX + bSrcPos))->nNum != nItemID)
 				bResult = -1;
@@ -188,7 +188,7 @@ void CUser::ReqLetterSend(Packet & pkt)
 	if (strMessage.empty() || strMessage.size() > 128)
 		bResult = -1;
 
-	if (bResult != 1 && nCoins == 0)
+	if (bResult != 1)
 		goto send_packet;
 
 	// Ensure they have all the coins they need

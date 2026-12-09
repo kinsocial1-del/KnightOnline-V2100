@@ -290,6 +290,8 @@ bool CServerDlg::LoadSpawnCallback(OdbcCommand *dbCommand)
 		if (pNpc->m_byMoveType >= 2)
 		{
 			pNpc->m_byBattlePos = myrand(1, 3);
+			if (bPathSerial > 5)
+				bPathSerial = 1;
 			pNpc->m_byPathCount = bPathSerial++;
 		}
 
@@ -323,6 +325,12 @@ bool CServerDlg::LoadSpawnCallback(OdbcCommand *dbCommand)
 
 		pNpc->m_sRegenTime		= sRegTime * SECOND;
 		pNpc->m_byDirection		= bDirection;
+		if (bDotCnt > NPC_MAX_PATH_LIST)
+			bDotCnt = NPC_MAX_PATH_LIST;
+
+		if (bDotCnt > (int)(sizeof(szPath) / 8))
+			bDotCnt = (uint8_t)(sizeof(szPath) / 8);
+
 		pNpc->m_sMaxPathCount	= bDotCnt;
 
 		if ((pNpc->m_byMoveType == 2 || pNpc->m_byMoveType == 3) && bDotCnt == 0)
@@ -469,7 +477,7 @@ void CServerDlg::GetServerResource(int nResourceID, string * result, ...)
 	_SERVER_RESOURCE *pResource = m_ServerResourceArray.GetData(nResourceID);
 	if (pResource == nullptr)
 	{
-		*result = nResourceID;
+		*result = std::to_string(nResourceID);
 		return;
 	}
 
@@ -652,9 +660,12 @@ void CServerDlg::DeleteAllUserList(CGameSocket *pSock)
 		MAP * pMap = itr->second;
 		if (pMap == nullptr)	
 			continue;
-		for (int i = 0; i < pMap->GetXRegionMax(); i++)
+		if (pMap->m_ppRegion == nullptr)
+			continue;
+
+		for (int i = 0; i <= pMap->GetXRegionMax(); i++)
 		{
-			for (int j = 0; j < pMap->GetZRegionMax(); j++)
+			for (int j = 0; j <= pMap->GetZRegionMax(); j++)
 				pMap->m_ppRegion[i][j].m_RegionUserArray.DeleteAllData();
 		}
 	}
@@ -763,7 +774,7 @@ CNpc * CServerDlg::SpawnEventNpc(uint16_t sSid, bool bIsMonster, uint8_t byZone,
 	Guard lock(m_eventThreadLock);
 	auto itr = m_arEventNpcThread.find(byZone);
 	if (itr == m_arEventNpcThread.end())
-		return false;
+		return nullptr;
 
 	CNpc * pNpc = new CNpc();
 

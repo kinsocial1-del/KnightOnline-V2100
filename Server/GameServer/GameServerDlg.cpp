@@ -2994,7 +2994,8 @@ void CGameServerDlg::KickOutZoneUsers(uint8_t ZoneID, uint8_t TargetZoneID, uint
 	C3DMap	*pKarusMap		= GetZoneByID(KARUS),
 		*pElMoradMap	= GetZoneByID(ELMORAD);	
 
-	ASSERT (pKarusMap != nullptr && pElMoradMap != nullptr);
+	if (pKarusMap == nullptr || pElMoradMap == nullptr)
+		return;
 
 	foreach (itr, sessMap)
 	{
@@ -3374,14 +3375,11 @@ bool CGameServerDlg::CastleSiegeWarAttack(CUser *pUser, CUser *pTargetUser)
 	Packet result(WIZ_CHALLENGE);
 	result << uint8_t(CHALLENGE_CLAN_ERROR);
 
+	if (pUser == nullptr || pTargetUser == nullptr)
+		return false;
+
 	pUser->m_sChallengeUser = -1;
 	pUser->m_bChallengeRequested = 0;
-
-	if (pUser == nullptr)
-	{
-		pUser->Send(&result);
-		return false;
-	}
 
 	pUser->m_sChallengeUser = -1;
 	pUser->m_bRequestingChallenge = 0;

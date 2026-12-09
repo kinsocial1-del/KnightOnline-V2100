@@ -134,11 +134,11 @@ void CKnightsManager::CreateKnights(CUser* pUser, Packet & pkt)
 	result << uint8_t(KNIGHTS_CREATE);
 	if (ret_value == 0)
 	{
-		uint16_t knightindex = GetKnightsIndex(pUser->m_bNation);
+		int knightindex = GetKnightsIndex(pUser->m_bNation);
 		if (knightindex >= 0)
 		{	
 			result	<< uint8_t(ClanTypeTraining) 
-				<< knightindex << pUser->GetNation()
+				<< uint16_t(knightindex) << pUser->GetNation()
 				<< idname << pUser->GetName();
 			g_pMain->AddDatabaseRequest(result, pUser);
 			return;
@@ -359,7 +359,7 @@ void CKnightsManager::ModifyKnightsLeader(CUser *pUser, Packet & pkt, uint8_t op
 	}
 	else if (opcode == KNIGHTS_HANDOVER_REQ) 
 	{
-		if (isClanLeader)
+		if (isClanLeader == 1)
 		{
 			std::string strUserID;
 			pkt >> strUserID;
@@ -425,6 +425,12 @@ void CKnightsManager::ModifyKnightsMember(CUser *pUser, Packet & pkt, uint8_t op
 			bResult = 6;
 
 		CKnights *pKnight = g_pMain->GetClanPtr(pUser->GetClanID());
+		if (pKnight == nullptr)
+		{
+			bResult = 7;
+			break;
+		}
+
 		if (pKnight->m_strViceChief_1 == "")
 			bResult = 1;	
 		else if (pKnight->m_strViceChief_2 == "")
@@ -476,7 +482,7 @@ void CKnightsManager::ModifyKnightsMember(CUser *pUser, Packet & pkt, uint8_t op
 
 void CKnightsManager::ModifyKnightsPointMethod(CUser *pUser, Packet & pkt)
 {
-	if (pUser == nullptr && !pUser->isClanLeader())
+	if (pUser == nullptr || !pUser->isClanLeader())
 		return;
 
 	CKnights *pKnights = g_pMain->GetClanPtr(pUser->GetClanID());
@@ -529,7 +535,7 @@ void CKnightsManager::AllKnightsList(CUser *pUser, Packet & pkt)
 			break;
 	}
 
-	count -= start;
+	count = (count > start ? count - start : 0);
 	result.put(wpos, count);
 	pUser->Send(&result);
 }
@@ -606,13 +612,12 @@ void CKnightsManager::CurrentKnightsMember(CUser *pUser, Packet & pkt)
 			continue;
 
 		CUser *pTUser = p->pSession;
-		result << pUser->GetName() << pUser->GetFame() << pUser->GetLevel() << pUser->GetClass();
-		count++;
+		result << pTUser->GetName() << pTUser->GetFame() << pTUser->GetLevel() << pTUser->GetClass();
 		if (count >= start + 10)
 			break;
 	}
 
-	count -= start;
+	count = (count > start ? count - start : 0);
 	result.put(pos, count);
 	pUser->Send(&result);
 }
@@ -670,6 +675,8 @@ void CKnightsManager::RecvModifyFame(CUser *pUser, Packet & pkt, uint8_t command
 
 	CUser *pTUser = g_pMain->GetUserPtr(strUserID, TYPE_CHARACTER);
 	CKnights *pKnights = g_pMain->GetClanPtr(sClanID);
+	if (pKnights == nullptr)
+		return;
 
 	switch (command)
 	{
@@ -1027,6 +1034,8 @@ void CKnightsManager::KnightsAllianceCreate(CUser* pUser, Packet & pkt)
 		return;
 
 	CKnights * pKnights = g_pMain->GetClanPtr(pUser->m_bKnights);
+	if (pKnights == nullptr)
+		return;
 
 	if(pKnights->m_byFlag > 1 && pKnights->m_strChief == pUser->GetName())
 	{
@@ -1059,7 +1068,13 @@ void CKnightsManager::KnightsAllianceInsert(CUser* pUser, Packet & pkt)
 	CKnights * pKnights = g_pMain->GetClanPtr(pUser->m_bKnights);
 	uint16_t TargetClanLeaderID = pkt.read<uint16_t>();
 	CUser * pTargetUser = g_pMain->GetUserPtr(TargetClanLeaderID);
+	if (pKnights == nullptr || pTargetUser == nullptr)
+		return;
+
 	CKnights * pTargetKnights = g_pMain->GetClanPtr(pTargetUser->m_bKnights);
+	if (pTargetKnights == nullptr)
+		return;
+
 	_KNIGHTS_ALLIANCE * pAlliance = g_pMain->GetAlliancePtr(pUser->m_bKnights);
 	if (pAlliance == nullptr)
 	{
@@ -1115,7 +1130,13 @@ void CKnightsManager::KnightsAllianceRequest(CUser* pUser, Packet & pkt)
 	CKnights * pKnights = g_pMain->GetClanPtr(pUser->m_bKnights);
 	uint16_t TargetClanLeaderID = pkt.read<uint16_t>();
 	CUser * pTargetUser = g_pMain->GetUserPtr(TargetClanLeaderID);
+	if (pKnights == nullptr || pTargetUser == nullptr)
+		return;
+
 	CKnights * pTargetKnights = g_pMain->GetClanPtr(pTargetUser->m_bKnights);
+	if (pTargetKnights == nullptr)
+		return;
+
 	_KNIGHTS_ALLIANCE * pAlliance = g_pMain->GetAlliancePtr(pUser->m_bKnights);
 	if( pAlliance == nullptr)
 	{
@@ -1157,7 +1178,14 @@ void CKnightsManager::KnightsAllianceRemove(CUser* pUser, Packet & pkt)
 	Packet result(WIZ_KNIGHTS_PROCESS);  // ally disband
 	result << uint8_t(KNIGHTS_ALLY_REMOVE);
 
-	CKnights * pKnights = g_pMain->GetClanPtr(pUser->m_bKnights) , *pTargetKnights = g_pMain->GetClanPtr(pKnights->m_sAlliance);
+	CKnights * pKnights = g_pMain->GetClanPtr(pUser->m_bKnights);
+	if (pKnights == nullptr)
+		return;
+
+	CKnights * pTargetKnights = g_pMain->GetClanPtr(pKnights->m_sAlliance);
+	if (pTargetKnights == nullptr)
+		return;
+
 	_KNIGHTS_ALLIANCE * pAlliance = g_pMain->GetAlliancePtr(pKnights->m_sAlliance);
 
 	if (pAlliance == nullptr)
@@ -1213,6 +1241,9 @@ void CKnightsManager::KnightsAlliancePunish(CUser* pUser, Packet & pkt)
 	result << uint8_t(KNIGHTS_ALLY_PUNISH);
 	uint16_t TargetClanID = pkt.read<uint16_t>(), MainCapeID;
 	CKnights *pTargetKnights = g_pMain->GetClanPtr(TargetClanID) , *pKnights = g_pMain->GetClanPtr(pUser->m_bKnights);
+	if (pKnights == nullptr || pTargetKnights == nullptr)
+		return;
+
 	_KNIGHTS_ALLIANCE * pAlliance = g_pMain->GetAlliancePtr(pUser->m_bKnights);
 	if( pAlliance != nullptr)
 	{

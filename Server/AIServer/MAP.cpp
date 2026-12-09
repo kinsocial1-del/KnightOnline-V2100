@@ -18,7 +18,7 @@ INLINE int ParseSpace( char* tBuf, char* sBuf)
 	while (sBuf[index] == ' ' || sBuf[index] == '\t')
 		index++;
 
-	while (sBuf[index] !=' ' && sBuf[index] !='\t' && sBuf[index] != 0)
+	while (sBuf[index] !=' ' && sBuf[index] !='\t' && sBuf[index] != 0 && i < 1023)
 	{
 		tBuf[i++] = sBuf[index++];
 		flag = true;
@@ -143,6 +143,9 @@ void MAP::RemoveMapData()
 
 bool MAP::IsMovable(int dest_x, int dest_y)
 {
+	if (m_smdFile == nullptr)
+		return false;
+
 	return m_smdFile->GetEventID(dest_x, dest_y) == 0;
 }
 
@@ -206,6 +209,9 @@ bool MAP::RegionNpcRemove(int rx, int rz, int nid)
 
 CRegion * MAP::GetRegion(uint16_t regionX, uint16_t regionZ)
 {
+	if (m_smdFile == nullptr || m_ppRegion == nullptr)
+		return nullptr;
+
 	if (regionX > GetXRegionMax()
 		|| regionZ > GetZRegionMax())
 		return nullptr;
@@ -245,7 +251,7 @@ bool MAP::LoadRoomEvent()
 		is.read(&byte, 1);
 		count ++;
 
-		if( byte != '\r' && byte != '\n' ) buf[index++] = byte;
+		if( byte != '\r' && byte != '\n' && index < (int)sizeof(buf) - 1 ) buf[index++] = byte;
 
 		if((byte == '\n' || count == length ) && index > 1 )	{
 			buf[index] = (uint8_t) 0;

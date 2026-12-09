@@ -161,6 +161,8 @@ void CPathFind::FindChildPathSub(_PathNode *node, int x, int y, int dx, int dy, 
 				break;
 			}
 		}
+		if (c >= 8)
+			return;
 		node->Child[c] = old_node;
 		if(g < old_node->g)
 		{
@@ -178,6 +180,8 @@ void CPathFind::FindChildPathSub(_PathNode *node, int x, int y, int dx, int dy, 
 				break;
 			}
 		}
+		if (c >= 8)
+			return;
 		node->Child[c] = old_node;
 		if(g < old_node->g)
 		{
@@ -205,6 +209,8 @@ void CPathFind::FindChildPathSub(_PathNode *node, int x, int y, int dx, int dy, 
 				break;
 			}
 		}
+		if (c >= 8)
+			return;
 		node->Child[c] = t_node;
 	}
 }

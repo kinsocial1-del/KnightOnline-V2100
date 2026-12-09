@@ -473,6 +473,8 @@ void CGameSocket::RecvPartyInfoAllData(Packet & pkt)
 
 	if (g_pMain->m_arParty.PutData(pParty->wIndex, pParty))
 		TRACE("****  RecvPartyInfoAllData()---> PartyIndex = %d  ******\n", sPartyIndex);
+	else
+		delete pParty;
 }
 
 void CGameSocket::RecvHealMagic(Packet & pkt)

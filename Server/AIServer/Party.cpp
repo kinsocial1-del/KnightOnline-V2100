@@ -51,6 +51,8 @@ void CParty::PartyCreate(Packet & pkt)
 
 	pParty = new _PARTY_GROUP;
 	pParty->wIndex = sPartyIndex;
+	for (int i = 0; i < 8; i++)
+		pParty->uid[i] = -1;
 	pParty->uid[0] = sUid;
 
 	if( g_pMain->m_arParty.PutData( pParty->wIndex, pParty ) ) {

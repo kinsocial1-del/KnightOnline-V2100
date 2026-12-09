@@ -131,7 +131,7 @@ void CUser::HealMagic()
 	int min_x = region_x - 1;	if(min_x < 0) min_x = 0;
 	int min_z = region_z - 1;	if(min_z < 0) min_z = 0;
 	int max_x = region_x + 1;	if(max_x > pMap->GetXRegionMax()) max_x = pMap->GetXRegionMax();
-	int max_z = region_z + 1;	if(min_z > pMap->GetZRegionMax()) min_z = pMap->GetZRegionMax();
+	int max_z = region_z + 1;	if(max_z > pMap->GetZRegionMax()) max_z = pMap->GetZRegionMax();
 
 	int search_x = max_x - min_x + 1;		
 	int search_z = max_z - min_z + 1;	

@@ -43,6 +43,9 @@ void CRoomEvent::Initialize()
 
 void CRoomEvent::MainRoom()
 {
+	if (m_byLogicNumber == 0 || m_byLogicNumber > MAX_CHECK_EVENT)
+		return;
+
 	// 조건 검색먼저 해야 겠지..
 	bool bCheck = false, bRunCheck = false;
 	int event_num  = m_Logic[m_byLogicNumber-1].sNumber;

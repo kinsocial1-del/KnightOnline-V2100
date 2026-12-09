@@ -18,7 +18,7 @@ LoginSession::LoginSession(uint16_t socketID, SocketMgr *mgr) : KOSocket(socketI
 
 bool LoginSession::HandlePacket(Packet & pkt)
 {
-	uint8_t opcode;
+	uint8_t opcode = 0;
 	pkt >> opcode;
 
 	// Unknown packet
@@ -41,7 +41,7 @@ void LoginSession::HandlePatches(Packet & pkt)
 {
 	Packet result(pkt.GetOpcode());
 	std::set<std::string> downloadset;
-	uint16_t version;
+	uint16_t version = 0;
 	pkt >> version;
 
 	foreach (itr, (*g_pMain->GetPatchList())) 
@@ -165,7 +165,7 @@ void LoginSession::HandleServerlist(Packet & pkt)
 	Packet result(pkt.GetOpcode());
 
 #if __VERSION >= 1500
-	uint16_t echo;
+	uint16_t echo = 0;
 	pkt >> echo;
 	result << echo;
 #endif

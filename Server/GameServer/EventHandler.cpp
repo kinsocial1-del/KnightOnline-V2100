@@ -66,6 +66,8 @@ void CUser::CastleSiegeWarProcess(CUser * pUser)
 
 	_KNIGHTS_SIEGE_WARFARE *pKnightSiegeWar = g_pMain->GetSiegeMasterKnightsPtr(1);
 	CKnights * pKnights = g_pMain->GetClanPtr(pUser->m_bKnights);
+	if (pKnightSiegeWar == nullptr || pKnights == nullptr)
+		return;
 
 	pKnightSiegeWar->sMasterKnights = pKnights->m_sIndex;
 

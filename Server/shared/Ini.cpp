@@ -90,6 +90,12 @@ void CIni::Save(const char * lpFilename /*= nullptr*/)
 {
 	const char * fn = (lpFilename == nullptr ? m_szFileName.c_str() : lpFilename);
 	FILE * fp = fopen(fn, "w");
+	if (fp == nullptr)
+	{
+		printf("Warning: could not write %s.\n", fn);
+		return;
+	}
+
 	foreach (sectionItr, m_configMap)
 	{
 		// Start the section

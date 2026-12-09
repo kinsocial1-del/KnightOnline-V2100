@@ -64,6 +64,8 @@ bool CUser::WordGuardSystem(std::string Word, uint8_t WordStr)
 {
 	char *pword = &Word[0];
 	bool bGuard[32] = {false};
+	if (WordStr > sizeof(bGuard))
+		return false;
 	std::string WordGuard = "qwertyuopasdfghjklizxcvbnmQWERTYUIOPASDFGHJKLZXCVBNM1234567890";
 	char *pWordGuard = &WordGuard[0];
 		for(uint8_t i=0; i < WordStr; i++)

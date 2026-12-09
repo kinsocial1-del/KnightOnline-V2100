@@ -102,8 +102,8 @@ void CUser::Chat(Packet & pkt)
 	uint16_t sessID;
 	uint8_t type = pkt.read<uint8_t>(), bOutType = type, seekingPartyOptions, bNation;
 	string chatstr, finalstr, strSender, * strMessage, chattype;
-	CUser *pUser;
-	CKnights * pKnights;
+	CUser *pUser = nullptr;
+	CKnights *pKnights = nullptr;
 	DateTime time;
 
 	bool isAnnouncement = false;
@@ -392,7 +392,10 @@ bool CUser::ProcessChatCommand(std::string & message)
 		return false;
 
 	// Run the command
-	return (this->*(itr->second->Handler))(vargs, message.c_str() + command.size() + 1, itr->second->Help);
+	const char *pArgs = message.c_str() + command.size();
+	if (*pArgs == ' ')
+		++pArgs;
+	return (this->*(itr->second->Handler))(vargs, pArgs, itr->second->Help);
 }
 
 long getFileSize(FILE *file)
@@ -572,7 +575,7 @@ COMMAND_HANDLER(CUser::HandleMonKillCommand)
 	if (!isGM())
 		return false;
 
-	if (GetTargetID() == 0 && GetTargetID() < NPC_BAND)
+	if (GetTargetID() == 0 || GetTargetID() >= NPC_BAND)
 	{
 		// send description
 		g_pMain->SendHelpDescription(this, "Using Sample : Select a NPC or Monster than use +monkills");
@@ -610,7 +613,10 @@ bool CGameServerDlg::ProcessServerCommand(std::string & message)
 		return false;
 
 	// Run the command
-	return (this->*(itr->second->Handler))(vargs, message.c_str() + command.size() + 1, itr->second->Help);
+	const char *pArgs = message.c_str() + command.size();
+	if (*pArgs == ' ')
+		++pArgs;
+	return (this->*(itr->second->Handler))(vargs, pArgs, itr->second->Help);
 }
 
 COMMAND_HANDLER(CGameServerDlg::HandleNoticeCommand)
@@ -764,7 +770,7 @@ COMMAND_HANDLER(CUser::HandleExpChangeCommand)
 		return true;
 	}
 
-	int64_t nExp = atoi(vargs.front().c_str());
+	int64_t nExp = atoll(vargs.front().c_str());
 
 	if (nExp != 0)
 		pUser->ExpChange(nExp);
@@ -795,15 +801,12 @@ COMMAND_HANDLER(CUser::HandleGoldChangeCommand)
 		return true;
 	}
 
-	uint32_t nGold = atoi(vargs.front().c_str());
+	int64_t nGold = atoll(vargs.front().c_str());
 
-	if (nGold != 0)
-	{
-		if (nGold > 0)
-			pUser->GoldGain(nGold);
-		else
-			pUser->GoldLose(nGold);
-	}
+	if (nGold > 0)
+		pUser->GoldGain((uint32_t)nGold);
+	else if (nGold < 0)
+		pUser->GoldLose((uint32_t)(-nGold));
 
 	return true;
 }
@@ -948,7 +951,7 @@ COMMAND_HANDLER(CUser::HandleKnightsSummonCommand)
 		return true;
 	}
 
-	CKnights * pKnights;
+	CKnights * pKnights = nullptr;
 	foreach_stlmap (itr,g_pMain->m_KnightsArray)
 	{
 		if(itr->second->GetName() == vargs.front().c_str())

@@ -1,7 +1,7 @@
 #include "stdafx.h"
 #include "SocketMgr.h"
 
-bool SocketMgr::s_bRunningCleanupThread = true;
+std::atomic<bool> SocketMgr::s_bRunningCleanupThread(true);
 std::recursive_mutex SocketMgr::s_disconnectionQueueLock;
 std::queue<Socket *> SocketMgr::s_disconnectionQueue;
 
@@ -27,7 +27,7 @@ uint32_t THREADCALL SocketCleanupThread(void * lpParam)
 	return 0;
 }
 
-SocketMgr::SocketMgr() : m_threadCount(0), 
+SocketMgr::SocketMgr() : m_thread(nullptr), m_threadCount(0), 
 	m_bWorkerThreadsActive(false),
 	m_bShutdown(false)
 {
@@ -150,13 +150,20 @@ void SocketMgr::OnDisconnect(Socket *pSock)
 
 void SocketMgr::ShutdownThreads()
 {
-	OverlappedStruct * ov = new OverlappedStruct(SOCKET_IO_THREAD_SHUTDOWN);
-	PostQueuedCompletionStatus(m_completionPort, 0, (ULONG_PTR)0, &ov->m_overlap);
+	if (m_thread == nullptr)
+		return;
+
+	if (m_completionPort != nullptr)
+	{
+		OverlappedStruct * ov = new OverlappedStruct(SOCKET_IO_THREAD_SHUTDOWN);
+		PostQueuedCompletionStatus(m_completionPort, 0, (ULONG_PTR)0, &ov->m_overlap);
+	}
 
 	m_bWorkerThreadsActive = false;
 
 	m_thread->waitForExit();
 	delete m_thread;
+	m_thread = nullptr;
 }
 
 void SocketMgr::Shutdown()

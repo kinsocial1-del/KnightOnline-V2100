@@ -22,6 +22,9 @@ ThreadReloadNPC:
 		NpcCount = 0;
 		foreach (itr, pInfo->m_pNpcs)
 		{
+			if (NpcCount >= 32768)
+				break;
+
 			pNpcList[NpcCount] = nullptr;
 			pNpcList[NpcCount] = *itr;
 			if (pNpcList[NpcCount] == nullptr)

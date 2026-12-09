@@ -18,7 +18,7 @@ CKingSystem::CKingSystem()
 	m_byNoahEvent = m_byNoahEvent_Day = m_byNoahEvent_Hour = m_byNoahEvent_Minute = 0;
 	m_sNoahEvent_Duration = 0;
 
-	m_byExpEvent = m_byExpEvent_Day = m_byExpEvent_Hour = m_byExpEvent_Minute;
+	m_byExpEvent = m_byExpEvent_Day = m_byExpEvent_Hour = m_byExpEvent_Minute = 0;
 	m_sExpEvent_Duration = 0;
 
 	m_nTribute = 0;
@@ -373,6 +373,9 @@ void CKingSystem::LoadRecommendList()
 {
 	Guard lock(m_lock);
 	m_top10ClanSet.clear();
+	if (m_byNation < KARUS || m_byNation > ELMORAD)
+		return;
+
 	for (int i = 1; i <= 1000; i++)
 	{
 		// Lookup the clan ranking #i.
@@ -595,7 +598,7 @@ void CKingSystem::ElectionScheduleConfirmation(CUser * pUser, Packet & pkt)
 			// This should not be necessary, but will leave.
 			uint8_t byImpeachmentMonth = m_byImMonth;
 			while (byImpeachmentMonth > 12)
-				m_byImMonth -= 12;
+				byImpeachmentMonth -= 12;
 
 			result	<< uint8_t(2)
 				<< byImpeachmentMonth
@@ -959,12 +962,15 @@ void CKingSystem::CandidacyResign(CUser * pUser, Packet & pkt)
 	// Add user to our resigned candidates list so they can't be re-nominated.
 	m_resignedCandidateList.insert(pUser->m_strUserID);
 
+	// Keep the clan id before the entry is erased.
+	uint16_t sClanID = itr->second->sKnights;
+
 	// Remove them from our main candidates list.
 	m_candidateList.erase(itr);
 
 	UpdateElectionList(4, // elected King
 		true, // remove ourselves from the list
-		itr->second->sKnights,
+		sClanID,
 		pUser->m_strUserID,
 		pUser);
 }
@@ -1073,6 +1079,9 @@ void CKingSystem::KingTaxSystem(CUser * pUser, Packet & pkt)
 		pUser->Send(&result);
 		return;
 	}
+
+	if (pKingSystem == nullptr)
+		return;
 
 	switch (bOpcode)
 	{

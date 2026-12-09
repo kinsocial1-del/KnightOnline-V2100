@@ -360,7 +360,7 @@ void CNpc::OnDeath(Unit *pKiller)
 */
 void CNpc::OnDeathProcess(Unit *pKiller)
 {
-	if (TO_NPC(this) == nullptr && !pKiller->isPlayer())
+	if (pKiller == nullptr || !pKiller->isPlayer())
 		return;
 
 	CUser * pUser = TO_USER(pKiller);
@@ -407,7 +407,8 @@ void CNpc::OnDeathProcess(Unit *pKiller)
 				else
 					pQuestHelper = g_pMain->m_QuestHelperArray.GetData(5002);
 
-				pUser->QuestV2RunEvent(pQuestHelper,pQuestHelper->nEventTriggerIndex);
+				if (pQuestHelper != nullptr)
+					pUser->QuestV2RunEvent(pQuestHelper, pQuestHelper->nEventTriggerIndex);
 			}
 		}
 		else if (g_pMain->m_MonsterRespawnListArray.GetData(GetProtoID()) != nullptr)
@@ -435,7 +436,7 @@ void CNpc::OnDeathProcess(Unit *pKiller)
 					if (pParty->uid[i] >= 0)
 					{
 						CUser * pUserRange = g_pMain->GetUserPtr(pParty->uid[i]);
-						if (!isInRangeSlow(pUserRange, 50.0f) || pUserRange == nullptr)
+						if (pUserRange == nullptr || !isInRangeSlow(pUserRange, 50.0f))
 							continue;
 
 						CUser * pUserParty = g_pMain->GetUserPtr(pParty->uid[i]);

@@ -95,7 +95,11 @@ bool KOSocketMgr<T>::Listen(std::string sIPAddress, uint16_t sPort, uint16_t sTo
 
 	m_server = new ListenSocket<T>(this, sIPAddress.c_str(), sPort);
 	if (!m_server->IsOpen())
+	{
+		delete m_server;
+		m_server = nullptr;
 		return false;
+	}
 
 	InitSessions(sTotalSessions);
 	return true;

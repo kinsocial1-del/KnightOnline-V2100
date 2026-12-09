@@ -138,6 +138,7 @@ CNpc::CNpc() : Unit(UnitNPC), m_bDelete(false),
 
 	m_bTracing = false;
 	m_fTracingStartX = m_fTracingStartZ = 0.0f;
+	m_fBattlePos_x = m_fBattlePos_z = 0.0f;
 
 	for(int i=0; i<NPC_MAX_PATH_LIST; i++)	{
 		m_PathList.pPattenPos[i].x = -1;
@@ -235,7 +236,7 @@ void CNpc::InitPos()
 		{ 0.0f,  (fDD*2),   0.0f,    -(fDD*2),  0.0f }		// 3
 	};
 
-	if (m_byBattlePos > 3)
+	if (m_byBattlePos > 3 || m_byPathCount == 0 || m_byPathCount > 5)
 		return;
 
 	m_fBattlePos_x = fx[m_byBattlePos][m_byPathCount - 1];
@@ -733,9 +734,9 @@ bool CNpc::SetLive()
 			nTileZ = nZ / TILE_SIZE;
 
 			if (nTileX >= pMap->GetMapSize())
-				nTileX = pMap->GetMapSize();
+				nTileX = pMap->GetMapSize() - 1;
 			if (nTileZ >= pMap->GetMapSize())
-				nTileZ = pMap->GetMapSize();
+				nTileZ = pMap->GetMapSize() - 1;
 
 			if (nTileX < 0 || nTileZ < 0)	
 			{
@@ -926,7 +927,7 @@ bool CNpc::RandomMove()
 					return false;
 
 				fDestX = (float)m_PathList.pPattenPos[nPathCount].x + m_fBattlePos_x;
-				fDestZ = (float)m_PathList.pPattenPos[nPathCount].z + m_fBattlePos_x;
+				fDestZ = (float)m_PathList.pPattenPos[nPathCount].z + m_fBattlePos_z;
 				m_sPathCount = nPathCount;
 			}
 		}
@@ -936,7 +937,7 @@ bool CNpc::RandomMove()
 				return false;
 
 			fDestX = (float)m_PathList.pPattenPos[m_sPathCount].x + m_fBattlePos_x;
-			fDestZ = (float)m_PathList.pPattenPos[m_sPathCount].z + m_fBattlePos_x;
+			fDestZ = (float)m_PathList.pPattenPos[m_sPathCount].z + m_fBattlePos_z;
 		}
 
 		m_sPathCount++;
@@ -996,7 +997,7 @@ bool CNpc::RandomMove()
 	int min_x = (int)(GetX() - fTempRange)/TILE_SIZE;	if(min_x < 0) min_x = 0;
 	int min_z = (int)(GetZ() - fTempRange)/TILE_SIZE;	if(min_z < 0) min_z = 0;
 	int max_x = (int)(GetX() + fTempRange)/TILE_SIZE;	if(max_x >= max_xx) max_x = max_xx - 1;
-	int max_z = (int)(GetZ() + fTempRange)/TILE_SIZE;	if(min_z >= max_zz) min_z = max_zz - 1;
+	int max_z = (int)(GetZ() + fTempRange)/TILE_SIZE;	if(max_z >= max_zz) max_z = max_zz - 1;
 
 	CPoint start, end;
 	start.x = (int)(GetX()/TILE_SIZE) - min_x;
@@ -1042,8 +1043,8 @@ bool CNpc::RandomBackMove()
 	float fTempRange = (float)m_bySearchRange*2;
 	int min_x = (int)(GetX() - fTempRange)/TILE_SIZE;	if(min_x < 0) min_x = 0;
 	int min_z = (int)(GetZ() - fTempRange)/TILE_SIZE;	if(min_z < 0) min_z = 0;
-	int max_x = (int)(GetX() + fTempRange)/TILE_SIZE;	if(max_x > max_xx) max_x = max_xx;
-	int max_z = (int)(GetZ() + fTempRange)/TILE_SIZE;	if(max_z > max_zz) max_z = max_zz;
+	int max_x = (int)(GetX() + fTempRange)/TILE_SIZE;	if(max_x >= max_xx) max_x = max_xx - 1;
+	int max_z = (int)(GetZ() + fTempRange)/TILE_SIZE;	if(max_z >= max_zz) max_z = max_zz - 1;
 
 	__Vector3 vStart, vEnd, vEnd22;
 	float fDis = 0.0f;
@@ -1252,6 +1253,9 @@ int CNpc::PathFind(CPoint start, CPoint end, float fDistance)
 		if (m_pPath == nullptr)			
 			break;
 
+		if (count >= MAX_PATH_LINE)
+			break;
+
 		m_pPoint[count].pPoint.x = m_pPath->x + m_min_x;		
 		m_pPoint[count++].pPoint.y = m_pPath->y + m_min_y;
 	}	
@@ -1451,9 +1455,9 @@ int CNpc::FindEnemyRegion()
 	int  iEZ = (GetRegionZ()+1) * VIEW_DIST;
 	int  iSearchRange = m_bySearchRange;
 	int iCurSX = (int)GetX() - m_bySearchRange;
-	int iCurSY = (int)GetX() - m_bySearchRange;
+	int iCurSY = (int)GetZ() - m_bySearchRange;
 	int iCurEX = (int)GetX() + m_bySearchRange;
-	int iCurEY = (int)GetX() + m_bySearchRange;
+	int iCurEY = (int)GetZ() + m_bySearchRange;
 
 	int iMyPos = GetMyField();
 
@@ -1570,6 +1574,8 @@ float CNpc::FindEnemyExpand(int nRX, int nRZ, float fCompDis, UnitType unitType)
 	MAP* pMap = GetMap();
 	float fDis = 0.0f;
 	if(pMap == nullptr)	return fDis;
+	if (nRX < 0 || nRZ < 0 || nRX > pMap->GetXRegionMax() || nRZ > pMap->GetZRegionMax())
+		return fDis;
 	float fComp = fCompDis;
 	float fSearchRange = (float)m_bySearchRange;
 	uint16_t target_uid;
@@ -1690,6 +1696,9 @@ bool CNpc::IsDamagedUserList(CUser *pUser)
 
 int CNpc::IsSurround(CUser* pUser)
 {
+	if (GetProto() == nullptr)
+		return 0;
+
 	if (GetProto()->m_byDirectAttack) 
 		return 0;
 
@@ -1865,7 +1874,7 @@ bool CNpc::StepNoPathMove()
 
 CloseTargetResult CNpc::IsCloseTarget(int nRange, AttackType attackType)
 {
-	if (!hasTarget())
+	if (m_proto == nullptr || !hasTarget())
 		return CloseTargetInvalid;
 
 	CUser * pUser = nullptr;
@@ -1971,6 +1980,9 @@ CloseTargetResult CNpc::IsCloseTarget(int nRange, AttackType attackType)
 //	Target 과 NPC 간 Path Finding을 수행한다.
 int CNpc::GetTargetPath(int option)
 {
+	if (m_proto == nullptr)
+		return -1;
+
 	int nInitType = m_byInitMoveType;
 	if (m_byInitMoveType >= 100)
 		nInitType -= 100;
@@ -2025,7 +2037,7 @@ int CNpc::GetTargetPath(int option)
 		pNpc = g_pMain->GetNpcPtr(m_Target.id);
 		if(pNpc == nullptr) {
 			InitTarget();
-			return false;
+			return -1;
 		}
 		if(pNpc->m_iHP <= 0 || pNpc->m_NpcState == NPC_DEAD)	{
 			InitTarget();
@@ -2044,8 +2056,8 @@ int CNpc::GetTargetPath(int option)
 
 	int min_x = (int)(GetX() - iTempRange)/TILE_SIZE;	if(min_x < 0) min_x = 0;
 	int min_z = (int)(GetZ() - iTempRange)/TILE_SIZE;	if(min_z < 0) min_z = 0;
-	int max_x = (int)(GetX() + iTempRange)/TILE_SIZE;	if(max_x > max_xx) max_x = max_xx;
-	int max_z = (int)(GetZ() + iTempRange)/TILE_SIZE;	if(min_z > max_zz) min_z = max_zz;
+	int max_x = (int)(GetX() + iTempRange)/TILE_SIZE;	if(max_x >= max_xx) max_x = max_xx - 1;
+	int max_z = (int)(GetZ() + iTempRange)/TILE_SIZE;	if(max_z >= max_zz) max_z = max_zz - 1;
 
 	// Targeting player
 	if (m_Target.id < NPC_BAND)	
@@ -2625,7 +2637,7 @@ void CNpc::ChangeNTarget(CNpc *pNpc)
 	m_Target.id	= pNpc->GetID();
 	m_Target.bSet = true;
 	m_Target.x	= pNpc->GetX();
-	m_Target.y	= pNpc->GetZ();
+	m_Target.y	= pNpc->GetY();
 	m_Target.z  = pNpc->GetZ();
 
 	int nValue = 0;
@@ -2899,12 +2911,12 @@ int CNpc::FindFriend(MonSearchType type)
 	int min_x = (int)(GetX() - m_bySearchRange)/VIEW_DIST;	if(min_x < 0) min_x = 0;
 	int min_z = (int)(GetZ() - m_bySearchRange)/VIEW_DIST;	if(min_z < 0) min_z = 0;
 	int max_x = (int)(GetX() + m_bySearchRange)/VIEW_DIST;	if(max_x > pMap->GetXRegionMax()) max_x = pMap->GetXRegionMax();
-	int max_z = (int)(GetZ() + m_bySearchRange)/VIEW_DIST;	if(min_z > pMap->GetZRegionMax()) min_z = pMap->GetZRegionMax();
+	int max_z = (int)(GetZ() + m_bySearchRange)/VIEW_DIST;	if(max_z > pMap->GetZRegionMax()) max_z = pMap->GetZRegionMax();
 
 	int search_x = max_x - min_x + 1;		
 	int search_z = max_z - min_z + 1;	
 
-	int i, j, count = 0;
+	int i, j;
 	_TargetHealer arHealer[9];
 	for(i=0; i<9; i++)	{
 		arHealer[i].sNID = -1;
@@ -2913,7 +2925,13 @@ int CNpc::FindFriend(MonSearchType type)
 
 	for (i = 0; i < search_x; i++)	
 		for (j = 0; j < search_z; j++)
-			FindFriendRegion(min_x+i, min_z+j, pMap, &arHealer[count], type);
+			{
+				int nIndex = i * search_z + j;
+				if (nIndex >= 9)
+					break;
+
+				FindFriendRegion(min_x+i, min_z+j, pMap, &arHealer[nIndex], type);
+			}
 
 	int iValue = 0, iMonsterNid = 0;
 	for (i=0; i<9; i++)	
@@ -3879,6 +3897,9 @@ time_t CNpc::NpcCasting()
 
 int CNpc::GetPartyExp(int party_level, int man, int nNpcExp)
 {
+	if (man <= 0)
+		return nNpcExp;
+
 	int nPartyExp = 0;
 	int nLevel = party_level / man;
 	double TempValue = 0;

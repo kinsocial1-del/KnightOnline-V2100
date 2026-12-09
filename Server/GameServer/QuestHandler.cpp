@@ -240,8 +240,7 @@ void CUser::QuestV2MonsterDataRequest()
 
 void CUser::QuestV2ExecuteHelper(_QUEST_HELPER * pQuestHelper)
 {
-	if (pQuestHelper == nullptr
-		/*|| !CheckExistEvent(pQuestHelper->sEventDataIndex, 2)*/ && pQuestHelper->bQuestType != 3)//görev verme sorunu
+	if (pQuestHelper == nullptr)//gï¿½rev verme sorunu
 		return;
 
 	QuestV2RunEvent(pQuestHelper, pQuestHelper->nEventTriggerIndex); // NOTE: Fulfill will use nEventCompleteIndex

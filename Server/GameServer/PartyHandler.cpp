@@ -60,13 +60,14 @@ void CUser::PartyCancel()
 	if (pParty == nullptr)
 		return;
 
+	// Leave the party even when the leader is offline, or the player stays stuck in it.
+	m_bInParty = false;
+	m_sPartyIndex = -1;
+
 	leader_id = pParty->uid[0];
 	CUser *pUser = g_pMain->GetUserPtr(leader_id);
 	if (pUser == nullptr)
 		return;
-
-	m_bInParty = false;
-	m_sPartyIndex = -1;
 
 	for (int i = 0; i < MAX_PARTY_USERS; i++)
 	{		
@@ -492,7 +493,7 @@ void CUser::PartyBBSRegister(Packet & pkt)
 			|| pUser->m_bNeedParty == 1) 
 			continue;
 
-		if(!((pUser->GetLevel() <= (int)(GetLevel() * 1.5) && pUser->GetLevel() >= (int)(GetLevel() * 1.5)) 
+		if(!((pUser->GetLevel() <= (int)(GetLevel() * 1.5) && pUser->GetLevel() >= (int)(GetLevel() * 2 / 3)) 
 			|| (pUser->GetLevel() <= (GetLevel() + 8) && pUser->GetLevel() >= ((int)(GetLevel()) - 8))))
 			continue;
 
@@ -573,7 +574,7 @@ void CUser::SendPartyBBSNeeded(uint16_t page_index, uint8_t bType)
 		{
 			pParty = g_pMain->GetPartyPtr(pUser->GetPartyID());
 			if (pParty == nullptr) //Shouldn't be hit.
-				return;
+				continue;
 			WantedMessage = pParty->WantedMessage;
 			PartyMembers = GetPartyMemberAmount(pParty);
 			sClass = pParty->sWantedClass;

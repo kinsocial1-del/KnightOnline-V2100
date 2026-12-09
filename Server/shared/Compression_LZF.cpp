@@ -14,6 +14,9 @@ namespace Compression
 
 			*out_len = lzf_compress(in_data, in_len, out_data, max_out_len);
 
+			// Match DecompressWithCRC32(), which checks the plain data with the default seed.
+			*checksum = (*out_len != 0) ? crc32(in_data, in_len) : 0;
+
 			return out_data;
 		}
 

@@ -6,7 +6,7 @@
 extern bool g_bRunning;
 std::vector<Thread *> g_timerThreads;
 
-LoginServer::LoginServer() : m_sLastVersion(__VERSION), m_fpLoginServer(nullptr)
+LoginServer::LoginServer() : m_sLastVersion(__VERSION), m_fpLoginServer(nullptr), m_fpUser(nullptr)
 {
 }
 
@@ -46,6 +46,10 @@ bool LoginServer::Startup()
 	}
 
 	printf("Latest version in database: %d\n", GetVersion());
+
+	// Build the list once before the socket starts, so the first client
+	// does not receive an empty server list.
+	UpdateServerList();
 	InitPacketHandlers();
 
 	if (!m_socketMgr.Listen(m_LoginServerPort, MAX_USER))
@@ -132,6 +136,8 @@ void LoginServer::GetInfoFromIni()
 	int nServerCount = ini.GetInt("SERVER_LIST", "COUNT", 1);
 	if (nServerCount <= 0) 
 		nServerCount = 1;
+	else if (nServerCount > 255) // the packet stores the count in one byte
+		nServerCount = 255;
 
 	char key[20]; 
 	_SERVER_INFO* pInfo = nullptr;
@@ -215,8 +221,10 @@ void LoginServer::GetInfoFromIni()
 	}
 
 	m_news.Size = ss.str().size();
+	if (m_news.Size > sizeof(m_news.Content))
+		m_news.Size = sizeof(m_news.Content);
 	if (m_news.Size)
-		memcpy(&m_news.Content, ss.str().c_str(), m_news.Size);
+		memcpy(m_news.Content, ss.str().c_str(), m_news.Size);
 }
 
 void LoginServer::WriteLogFile(string & logMessage)

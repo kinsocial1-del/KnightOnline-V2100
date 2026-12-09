@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <condition_variable>
 #include <deque>
 
@@ -17,6 +18,7 @@ public:
 
 private:
 	int m_nLockCount;
+	std::atomic<bool> m_signaled;
 
 	std::condition_variable m_condition;
 	std::mutex m_lock;

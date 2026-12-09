@@ -1,6 +1,8 @@
 #pragma once
 
 #include "Condition.h"
+#include <condition_variable>
+#include <mutex>
 
 class RWLock
 {
@@ -12,7 +14,9 @@ public:
 	void ReleaseWriteLock();
 
 private:
-	Condition _cond;
-	volatile uint32_t _readers;
-	volatile uint32_t _writers;
+	std::mutex m_mutex;
+	std::condition_variable m_condition;
+	uint32_t m_readers;
+	uint32_t m_writers;	// writers waiting or active
+	bool m_writing;
 }; 

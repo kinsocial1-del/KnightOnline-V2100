@@ -89,7 +89,9 @@ float Unit::GetDistance(float fx, float fz)
 // Calculate the 2D distance between Units.
 float Unit::GetDistance(Unit * pTarget)
 {
-	ASSERT(pTarget != nullptr);
+	if (pTarget == nullptr)
+		return -FLT_MAX;
+
 	if (GetZoneID() != pTarget->GetZoneID())
 		return -FLT_MAX;
 
@@ -98,7 +100,9 @@ float Unit::GetDistance(Unit * pTarget)
 
 float Unit::GetDistanceSqrt(Unit * pTarget)
 {
-	ASSERT(pTarget != nullptr);
+	if (pTarget == nullptr)
+		return -FLT_MAX;
+
 	if (GetZoneID() != pTarget->GetZoneID())
 		return -FLT_MAX;
 
@@ -154,7 +158,7 @@ bool Unit::isInRangeSlow(float fStartX, float fStartZ, float fEndX, float fEndZ,
 void Unit::SetRegion(uint16_t x /*= -1*/, uint16_t z /*= -1*/) 
 {
 	m_sRegionX = x; m_sRegionZ = z; 
-	m_pRegion = m_pMap->GetRegion(x, z); // TODO: Clean this up
+	m_pRegion = (m_pMap != nullptr ? m_pMap->GetRegion(x, z) : nullptr); // TODO: Clean this up
 }
 
 bool Unit::RegisterRegion()

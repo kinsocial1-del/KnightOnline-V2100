@@ -44,6 +44,8 @@ public:
 		if (ret != 0)
 		{
 			printf("Bind unsuccessful on port %u.\n", Port);
+			SocketOps::CloseSocket(m_socket);
+			m_socket = INVALID_SOCKET;
 			return;
 		}
 
@@ -51,6 +53,8 @@ public:
 		if (ret != 0) 
 		{
 			printf("Unable to listen on port %u.\n", Port);
+			SocketOps::CloseSocket(m_socket);
+			m_socket = INVALID_SOCKET;
 			return;
 		}
 

@@ -320,7 +320,7 @@ uint8_t CUser::JobChange(uint8_t NewJob /*= 0*/)
 		else
 		{
 			// Beginner El Morad Warrior, Rogue, Priest
-			if (isBeginnerRogue() || isBeginnerRogue() || isBeginnerPriest())
+			if (isBeginnerWarrior() || isBeginnerRogue() || isBeginnerPriest())
 			{
 				bNewClass = ELMOWIZARD;
 
@@ -382,7 +382,7 @@ uint8_t CUser::JobChange(uint8_t NewJob /*= 0*/)
 					bNewRace = GetRace();
 			}
 			// Mastered Karus Warrior, Rogue, Magician
-			else if (isMasteredRogue() || isMasteredRogue() || isMasteredMage())
+			else if (isMasteredWarrior() || isMasteredRogue() || isMasteredMage())
 			{
 				bNewClass = DARKPRIEST;
 
@@ -395,7 +395,7 @@ uint8_t CUser::JobChange(uint8_t NewJob /*= 0*/)
 		else
 		{
 			// Beginner El Morad Warrior, Rogue, Magician
-			if (isBeginnerRogue() || isBeginnerRogue() || isBeginnerMage())
+			if (isBeginnerWarrior() || isBeginnerRogue() || isBeginnerMage())
 			{
 				bNewClass = ELMOPRIEST;
 
@@ -405,7 +405,7 @@ uint8_t CUser::JobChange(uint8_t NewJob /*= 0*/)
 					bNewRace = GetRace();
 			}
 			// Skilled El Morad Warrior, Rogue, Magician
-			else if (isNoviceRogue() || isNoviceRogue() || isNoviceMage())
+			else if (isNoviceWarrior() || isNoviceRogue() || isNoviceMage())
 			{
 				bNewClass = CLERIC;
 
@@ -415,7 +415,7 @@ uint8_t CUser::JobChange(uint8_t NewJob /*= 0*/)
 					bNewRace = GetRace();
 			}
 			// Mastered El Morad Warrior, Rogue, Magician
-			else if (isMasteredRogue() || isMasteredRogue() || isMasteredMage())
+			else if (isMasteredWarrior() || isMasteredRogue() || isMasteredMage())
 			{
 				bNewClass = DRUID;
 

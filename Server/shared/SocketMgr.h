@@ -1,5 +1,6 @@
 #pragma once
 
+#include <atomic>
 #include <queue>
 #include <set>
 #include <map>
@@ -57,7 +58,7 @@ protected:
 	static Atomic<uint32_t> s_refCounter;
 
 public:
-	static bool s_bRunningCleanupThread;
+	static std::atomic<bool> s_bRunningCleanupThread;
 };
 
 typedef void(*OperationHandler)(Socket * s, uint32_t len);

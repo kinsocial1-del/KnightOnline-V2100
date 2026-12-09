@@ -28,13 +28,18 @@ bool CDBProcess::LoadVersionList()
 		g_pMain->m_sLastVersion = 0;
 		do
 		{
-			_VERSION_INFO *pVersion = new _VERSION_INFO;
+			_VERSION_INFO *pVersion = new _VERSION_INFO();
 
 			dbCommand->FetchUInt16(1, pVersion->sVersion);
 			dbCommand->FetchUInt16(2, pVersion->sHistoryVersion);
 			dbCommand->FetchString(3, pVersion->strFilename);
 
-			g_pMain->m_VersionList.insert(make_pair(pVersion->strFilename, pVersion));
+			auto inserted = g_pMain->m_VersionList.insert(make_pair(pVersion->strFilename, pVersion));
+			if (!inserted.second)
+			{
+				delete pVersion;
+				pVersion = inserted.first->second;
+			}
 
 			if (g_pMain->m_sLastVersion < pVersion->sVersion)
 				g_pMain->m_sLastVersion = pVersion->sVersion;
@@ -61,7 +66,7 @@ bool CDBProcess::LoadUserCountList()
 	{
 		do
 		{
-			uint16_t zone_1 = 0, zone_2 = 0, zone_3 = 0; uint8_t serverID;
+			uint16_t zone_1 = 0, zone_2 = 0, zone_3 = 0; uint8_t serverID = 0;
 			dbCommand->FetchByte(1, serverID);
 			dbCommand->FetchUInt16(2, zone_1);
 			dbCommand->FetchUInt16(3, zone_2);

@@ -33,7 +33,7 @@ void CUser::FriendRequest()
 void CUser::FriendModify(Packet & pkt, uint8_t opcode)
 {
 	std::string strUserID;
-	CUser *pUser;
+	CUser *pUser = nullptr;
 	pkt >> strUserID;
 
 	if (strUserID.empty() || strUserID.size() > MAX_ID_SIZE 

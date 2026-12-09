@@ -6,7 +6,7 @@ time_t UNIXTIME; // update this routinely to avoid the expensive time() syscall!
 tm g_localTime;
 
 static Thread s_timeThread;
-static bool g_bRunningThread;
+static std::atomic<bool> g_bRunningThread(false);
 
 void StartTimeThread()
 {
@@ -14,6 +14,7 @@ void StartTimeThread()
 	UNIXTIME = time(nullptr); // update it first, just to ensure it's set when we need to use it.
 	//g_localTime = *localtime(&UNIXTIME);
 	localtime_s(&g_localTime, &UNIXTIME);
+	g_bRunningThread = true;
 	s_timeThread.start(TimeThread);
 
 }
@@ -29,8 +30,7 @@ void CleanupTimeThread()
 uint32_t THREADCALL TimeThread(void * lpParam)
 {
 	
-	g_bRunningThread = true;
-	while (g_bRunningThread)
+	while (g_bRunningThread.load())
 	{
 		time_t t = time(nullptr);
 		if (UNIXTIME != t)
