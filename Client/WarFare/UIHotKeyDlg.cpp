@@ -117,7 +117,7 @@ uint32_t CUIHotKeyDlg::MouseProc(uint32_t dwFlags, const POINT& ptCur, const POI
 	// �巡�� �Ǵ� ������ ����..
 	if ( GetState() == UI_STATE_ICON_MOVING ) 
 	{
-		if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo)
+		if(CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo && CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon)
 		{
 			CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetRegion(GetSampleRect());
 			CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetMoveRect(GetSampleRect());
@@ -157,7 +157,7 @@ bool CUIHotKeyDlg::ReceiveMessage(CN3UIBase* pSender, uint32_t dwMsg)
 			break;
 
 		case UIMSG_ICON_DOWN:
-			if ( GetState()  == UI_STATE_ICON_MOVING )
+			if ( GetState()  == UI_STATE_ICON_MOVING && CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo && CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon )
 			{
 				CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetRegion(GetSampleRect());
 				CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->SetMoveRect(GetSampleRect());
@@ -315,7 +315,7 @@ void CUIHotKeyDlg::Render()
 			pChild->Render();
 	}
 
-	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo) )
+	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo) && CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon )
 		CN3UIWndBase::m_sSkillSelectInfo.pSkillDoneInfo->pUIIcon->Render();		
 
 	if(m_iCurPage == m_iSelectPage && m_pMyHotkey[m_iSelectPage][m_iSelectIndex])

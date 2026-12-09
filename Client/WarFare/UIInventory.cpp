@@ -321,7 +321,10 @@ void CUIInventory::Render()
 		return;
 
 	POINT ptCur = CGameProcedure::s_pLocalInput->MouseGetPos();
-	m_pUITooltipDlg->DisplayTooltipsDisable();
+	if (m_pUITooltipDlg)
+		m_pUITooltipDlg->DisplayTooltipsDisable();
+	if (!m_pArea_User)
+		return;
 	RECT rUser = m_pArea_User->GetRegion();
 
 	bool bTooltipRender = false;
@@ -353,7 +356,7 @@ void CUIInventory::Render()
 	if (m_bDestoyDlgAlive)
 		m_pArea_Destroy->Render();
 
-	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.pItemSelect))
+	if ( (GetState() == UI_STATE_ICON_MOVING) && (CN3UIWndBase::m_sSelectedIconInfo.pItemSelect) && CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon )
 		CN3UIWndBase::m_sSelectedIconInfo.pItemSelect->pUIIcon->Render();		
 
 	for( int i = 0; i < MAX_ITEM_INVENTORY; i++ )
@@ -1101,6 +1104,7 @@ inline	bool CUIInventory::InvOpsSomething(__IconItemSkill* spItem)
 			{																						
 				case UIWND_DISTRICT_INVENTORY_SLOT:													
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SLOT, CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder);	
+					if (!pArea) break;
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder] = spItem;												
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());				
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());			
@@ -1108,6 +1112,7 @@ inline	bool CUIInventory::InvOpsSomething(__IconItemSkill* spItem)
 
 				case UIWND_DISTRICT_INVENTORY_INV:																							
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_INV, CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder);	
+					if (!pArea) break;
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder] = spItem;											
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());			
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceEnd.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());			
@@ -1122,6 +1127,7 @@ inline	bool CUIInventory::InvOpsSomething(__IconItemSkill* spItem)
 			{																																
 				case UIWND_DISTRICT_INVENTORY_SLOT:																								
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SLOT, CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder);	
+					if (!pArea) break;
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder] = spItem;												
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());				
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());			
@@ -1129,6 +1135,7 @@ inline	bool CUIInventory::InvOpsSomething(__IconItemSkill* spItem)
 
 				case UIWND_DISTRICT_INVENTORY_INV:																							
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_INV, CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder);		
+					if (!pArea) break;
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder] = spItem;													
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());			
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetEnd.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());			
@@ -1344,6 +1351,7 @@ void CUIInventory::ReceiveResultFromServer(uint8_t bResult)
 			{
 				case UIWND_DISTRICT_INVENTORY_SLOT:
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SLOT, CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder);
+					if (!pArea) break;
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder] = spItem;
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());
@@ -1351,6 +1359,7 @@ void CUIInventory::ReceiveResultFromServer(uint8_t bResult)
 
 				case UIWND_DISTRICT_INVENTORY_INV:
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_INV, CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder);
+					if (!pArea) break;
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder] = spItem;
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndSourceStart.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());
@@ -1365,6 +1374,7 @@ void CUIInventory::ReceiveResultFromServer(uint8_t bResult)
 			{
 				case UIWND_DISTRICT_INVENTORY_SLOT:
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_SLOT, CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder);
+					if (!pArea) break;
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder] = spItem;
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());
 					m_pMySlot[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());
@@ -1372,6 +1382,7 @@ void CUIInventory::ReceiveResultFromServer(uint8_t bResult)
 
 				case UIWND_DISTRICT_INVENTORY_INV:
 					pArea = CN3UIWndBase::GetChildAreaByiOrder(UI_AREA_TYPE_INV, CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder);
+					if (!pArea) break;
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder] = spItem;
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder]->pUIIcon->SetRegion(pArea->GetRegion());
 					m_pMyInvWnd[CN3UIWndBase::m_sRecoveryJobInfo.UIWndTargetStart.iOrder]->pUIIcon->SetMoveRect(pArea->GetRegion());

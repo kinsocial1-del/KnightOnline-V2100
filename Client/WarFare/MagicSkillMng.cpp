@@ -1071,7 +1071,11 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	if ((pSkill->dw1stTableType == 3 || pSkill->dw2ndTableType == 3) && pSkill->iTarget == SKILLMAGIC_TARGET_SELF)
 	{
 		__TABLE_UPC_SKILL_TYPE_3* pType3 = m_pTbl_Type_3->Find(pSkill->SkllNum);
-		if (!pType3) return false;
+		if (!pType3)
+		{
+			CLogWriter::Write("[SKILL] condition %d %s refused: no type-3 skill row", pSkill->SkllNum, pSkill->szEngName.c_str());
+			return false;
+		}
 
 		int key = 0;
 		if (pType3->iStartDamage > 0 || (pType3->iStartDamage == 0 && pType3->iDuraDamage > 0)) key = DDTYPE_TYPE3_DUR_OUR;
@@ -1096,11 +1100,11 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	if ((pSkill->dw1stTableType == 4 || pSkill->dw2ndTableType == 4) && ((pSkill->iTarget == SKILLMAGIC_TARGET_SELF) || (iTargetID == s_pPlayer->IDNumber())))
 	{
 		__TABLE_UPC_SKILL_TYPE_4* pType4 = m_pTbl_Type_4->Find(pSkill->SkllNum);
-		if (!pType4) { 
+		if (!pType4)
 		{
 			CLogWriter::Write("[SKILL] condition %d %s refused: no type-4 skill row", pSkill->SkllNum, pSkill->szEngName.c_str());
 			return false;
-		} }
+		}
 
 		switch (pType4->iBuffType)
 		{
