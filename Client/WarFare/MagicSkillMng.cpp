@@ -221,7 +221,10 @@ bool CMagicSkillMng::CheckValidSkillMagic(_TB_TABLE_UPC_SKILL* pSkill)
 	{
 		if(Class==CLASS_REPRESENT_WARRIOR || Class==CLASS_REPRESENT_ROGUE)
 		{
-			int ExhaustSP = pInfoExt->iAttack * pSkill->iExhaustMSP / 100;
+			// The table already holds the real SP cost (MAGIC.Msp). Scaling it
+			// by attack asked 2595 SP for a 150 SP skill and refused every
+			// warrior skill, while the server would have cast it.
+			int ExhaustSP = pSkill->iExhaustMSP;
 			if(pInfoExt->iMSP < ExhaustSP)
 			{
 				CLogWriter::Write("[SKILL] can-use %d %s refused: not enough SP (need %d, have %d)", pSkill->SkllNum, pSkill->szEngName.c_str(), ExhaustSP, pInfoExt->iMSP);
@@ -620,7 +623,9 @@ bool CMagicSkillMng::CheckValidCondition(int iTargetID, _TB_TABLE_UPC_SKILL* pSk
 	{
 		if (Class == CLASS_REPRESENT_WARRIOR || Class == CLASS_REPRESENT_ROGUE)
 		{
-			int ExhaustSP = pInfoExt->iAttack * pSkill->iExhaustMSP / 100;
+			// Same rule as above and as the server: the cost is the table's
+			// own Msp value, not attack-scaled.
+			int ExhaustSP = pSkill->iExhaustMSP;
 			if (pInfoExt->iMSP < ExhaustSP)
 			{
 				CLogWriter::Write("[SKILL] condition %d %s refused: needs %d SP, has %d", pSkill->SkllNum, pSkill->szEngName.c_str(), ExhaustSP, pInfoExt->iMSP);
