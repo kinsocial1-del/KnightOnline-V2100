@@ -209,7 +209,18 @@ std::string GetQuestScriptPath(const char * filename)
 	if (filename == nullptr)
 		return std::string();
 
-	return std::string(LUA_SCRIPT_DIRECTORY) + filename;
+	std::string szName(filename);
+
+	// A few QUEST_HELPER rows store the name without the .lua extension.
+	bool bHasLuaExt = szName.size() >= 4
+		&& szName[szName.size() - 4] == '.'
+		&& tolower((unsigned char)szName[szName.size() - 3]) == 'l'
+		&& tolower((unsigned char)szName[szName.size() - 2]) == 'u'
+		&& tolower((unsigned char)szName[szName.size() - 1]) == 'a';
+	if (!bHasLuaExt)
+		szName += ".lua";
+
+	return std::string(LUA_SCRIPT_DIRECTORY) + szName;
 }
 
 // True when the script file is installed; opening it is enough, nothing is compiled.

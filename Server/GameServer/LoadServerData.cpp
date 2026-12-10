@@ -133,7 +133,7 @@ void CGameServerDlg::ReportMissingQuestScripts()
 
 	if (!missing.empty())
 	{
-		printf("QUESTS: %d of %d quest scripts are not installed (first: %s) - those NPCs have no quest dialogue.\n",
+		printf("QUESTS: %d of %d quest scripts are not installed in the Quests folder (first: %s) - those NPCs have no quest dialogue.\n",
 			(int)missing.size(), (int)names.size(), missing.begin()->c_str());
 	}
 }
