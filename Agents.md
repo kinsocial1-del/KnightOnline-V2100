@@ -128,3 +128,11 @@
 - Release `__ASSERT` failures now call `CLogWriter::Write("ERROR-> ...")` before the console print, so UI, socket, texture and null failures that only used `printf` reach the panel. The filter is case-insensitive and also catches `error`, `Can't`, `unhandled`, `mesh name len 0` and `fall back`.
 - `SetReceiveSelectedSkill` validates the hotkey area and the new icon before it removes the old icon, returns false on failure, and `UISkillTreeDlg` frees the unused copy. The overlay buffer resets on release, copies only when dirty, and uses the font's real line height.
 - Verification: build 0 errors; the first render logs `debug overlay: 9 message lines ready`, and the client must survive that render. The panel itself needs the player's eyes.
+
+## Missing Skill Icons - State (2026-12-09, data only, not yet seen in game)
+
+- **Sprint was never absent from the data.** `MAGIC` 106002 and the client row exist (need level 1, tree `1060`, usable), and the running client logs `[SKILL] tree view=106 skill=106002 sprint need=1 tree=0 have=82 usable=1`. Its icon file `UI/skillicon_02_1060.dxt` was missing, so `CUISkillTreeDlg::AddSkillToPage` drew the enigma tile.
+- **Fix:** copied the same skill's icon from another class tree (same `skillicon_<slot>_<class>` suffix and skill name) for every placed skill whose icon file was absent. 361 icons written in `bin/Client/UI`; Sprint now has `skillicon_02_1060.dxt`. `bin/` is gitignored, so these files are local to this machine.
+- **Still missing art:** 53 placed skill icons have no same-slot icon in any class (slots 16, 17, 37 and a few one-offs). 139 items (104 icon ids) have no icon in `UI`, `Item` or the packed archive; 7 of those archive payloads are not 16-bit. All keep the enigma/noimage fallback. No source exists for them here.
+- **Also checked:** all 3062 player skill ids in `MAGIC` are in the client table (the four server-only ids 500093/94/96/125 are item skills); quest scripts and 26 referenced `.n3pmesh`/`.fxb` files are still missing from the original v2143 assets.
+- **Verification:** no code changed, so no build was needed; the client was not restarted, so the new icons have not been seen in game.
