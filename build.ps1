@@ -28,4 +28,12 @@ $env:DXSDK_DIR = "$dxsdk\"
     "/p:PlatformToolset=v143" `
     /m /nologo /v:m
 
+# Quest scripts are tracked outside bin/ so a clean build keeps them.
+$questSrc = Join-Path $root "Server\Quests"
+$questDst = Join-Path $root "Server\bin\$Configuration\Quests"
+if (Test-Path $questSrc) {
+    New-Item -ItemType Directory -Force -Path $questDst | Out-Null
+    Copy-Item (Join-Path $questSrc "*.lua") $questDst -Force
+}
+
 exit $LASTEXITCODE

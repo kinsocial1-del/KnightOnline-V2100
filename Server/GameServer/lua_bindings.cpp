@@ -266,7 +266,62 @@ LUA_FUNCTION(CheckSkillPoint)
 
 /* 1:1 mappings */
 LUA_WRAPPER_USER_FUNCTION(ShowMap);
-LUA_WRAPPER_USER_FUNCTION(SaveEvent);
+// Quest scripts pass a QUEST_HELPER row index, not a raw event index. The
+// row holds the event data index and the state the script wants to save.
+// The old 3-argument form (event index, state) still works.
+LUA_FUNCTION(SaveEvent)
+{
+	CUser * pUser = Lua_GetUser();
+	if (pUser == nullptr)
+		return LUA_NO_RESULTS;
+
+	uint32_t nIndex = LUA_ARG(uint32_t, 2);
+	if (lua_gettop(L) >= 3)
+	{
+		pUser->QuestV2SaveEvent((uint16_t)nIndex, (int8_t)LUA_ARG(char, 3));
+		return LUA_NO_RESULTS;
+	}
+
+	_QUEST_HELPER * pHelper = g_pMain->m_QuestHelperArray.GetData(nIndex);
+	if (pHelper != nullptr)
+		pUser->QuestV2SaveEvent(pHelper->sEventDataIndex, (int8_t)pHelper->bEventStatus);
+
+	return LUA_NO_RESULTS;
+}
+
+LUA_FUNCTION(UpdateEvent)
+{
+	CUser * pUser = Lua_GetUser();
+	if (pUser == nullptr)
+		return LUA_NO_RESULTS;
+
+	_QUEST_HELPER * pHelper = g_pMain->m_QuestHelperArray.GetData(LUA_ARG(uint32_t, 2));
+	if (pHelper != nullptr)
+		pUser->QuestV2SaveEvent(pHelper->sEventDataIndex, (int8_t)pHelper->bEventStatus);
+
+	return LUA_NO_RESULTS;
+}
+
+LUA_FUNCTION(GetQuestStatus)
+{
+	CUser * pUser = Lua_GetUser();
+	uint8_t bStatus = 0;
+
+	if (pUser != nullptr)
+	{
+		uint16_t nIndex = LUA_ARG(uint16_t, 2);
+		for (uint8_t i = 4; i >= 1; i--)
+		{
+			if (pUser->CheckExistEvent(nIndex, i))
+			{
+				bStatus = i;
+				break;
+			}
+		}
+	}
+
+	LUA_RETURN(bStatus);
+}
 LUA_WRAPPER_USER_FUNCTION(CheckExchange);
 LUA_WRAPPER_USER_FUNCTION(RunExchange);
 LUA_WRAPPER_USER_FUNCTION(RunSelectExchange);

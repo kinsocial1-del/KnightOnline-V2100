@@ -8,6 +8,8 @@ LUA_FUNCTION(CheckClass);
 LUA_FUNCTION(CheckLevel);
 LUA_FUNCTION(CheckSkillPoint);
 LUA_FUNCTION(SaveEvent);
+LUA_FUNCTION(UpdateEvent);
+LUA_FUNCTION(GetQuestStatus);
 LUA_FUNCTION(CheckExchange);
 LUA_FUNCTION(RunExchange);
 LUA_FUNCTION(RunSelectExchange);
